@@ -22,6 +22,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-windows.ps1
 
 El script detiene únicamente el proyecto objetivo, respalda su carpeta `data` y archivos que cambiarán, copia código e imágenes y no sobrescribe la base ni el seed existente. Luego ejecuta `docker compose up -d --build` dentro de la carpeta original. Si se produce un error, los datos y la copia quedan disponibles. No usar `docker compose down -v`.
 
+## Recuperar un inventario vacío desde GitHub (Windows)
+
+Si la API devuelve una lista vacía después de actualizar, no elimines SQLite ni sus archivos WAL/SHM. El script de recuperación compara la base activa con el respaldo anterior y utiliza el seed original únicamente cuando ambas están vacías y no existe historial. Si detecta un conflicto de historial, se detiene. Descarga el código en una carpeta separada de la instalación activa:
+
+```powershell
+git clone --branch release/v0.1.1 https://github.com/AdolfoGu/Skylanders-Collection-Manager.git Skylanders-repo
+cd Skylanders-repo
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\recover-skylanders.ps1 -Target "RUTA_INSTALACION_ACTIVA" -Source "RUTA_PAQUETE_CON_SEED" -PreviousBackup "RUTA_RESPALDO_ANTERIOR"
+```
+
+El repositorio es privado: Git puede solicitar autenticación. Source debe apuntar al paquete v0.1.1 local que contiene data/seed.json. PreviousBackup debe ser el respaldo anterior a la actualización fallida. No se requiere reinstalar ni reconstruir Rust para esta recuperación. Se utiliza Docker para comprobar SQLite, se conserva una copia completa adicional y se verifica la API al finalizar. El script no se ha ejecutado aún en el equipo Windows de destino.
+
 ## Importar desde un clon limpio
 
 Los archivos personales (Excel, seed, SQLite, imágenes) quedan fuera de Git. El importador valida la relación por celda y nombre entre el catálogo y la hoja All Skylanders, y conserva los identificadores y nombres de imagen de v0.1.0. Para preparar datos de un clon, coloca una copia del Excel en la raíz y ejecuta, con Docker Desktop en modo contenedores Linux:
