@@ -1,6 +1,6 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.1.1 — calidad visual y navegación del catálogo.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.1.2 RC3 — gestión de colección sin valoración de mercado.
 
 ## Iniciar
 
@@ -45,9 +45,15 @@ docker compose up -d --build
 
 El importador no sobrescribe un seed o base existentes. También puede ejecutarse con Python 3 y Pillow instalados. La importación conserva 603 artículos, 43 poseídos y 560 faltantes del Excel original, sin agregar figuras no verificadas. Las fotos originales se exportan a JPEG calidad 95 sin aumentar su resolución y conservando las referencias previas.
 
+## v0.1.2 RC3 — inventario sin valoración de mercado
+
+Se retira el valor estimado, su filtro de orden y su edición de la interfaz y del CSV. Se conserva el precio de compra como dato opcional de gestión personal (0 si se desconoce). El código de valoración asistida y automática, los proveedores, las credenciales, las rutas y las dependencias externas experimentales no forman parte de esta rama.
+
+La actualización parte de main v0.1.1. No elimina tablas ni reescribe datos antiguos: conserva SQLite, las imágenes y el campo histórico de valoración únicamente por compatibilidad con registros y seeds anteriores. Los respaldos completos de data conservan las tablas experimentales que existan; no hay consultas externas ni uso de esos datos. El respaldo JSON de inventario no incluye esas tablas experimentales. No borres data ni vuelvas a importar el Excel. Elimina cualquier token de PriceCharting de tu archivo .env local si lo configuraste y no lo necesitas.
+
 ## Funciones
 
-Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precios MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.
+Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precio de compra MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.
 
 Para respaldo completo, detener el servidor y copiar toda la carpeta `data`. Un respaldo JSON no incluye imágenes. En Linux, si el montaje no permite escritura, asignar permisos a `data/` para el UID 10001. No ejecutar dos instancias sobre la misma base.
 
