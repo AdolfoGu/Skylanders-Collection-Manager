@@ -1,3 +1,4 @@
+mod market;
 use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -81,13 +82,14 @@ fn get_history(c:&Connection)->Result<Vec<History>,ApiError>{
     rows.collect::<Result<Vec<_>,_>>().map_err(|_|INTERNAL)
 }
 async fn history(State(db):State<Db>)->Result<Json<Vec<History>>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?;Ok(Json(get_history(&c)?))}
-async fn backup(State(db):State<Db>)->Result<Json<serde_json::Value>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?; Ok(Json(serde_json::json!({"version":1,"items":all(&c)?,"history":get_history(&c)?})))}
+async fn backup(State(db):State<Db>)->Result<Json<serde_json::Value>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?; Ok(Json(serde_json::json!({"version":2,"items":all(&c)?,"history":get_history(&c)?,"market_observations":market::observations(&c,None)?})))}
 #[tokio::main]
 async fn main()->Result<(),Box<dyn std::error::Error>>{
     let data=PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_|"data".into()));std::fs::create_dir_all(data.join("images"))?;
-    let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;
+    let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;market::schema(&c)?;
     if data.join("seed.json").exists(){let items:Vec<Item>=serde_json::from_slice(&std::fs::read(data.join("seed.json"))?)?;seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;}
     let app=Router::new().route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/health",get(||async{"ok"}))
+      .route("/api/market",get(market::summary)).route("/api/items/{id}/market",get(market::list).post(market::add)).route("/api/items/{item}/market/{id}",axum::routing::delete(market::exclude))
       .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
       .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS,HeaderValue::from_static("nosniff")))
       .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY,HeaderValue::from_static("default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
