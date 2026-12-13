@@ -1,15 +1,15 @@
 'use strict';
-const $=id=>document.getElementById(id);let items=[],view='all',page=1,mode='cards',editing=null,busy=false;let size=60;let marketEstimates=new Map(),marketItem=null,marketBusy=false;
+const $=id=>document.getElementById(id);let items=[],view='all',page=1,mode='cards',editing=null,busy=false;let size=60;let marketEstimates=new Map(),marketItem=null,marketBusy=false;let autoState={enabled:false,mappings:[]},autoBusy=false,autoCandidates=[];
 const titles={all:'Catálogo de figuras',owned:'Mi colección',missing:'Mis faltantes',wishlist:'Lista de deseos',duplicates:'Figuras duplicadas',history:'Historial de cambios'};
 const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
 async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok)throw Error(await r.text()||'Error de conexión');return r.status===204?null:r.json();}
 function notify(s=''){$('notice').textContent=s;}
-async function reload(){const [inventory,estimates]=await Promise.all([api('items'),api('market')]);items=inventory;marketEstimates=new Map(estimates.map(e=>[e.item_id,e]));render();}
+async function reload(){const [inventory,estimates,status]=await Promise.all([api('items'),api('market'),api('auto')]);items=inventory;marketEstimates=new Map(estimates.map(e=>[e.item_id,e]));autoState=status;render();renderAutoStatus();}
 function fillSelect(id,values){const s=$(id),v=s.value,first=s.options[0];s.replaceChildren(first,...values.map(x=>{let o=el('option',x);o.value=x;return o;}));s.value=values.includes(v)?v:'';}
 
-function valuation(i){const e=marketEstimates.get(i.id);if(e?.market_cents!=null)return {cents:e.market_cents,label:e.kind==='sale'?'Ventas registradas':'Guía de precios',count:e.sample_count};return i.value_cents>0?{cents:i.value_cents,label:'Manual',count:0}:{cents:null,label:'Sin valoración',count:0};}
+function valuation(i){const e=marketEstimates.get(i.id);if(e?.market_cents!=null)return {cents:e.market_cents,label:e.kind==='sale'?'Ventas registradas':e.kind==='provider'?'PriceCharting · guía USD/MXN':'Guía de precios',count:e.sample_count};return i.value_cents>0?{cents:i.value_cents,label:'Manual',count:0}:{cents:null,label:'Sin valoración',count:0};}
 function valueLabel(i){const v=valuation(i);return v.cents==null?v.label:money(v.cents)+' · '+v.label;}
 function financialSummary(){
   const owned=items.filter(i=>i.quantity>0),missing=items.filter(i=>i.quantity===0);
@@ -46,7 +46,7 @@ async function openMarket(i){
     marketLink('PriceCharting · buscar','https://www.pricecharting.com/search-products?q='+q+'&type=prices'),
     marketLink('Mercado Libre · anuncios','https://listado.mercadolibre.com.mx/'+encodeURIComponent('skylanders '+i.name)));
   if(!$('market-dialog').open)$('market-dialog').showModal();
-  await refreshMarket(i.id);
+  await refreshMarket(i.id);await renderAutoItem(i.id);
 }
 async function refreshMarket(id){
   try{const rows=await api('items/'+id+'/market');if(!marketItem||marketItem.id!==id)return;
@@ -78,6 +78,71 @@ $('market-form').addEventListener('submit',async ev=>{
   try{await api('items/'+id+'/market',{method:'POST',body:JSON.stringify(data)});await reload();if(marketItem?.id===id){f.url.value='';f.amount.value='';await refreshMarket(id);}notify('Referencia guardada.');}
   catch(err){$('market-error').textContent=err.message;}finally{marketBusy=false;$('market-save').disabled=false;}
 });
+
+
+const basisNames={loose:'Sin empaque (Loose)',cib:'Completo (CIB)',new:'Sellado (New)'};
+const mapped=id=>autoState.mappings.find(m=>m.item_id===id);
+function renderAutoStatus(){
+ const valid=autoState.mappings.filter(m=>m.valid).length;
+ $('auto-status').textContent=(autoState.enabled?'Proveedor configurado':'Sin clave de PriceCharting: configuración opcional en .env')+' · '+valid+' de '+items.length+' vinculados y vigentes';
+ $('auto-refresh-all').disabled=!autoState.enabled||!valid||autoBusy;
+ $('auto-purge').disabled=!autoState.mappings.length||autoBusy;
+}
+function autoControls(){for(const id of ['auto-search','auto-bind','auto-refresh','market-close'])$(id).disabled=autoBusy||((id!=='market-close')&&!autoState.enabled);$('auto-refresh').disabled=autoBusy||!autoState.enabled||!mapped(marketItem?.id)?.valid;$('auto-bind').disabled=autoBusy||!autoState.enabled||!autoCandidates.length;renderAutoStatus();}
+async function renderAutoItem(id){
+ if(marketItem?.id!==id)return;
+ const m=mapped(id);
+ $('auto-item-status').textContent=m?(m.valid?'Vinculado: ':'Requiere confirmar de nuevo: ')+m.product_name+' · '+basisNames[m.basis]:'Sin vinculación. Busca y confirma la variante exacta.';
+ if(m)$('auto-basis').value=m.basis;
+ autoCandidates=[];$('auto-candidates').replaceChildren();$('auto-error').textContent='';autoControls();
+ const host=$('auto-quotes');host.replaceChildren();
+ if(!autoState.enabled)return;
+ try{
+ const rows=await api('items/'+id+'/auto');if(marketItem?.id!==id)return;
+ for(const r of rows.slice(0,30)){
+ const d=el('div',undefined,'market-row'),left=el('div');
+ left.append(el('strong',money(r.mxn_cents)+' · '+basisNames[r.basis]),el('small',r.observed_date+' · USD '+(r.usd_cents/100).toFixed(2)+' · TC '+(r.fx_micros/1e6)+' ('+r.fx_date+', Frankfurter)'),marketLink('PriceCharting','https://www.pricecharting.com/game/'+encodeURIComponent(r.product_id)));d.append(left);host.append(d);
+ }
+ }catch(e){$('auto-error').textContent=e.message;}
+}
+$('auto-search').onclick=async()=>{
+ if(autoBusy||!marketItem)return;const id=marketItem.id;autoBusy=true;autoControls();$('auto-error').textContent='';
+ try{autoCandidates=await api('items/'+id+'/auto/search',{method:'POST'});const host=$('auto-candidates');host.replaceChildren();
+ for(const c of autoCandidates){const label=c.product_name+' · ID '+c.product_id;const o=el('option',label);o.value=c.product_id;host.append(o);}
+ if(!autoCandidates.length)$('auto-error').textContent='No se encontraron candidatos Skylanders. No se asignó ningún precio.';
+ }catch(e){autoCandidates=[];$('auto-candidates').replaceChildren();$('auto-error').textContent=e.message;}finally{autoBusy=false;autoControls();}
+};
+$('auto-bind').onclick=async()=>{
+ if(autoBusy||!marketItem)return;const c=autoCandidates.find(c=>c.product_id===$('auto-candidates').value);if(!c)return;const basis=$('auto-basis').value;
+ if(!confirm('Confirma que '+c.product_name+' (ID '+c.product_id+') corresponde exactamente a '+marketItem.name+' / '+marketItem.series+' y que '+basisNames[basis]+' es la referencia correcta.'))return;
+ const id=marketItem.id;autoBusy=true;autoControls();$('auto-error').textContent='';
+ try{await api('items/'+id+'/auto',{method:'PUT',body:JSON.stringify({product_id:c.product_id,basis})});await reload();await refreshMarket(id);await renderAutoItem(id);notify('Referencia automática actualizada.');}
+ catch(e){$('auto-error').textContent=e.message;}finally{autoBusy=false;autoControls();}
+};
+$('auto-refresh').onclick=async()=>{
+ if(autoBusy||!marketItem)return;const id=marketItem.id;autoBusy=true;autoControls();$('auto-error').textContent='';
+ try{await api('items/'+id+'/auto',{method:'POST'});await reload();await refreshMarket(id);await renderAutoItem(id);notify('Precio actualizado.');}
+ catch(e){$('auto-error').textContent=e.message;}finally{autoBusy=false;autoControls();}
+};
+$('auto-refresh-all').onclick=async()=>{
+ if(autoBusy||!autoState.enabled)return;
+ const scope=$('auto-scope').value;
+ const ids=autoState.mappings.filter(m=>m.valid&& (scope==='all'||items.some(i=>i.id===m.item_id&&i.quantity>0))).map(m=>m.item_id);
+ if(!ids.length){notify('No hay figuras vinculadas en este grupo.');return;}
+ if(!confirm('Actualizar '+ids.length+' referencias de PriceCharting? Mantén esta página abierta.'))return;
+ autoBusy=true;autoControls();let ok=0,failed=0;
+ try{
+ for(let n=0;n<ids.length;n++){
+ $('auto-progress').textContent='Actualizando '+(n+1)+'/'+ids.length+' · '+ok+' correctas, '+failed+' errores';
+ try{await api('items/'+ids[n]+'/auto',{method:'POST'});ok++;}catch(e){failed++;$('auto-progress').textContent=e.message;break;}
+ }
+ await reload();$('auto-progress').textContent=ok+' actualizadas · '+failed+' errores · '+(ids.length-ok-failed)+' sin consultar. Los precios anteriores se conservaron.';
+ }catch(e){notify(e.message);}finally{autoBusy=false;autoControls();}
+};
+$('auto-purge').onclick=async()=>{
+ if(autoBusy||!confirm('¿Eliminar todas las vinculaciones y precios obtenidos por PriceCharting? No se modifican figuras ni referencias manuales.'))return;
+ autoBusy=true;autoControls();try{await api('auto',{method:'DELETE'});await reload();notify('Datos de PriceCharting eliminados. Elimina también sus copias de respaldo si terminó la suscripción.');}catch(e){notify(e.message);}finally{autoBusy=false;autoControls();}
+};
 
 function metrics(){const own=items.filter(i=>i.quantity>0),qty=own.reduce((a,i)=>a+i.quantity,0),[val,coverage]=financialSummary();$('metrics').replaceChildren(...[['Catálogo',items.length,'artículos'],['Mi colección',own.length,`${qty} piezas físicas`],['Faltantes',items.length-own.length,'por conseguir'],['Avance',items.length?(own.length/items.length*100).toFixed(2)+'%':'0%','de la colección'],['Valor estimado',val,coverage]].map(([t,v,s])=>{let d=el('div',undefined,'metric');d.append(el('span',t),el('strong',v),el('small',s));return d;}));let groups=new Map();items.forEach(i=>{let g=groups.get(i.series)||[0,0];g[1]++;g[0]+=i.quantity>0?1:0;groups.set(i.series,g);});$('progress').replaceChildren(...Array.from(groups,([n,[a,b]])=>{let d=el('div'),line=el('div',undefined,'progress-line'),p=el('progress');line.append(el('span',n),el('strong',`${a}/${b} · ${(a/b*100).toFixed(1)}%`));p.max=b;p.value=a;p.setAttribute('aria-label',n);d.append(line,p);return d;}));}
 const norm=x=>x.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();

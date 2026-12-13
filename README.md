@@ -45,6 +45,14 @@ docker compose up -d --build
 
 El importador no sobrescribe un seed o base existentes. También puede ejecutarse con Python 3 y Pillow instalados. La importación conserva 603 artículos, 43 poseídos y 560 faltantes del Excel original, sin agregar figuras no verificadas. Las fotos originales se exportan a JPEG calidad 95 sin aumentar su resolución y conservando las referencias previas.
 
+## v0.1.2 RC2 — proveedor automático (opcional)
+
+Se utiliza la API oficial de PriceCharting (suscripción con acceso al catálogo Skylanders) y el tipo de cambio de referencia USD/MXN de Frankfurter v2, sin token para FX. No se usa scraping. No se incluyen credenciales ni precios licenciados en Git. Configura un archivo .env local con PRICECHARTING_TOKEN=tu_token, según .env.example, y reconstruye con Docker Compose. No compartas el token. Si no hay token, la aplicación y la valoración manual siguen disponibles.
+
+En Valorar > Precio automático, busca candidatos, confirma el producto exacto y selecciona Loose, CIB o New. El vínculo queda invalidado si cambian nombre, serie, categoría, condición o empaque. Una vez vinculados, Actualizar valoración permite consultar toda la colección o todo el catálogo vinculado secuencialmente. El proveedor se limita a una solicitud por segundo; ante un error el lote se detiene y mantiene lo anterior. No hay programación en segundo plano. Las coincidencias no se asignan automáticamente por nombre, para evitar confundir variantes. Los precios caducan a los siete días y no reemplazan ventas/guías manuales comparables. Son referencias internacionales, no una tasación de estado físico exacto. Cada consulta guarda precio USD, precio MXN, fecha, tipo de cambio y base de empaque.
+
+La licencia limita el uso a los términos de la suscripción, exige purgar datos al finalizarla y no permite redistribuirlos sin permiso. Usa Eliminar datos del proveedor en el panel y elimina las copias de respaldo que los contengan si termina la licencia; desactiva el token. El respaldo JSON habitual no exporta datos del proveedor; el respaldo completo de SQLite sí los incluye. Ver https://www.pricecharting.com/api-documentation y https://www.pricecharting.com/page/terms-of-service. La integración no ha sido probada con una credencial de pago real.
+
 ## v0.1.2 RC1 — valoración asistida
 
 Desde cada artículo, pulsa **Valorar**. El registro guarda la fuente, enlace HTTPS, fecha, estado, empaque, moneda, importe y tipo de cambio introducido (MXN o USD). Confirma la variante exacta y registra precios unitarios sin envío; los enlaces son ayudas de búsqueda, no una integración automática. No se consultan APIs de pago ni se inventan precios.
