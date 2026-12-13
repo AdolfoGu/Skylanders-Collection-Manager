@@ -45,6 +45,14 @@ docker compose up -d --build
 
 El importador no sobrescribe un seed o base existentes. También puede ejecutarse con Python 3 y Pillow instalados. La importación conserva 603 artículos, 43 poseídos y 560 faltantes del Excel original, sin agregar figuras no verificadas. Las fotos originales se exportan a JPEG calidad 95 sin aumentar su resolución y conservando las referencias previas.
 
+## v0.1.2 RC1 — valoración asistida
+
+Desde cada artículo, pulsa **Valorar**. El registro guarda la fuente, enlace HTTPS, fecha, estado, empaque, moneda, importe y tipo de cambio introducido (MXN o USD). Confirma la variante exacta y registra precios unitarios sin envío; los enlaces son ayudas de búsqueda, no una integración automática. No se consultan APIs de pago ni se inventan precios.
+
+El servidor calcula la mediana de ventas comparables de los últimos 180 días; si no existen, usa guías de precios comparables. Los anuncios se muestran por separado y nunca se mezclan con ventas. Solo cuentan referencias activas, del mismo estado y empaque que el artículo. Los importes manuales anteriores se conservan como respaldo; 0 significa sin precio. El historial admite excluir referencias sin borrarlas. El respaldo JSON versión 2 incluye las observaciones. El dashboard financiero muestra cobertura y subtotales, no extrapola precios faltantes. El tipo de cambio se registra manualmente con la referencia; no hay conversión automática.
+
+La migración crea una tabla adicional sin modificar las filas existentes de artículos. Antes de actualizar, conserva un respaldo de toda la carpeta data con Docker detenido. Actualiza en la misma carpeta de Git con Docker Compose. El catálogo y las imágenes siguen siendo locales.
+
 ## Funciones
 
 Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precios MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.
