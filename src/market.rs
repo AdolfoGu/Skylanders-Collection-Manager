@@ -75,7 +75,9 @@ pub(super) fn observations(c: &Connection, item: Option<i64>) -> Result<Vec<Obse
 fn estimates(c: &Connection) -> Result<Vec<Estimate>,ApiError> {
     let items=all(c)?;
     let mut index=BTreeMap::new();
+    let mut provider_prices=BTreeMap::new();
     for i in items {
+        if let Some(price)=super::provider::current(c,&i)?{provider_prices.insert(i.id,price);}
         let condition=if i.condition.trim().is_empty() {"Sin especificar".into()} else {normalized(&i.condition)};
         let packaging=if i.packaging.trim().is_empty() {"Sin especificar".into()} else {normalized(&i.packaging)};
         index.insert(i.id,(normalized(&condition),normalized(&packaging),Vec::<i64>::new(),Vec::<i64>::new(),Vec::<i64>::new()));
@@ -94,7 +96,7 @@ fn estimates(c: &Connection) -> Result<Vec<Estimate>,ApiError> {
     }
     Ok(index.into_iter().map(|(id,(_,_,mut sales,mut guides,mut listings))|{
         let (market_cents,kind,sample_count)=if !sales.is_empty() {(median(&mut sales),Some("sale".into()),sales.len())}
-        else if !guides.is_empty() {(median(&mut guides),Some("guide".into()),guides.len())} else {(None,None,0)};
+        else if !guides.is_empty() {(median(&mut guides),Some("guide".into()),guides.len())} else if let Some(p)=provider_prices.get(&id) {(Some(*p),Some("provider".into()),1)} else {(None,None,0)};
         Estimate{item_id:id,market_cents,kind,sample_count,listing_cents:median(&mut listings),listing_count:listings.len()}
     }).collect())
 }
@@ -117,7 +119,7 @@ pub(super) async fn exclude(State(db):State<Db>,Path((item,id)):Path<(i64,i64)>)
 mod tests {
     use super::*;
     fn db()->Connection {
-        let c=Connection::open_in_memory().unwrap();super::super::schema(&c).unwrap();schema(&c).unwrap();
+        let c=Connection::open_in_memory().unwrap();super::super::schema(&c).unwrap();schema(&c).unwrap();super::super::provider::schema(&c).unwrap();
         let i=super::super::Item{id:1,name:"Bash".into(),series:"Spyro".into(),category:"Figura".into(),source_cell:"A7".into(),image:"".into(),quantity:1,condition:"".into(),packaging:"".into(),notes:"".into(),priority:"Normal".into(),purchase_cents:0,value_cents:0,location:"".into(),wishlist:false};
         c.execute("INSERT INTO items(id,payload) VALUES(1,?1)",[serde_json::to_string(&i).unwrap()]).unwrap();c
     }
