@@ -1,0 +1,6 @@
+/target/
+/data/
+*.xlsx
+*.zip
+__pycache__/
+.env

@@ -1,0 +1,14 @@
+name: Rust CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+      - run: cargo build --release
+      - run: node --check web/app.js
+      - run: python3 -m py_compile scripts/import_excel.py
