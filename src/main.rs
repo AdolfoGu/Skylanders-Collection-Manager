@@ -1,0 +1,102 @@
+use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use std::{sync::{Arc, Mutex}, path::PathBuf};
+use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
+
+type Db = Arc<Mutex<Connection>>;
+type ApiError = (StatusCode, &'static str);
+const INTERNAL: ApiError = (StatusCode::INTERNAL_SERVER_ERROR,"Error de almacenamiento");
+const INVALID: ApiError = (StatusCode::BAD_REQUEST,"Datos inválidos");
+const MISSING: ApiError = (StatusCode::NOT_FOUND,"Artículo no encontrado");
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct Item {
+    id: i64, name: String, series: String, category: String, source_cell: String, image: String,
+    quantity: i64, condition: String, packaging: String, notes: String, priority: String,
+    purchase_cents: i64, value_cents: i64, location: String, wishlist: bool,
+}
+impl Item {
+    fn validate(&self) -> Result<(),ApiError> {
+        if [&self.name,&self.series,&self.category].iter().any(|s|s.trim().is_empty() || s.len()>200)
+            || self.quantity<0 || self.quantity>10000 || self.purchase_cents<0 || self.value_cents<0
+            || self.purchase_cents>100_000_000_000 || self.value_cents>100_000_000_000
+            || self.notes.len()>10000 || [&self.condition,&self.packaging,&self.priority,&self.location].iter().any(|s|s.len()>500) {
+            return Err(INVALID);
+        } Ok(())
+    }
+}
+fn schema(c:&Connection)->rusqlite::Result<()> {
+    c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, action TEXT NOT NULL, name TEXT NOT NULL, previous_quantity INTEGER NOT NULL, quantity INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);")
+}
+fn load(c:&Connection,id:i64)->Result<Item,ApiError>{
+    let json:Option<String>=c.query_row("SELECT payload FROM items WHERE id=?1",[id],|r|r.get(0)).optional().map_err(|_|INTERNAL)?;
+    serde_json::from_str(&json.ok_or(MISSING)?).map_err(|_|INTERNAL)
+}
+fn all(c:&Connection)->Result<Vec<Item>,ApiError>{
+    let mut stmt=c.prepare("SELECT payload FROM items ORDER BY id").map_err(|_|INTERNAL)?;
+    let rows=stmt.query_map([],|r|r.get::<_,String>(0)).map_err(|_|INTERNAL)?;
+    rows.map(|r|serde_json::from_str(&r.map_err(|_|INTERNAL)?).map_err(|_|INTERNAL)).collect()
+}
+fn seed(c:&mut Connection, items:&[Item])->Result<(),ApiError>{
+    let tx=c.transaction().map_err(|_|INTERNAL)?;
+    let initialized:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM metadata WHERE key='initialized')",[],|r|r.get(0)).map_err(|_|INTERNAL)?;
+    if initialized {return Ok(())}
+    for i in items {
+        i.validate()?;
+        tx.execute("INSERT INTO items(id,payload) VALUES(?1,?2)",params![i.id,serde_json::to_string(i).map_err(|_|INTERNAL)?]).map_err(|_|INTERNAL)?;
+    }
+    tx.execute("INSERT INTO metadata VALUES('initialized','1')",[]).map_err(|_|INTERNAL)?;
+    tx.commit().map_err(|_|INTERNAL)
+}
+async fn list(State(db):State<Db>)->Result<Json<Vec<Item>>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?;Ok(Json(all(&c)?))}
+async fn add(State(db):State<Db>,Json(mut i):Json<Item>)->Result<(StatusCode,Json<Item>),ApiError>{
+    i.validate()?; i.image.clear(); i.source_cell.clear();
+    let mut c=db.lock().map_err(|_|INTERNAL)?; let tx=c.transaction().map_err(|_|INTERNAL)?;
+    tx.execute("INSERT INTO items(payload) VALUES('{}')",[]).map_err(|_|INTERNAL)?; i.id=tx.last_insert_rowid();
+    tx.execute("UPDATE items SET payload=?1 WHERE id=?2",params![serde_json::to_string(&i).map_err(|_|INTERNAL)?,i.id]).map_err(|_|INTERNAL)?;
+    log(&tx,&i,"Creación",0)?; tx.commit().map_err(|_|INTERNAL)?; Ok((StatusCode::CREATED,Json(i)))
+}
+fn log(c:&Connection,i:&Item,action:&str,before:i64)->Result<(),ApiError>{
+    c.execute("INSERT INTO history(item_id,action,name,previous_quantity,quantity) VALUES(?1,?2,?3,?4,?5)",params![i.id,action,i.name,before,i.quantity]).map_err(|_|INTERNAL)?; Ok(())
+}
+async fn update(State(db):State<Db>,Path(id):Path<i64>,Json(mut i):Json<Item>)->Result<Json<Item>,ApiError>{
+    i.validate()?; let mut c=db.lock().map_err(|_|INTERNAL)?;let tx=c.transaction().map_err(|_|INTERNAL)?;
+    let old=load(&tx,id)?; i.id=id;i.image=old.image;i.source_cell=old.source_cell;
+    tx.execute("UPDATE items SET payload=?1 WHERE id=?2",params![serde_json::to_string(&i).map_err(|_|INTERNAL)?,id]).map_err(|_|INTERNAL)?;
+    log(&tx,&i,"Edición",old.quantity)?;tx.commit().map_err(|_|INTERNAL)?;Ok(Json(i))
+}
+async fn remove(State(db):State<Db>,Path(id):Path<i64>)->Result<StatusCode,ApiError>{
+    let mut c=db.lock().map_err(|_|INTERNAL)?; let tx=c.transaction().map_err(|_|INTERNAL)?;let mut i=load(&tx,id)?;let before=i.quantity;i.quantity=0;
+    log(&tx,&i,"Eliminación",before)?;tx.execute("DELETE FROM items WHERE id=?1",[id]).map_err(|_|INTERNAL)?;tx.commit().map_err(|_|INTERNAL)?;Ok(StatusCode::NO_CONTENT)
+}
+#[derive(Serialize)]
+struct History {id:i64,item_id:i64,action:String,name:String,previous_quantity:i64,quantity:i64,created_at:String}
+fn get_history(c:&Connection)->Result<Vec<History>,ApiError>{
+    let mut stmt=c.prepare("SELECT id,item_id,action,name,previous_quantity,quantity,created_at FROM history ORDER BY id DESC").map_err(|_|INTERNAL)?;
+    let rows=stmt.query_map([],|r|Ok(History{id:r.get(0)?,item_id:r.get(1)?,action:r.get(2)?,name:r.get(3)?,previous_quantity:r.get(4)?,quantity:r.get(5)?,created_at:r.get(6)?})).map_err(|_|INTERNAL)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(|_|INTERNAL)
+}
+async fn history(State(db):State<Db>)->Result<Json<Vec<History>>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?;Ok(Json(get_history(&c)?))}
+async fn backup(State(db):State<Db>)->Result<Json<serde_json::Value>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?; Ok(Json(serde_json::json!({"version":1,"items":all(&c)?,"history":get_history(&c)?})))}
+#[tokio::main]
+async fn main()->Result<(),Box<dyn std::error::Error>>{
+    let data=PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_|"data".into()));std::fs::create_dir_all(data.join("images"))?;
+    let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;
+    if data.join("seed.json").exists(){let items:Vec<Item>=serde_json::from_slice(&std::fs::read(data.join("seed.json"))?)?;seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;}
+    let app=Router::new().route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/health",get(||async{"ok"}))
+      .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
+      .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS,HeaderValue::from_static("nosniff")))
+      .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY,HeaderValue::from_static("default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
+      .with_state(Arc::new(Mutex::new(c)));
+    let bind=std::env::var("BIND_ADDR").unwrap_or_else(|_|"127.0.0.1:8080".into());let listener=tokio::net::TcpListener::bind(&bind).await?; println!("Skylanders Collection Manager: http://{bind}");axum::serve(listener,app).await?;Ok(())
+}
+#[cfg(test)] mod tests {use super::*;
+    fn item()->Item{Item{id:1,name:"Bash".into(),series:"Spyro".into(),category:"Figura".into(),source_cell:"A7".into(),image:"".into(),quantity:1,condition:"".into(),packaging:"".into(),notes:"".into(),priority:"Normal".into(),purchase_cents:0,value_cents:0,location:"".into(),wishlist:false}}
+    #[test] fn seed_idempotent(){let mut c=Connection::open_in_memory().unwrap();schema(&c).unwrap();seed(&mut c,&[item()]).unwrap();seed(&mut c,&[item()]).unwrap();assert_eq!(all(&c).unwrap().len(),1);assert_eq!(load(&c,1).unwrap().quantity,1);}
+    #[test] fn invalid_quantity(){let mut i=item();i.quantity=-1;assert!(i.validate().is_err());}
+    #[test] fn history_persists(){let c=Connection::open_in_memory().unwrap();schema(&c).unwrap();log(&c,&item(),"Creación",0).unwrap();assert_eq!(get_history(&c).unwrap().len(),1);}
+}
