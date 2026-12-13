@@ -13,6 +13,10 @@ $Images = Join-Path $Source 'data\images'
 if (!(Test-Path -LiteralPath $Images -PathType Container) -or @(Get-ChildItem -LiteralPath $Images -File).Count -ne 603) { throw 'Paquete de imagenes incompleto.' }
 $Db = Join-Path $Target 'data\collection.db'
 if (!(Test-Path -LiteralPath $Db -PathType Leaf)) { throw "No se encontro la base original: $Db" }
+$Seed = Join-Path $Source 'data\seed.json'
+if (!(Test-Path -LiteralPath $Seed -PathType Leaf)) { throw 'Falta el catalogo inicial data\seed.json en el paquete nuevo.' }
+$SeedItems = @(Get-Content -LiteralPath $Seed -Raw -Encoding UTF8 | ConvertFrom-Json)
+if ($SeedItems.Count -ne 603 -or @($SeedItems | Group-Object id).Count -ne 603) { throw 'Catalogo inicial incompleto o con IDs duplicados.' }
 $ids = @(docker ps -aq --filter 'label=com.docker.compose.service=skylanders')
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar Docker.' }
 $containers = @(foreach ($id in $ids) {
@@ -61,7 +65,10 @@ foreach ($Name in $Names) {
 Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $Target 'scripts\update-windows.ps1') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $Target 'data\images') | Out-Null
 Get-ChildItem -LiteralPath $Images -File | Copy-Item -Destination (Join-Path $Target 'data\images') -Force
-# The Rust server can start with the existing DB without seed.json. Never overwrite it.
+# Restore a missing seed only; never overwrite a user's existing seed or SQLite database.
+if (!(Test-Path -LiteralPath (Join-Path $Target 'data\seed.json'))) {
+    Copy-Item -LiteralPath $Seed -Destination (Join-Path $Target 'data\seed.json')
+}
 $Compose = Join-Path $Target 'compose.yaml'
 Push-Location $Target
 try {
