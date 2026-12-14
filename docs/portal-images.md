@@ -16,3 +16,26 @@ Para uso personal local, si las condiciones y permisos aplicables lo permiten, e
 No se ha verificado la descarga binaria desde este entorno. Las fotos pueden ser representativas de una familia; no sustituyen la verificación del modelo. El sitio externo solo se abre al pulsar el enlace; el servidor no realiza consultas externas ni cambia su CSP.
 
 La atribución y los enlaces de referencia se conservan en esta documentación, no en las tarjetas del catálogo.
+
+## Ampliación v0.2.1 RC1
+
+14 referencias adicionales; las fotos locales existentes no se reemplazan. Se usa un marcador genérico si falta un JPEG. Fuentes:
+
+| Archivo | Referencia |
+|---|---|
+| portal-spyro-x360.jpg | https://sclcollectibles.com/products/portal-ssa-xbox-360 |
+| portal-spyro-3ds.jpg | https://sclcollectibles.com/products/portal-ssa-3ds |
+| portal-spyro-wireless.jpg | https://sclcollectibles.com/products/portal-ssa-wireless-ps3 |
+| portal-giants-x360.jpg | https://sclcollectibles.com/products/portal-sg-xbox-360 |
+| portal-giants-usb.jpg | https://sclcollectibles.com/products/portal-sg-wii-wii-u-ps3 |
+| portal-giants-3ds.jpg | https://sclcollectibles.com/products/portal-sg-3ds |
+| portal-giants-glow.jpg | https://sclcollectibles.com/products/glow-in-the-dark-portal-sg-wii-wii-u-ps3 |
+| portal-swap-3ds.jpg | https://sclcollectibles.com/products/portal-ssf-3ds |
+| portal-super-usb.jpg | https://sclcollectibles.com/products/portal-ssc-wii-wii-u-ps3-ps4 |
+| portal-super-x360.jpg | https://sclcollectibles.com/products/portal-ssc-xbox-360 |
+| portal-super-xone.jpg | https://sclcollectibles.com/products/portal-ssc-xbox-one |
+| portal-imag-usb.jpg | https://sclcollectibles.com/products/portal-si-wii-wii-u-ps3-ps4 |
+| portal-imag-x360.jpg | https://sclcollectibles.com/products/portal-si-xbox-360 |
+| portal-imag-xone.jpg | https://sclcollectibles.com/products/portal-si-xbox-one |
+
+No se verificó la descarga binaria de las fotos nuevas. No incluye todavía portales móviles ni todas las revisiones físicas. Fuente de catálogo: https://sclcollectibles.com/collections/portal .
