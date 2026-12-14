@@ -19,7 +19,7 @@ const SEGUNDOS_SESION:i64=7*24*60*60;
 struct Config {id:String,secreto:String,origen:String,email:String,seguro:bool}
 pub(super) struct Auth {db:Db,config:Option<Config>}
 #[derive(Clone,Debug,Serialize)]
-struct Perfil {modo:&'static str,nombre:String,email:String}
+pub(super) struct Perfil {modo:&'static str,nombre:String,email:String}
 #[derive(Deserialize)]
 struct Claims {sub:String,email:String,email_verified:bool,nonce:String,name:Option<String>,azp:Option<String>}
 #[derive(Deserialize)]
@@ -203,7 +203,7 @@ pub(super) async fn callback(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Query
     let conf=a.config.as_ref().ok_or(PROHIBIDO)?;
     let state=q.state.filter(|s|token_valido(s)).ok_or(CALLBACK_ERROR)?;
     let code=q.code.filter(|s|!s.is_empty()&&s.len()<4096).ok_or(CALLBACK_ERROR)?;
-    if cookie(&h,ESTADO).as_deref()!=Some(&state){return Err(CALLBACK_ERROR);}
+    if cookie(&h,ESTADO).as_deref()!=Some(state.as_str()){return Err(CALLBACK_ERROR);}
     let (verifier,nonce)={let mut c=a.db.lock().map_err(|_|INTERNAL)?;consumir(&mut c,&state)?};
     let p=validar_google(conf,&code,&verifier).await?;
     if !identidad_permitida(&p,conf,&nonce){return Err(PROHIBIDO);}

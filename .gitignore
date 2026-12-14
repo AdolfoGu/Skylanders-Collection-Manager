@@ -8,3 +8,6 @@ __pycache__/
 /tools/portal-reader/target/
 *.sky
 *.dump
+
+.env.*
+!.env.example
