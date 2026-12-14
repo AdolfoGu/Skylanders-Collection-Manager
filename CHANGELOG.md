@@ -2,9 +2,14 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## Sin publicar
+## v0.7.3 RC1 — Resolución de conflictos (en desarrollo)
 
-- Documenta la convención de mensajes de commit y añade este registro de cambios.
+- Añade comparación y selección explícita de partidas, con resolución inmutable que conserva todos los respaldos.
+- Revalida revisiones y preserva la copia local antes de publicar la elección. Pendiente de compilación y validación.
+
+## Documentación de commits
+
+- Convención y registro integrados en main mediante PR #19 (`76019f6`).
 
 ## v0.7.2 RC1 — Sincronización bidireccional
 
