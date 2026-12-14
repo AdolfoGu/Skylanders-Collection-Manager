@@ -83,6 +83,10 @@ Primera prueba de lectura de identidad en Windows con auxiliar Rust independient
 
 Login y perfil opcionales para una cuenta propietaria autorizada. Conserva SQLite y las imágenes. Configura las credenciales en .env según [guía de Google](docs/google.md). El acceso remoto requiere una instancia HTTPS persistente; no hay alojamiento automático ni registro multiusuario.
 
+## v0.6.1 RC1 — temas y cantidad compacta
+
+El botón de cantidad muestra el número y el icono sin texto adicional. El selector de tema está en catálogo, acceso y perfil. La preferencia se conserva en el navegador, con el tema del sistema como valor inicial; no se sincroniza entre dispositivos. Los fondos de las imágenes se conservan. No cambia SQLite ni el inicio de sesión.
+
 ## Funciones
 
 Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precio de compra MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.

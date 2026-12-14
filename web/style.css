@@ -34,3 +34,46 @@ nav button{justify-content:flex-start;gap:10px}nav button .ui-icon{color:#a3b8cd
 #nfc-view .progress-panel{max-width:800px}#nfc-form{display:grid;gap:10px;margin:18px 0}#nfc-form textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}#nfc-form button{justify-self:start}.nfc-match{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}.nfc-match img{width:70px;height:70px;object-fit:contain}.nfc-match button{margin-left:auto}
 
 .profile-link{display:flex;gap:9px;align-items:center;color:#d6e2ef;text-decoration:none;padding:10px 6px;margin-bottom:8px;border-radius:8px;font-weight:600}.profile-link:hover,.profile-link:focus-visible{background:#294158;color:white}
+
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.theme-toggle svg{width:17px;height:17px;flex:0 0 auto}
+.theme-toggle .theme-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .theme-sun{display:inline-block}
+:root[data-theme="dark"] .theme-toggle .theme-moon{display:none}
+
+/* Cantidad visible en una línea, incluso en tarjetas estrechas. */
+.item-controls .quantity-compact,button.quantity-compact{white-space:nowrap;flex-wrap:nowrap;font-variant-numeric:tabular-nums;min-width:42px}
+@media(max-width:700px){.item-controls .quantity-compact{flex-wrap:nowrap}.sidebar-footer{display:flex;align-items:center;padding:6px 0 0}.sidebar-footer small{display:none}.profile-link{margin:0;font-size:12px}}
+/* Tema oscuro: conserva el fondo blanco de las fotografías de referencia. */
+:root[data-theme="dark"]{color:#e6edf5;background:#101824;--accent:#79d0b9;--line:#34465a;--muted:#a9b9cc;--surface:#1c2939;--surface-soft:#233246;--ink:#e6edf5;--primary:#17685b}
+:root[data-theme="dark"] aside{background:#111d2c;color:#c2cfdf}
+:root[data-theme="dark"] .metric,:root[data-theme="dark"] .progress-panel,:root[data-theme="dark"] .item,:root[data-theme="dark"] .table-wrap,:root[data-theme="dark"] .empty,:root[data-theme="dark"] dialog{background:var(--surface);color:var(--ink)}
+:root[data-theme="dark"] button,:root[data-theme="dark"] .toolbar select,:root[data-theme="dark"] .search,:root[data-theme="dark"] .form-grid input,:root[data-theme="dark"] .form-grid select,:root[data-theme="dark"] .form-grid textarea,:root[data-theme="dark"] .quantity-stepper input,:root[data-theme="dark"] #nfc-form textarea{background:var(--surface-soft);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .search input{background:transparent;color:var(--ink)}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:var(--muted)}
+:root[data-theme="dark"] button.secondary:hover,:root[data-theme="dark"] .theme-toggle:hover{background:#35465b}
+:root[data-theme="dark"] .primary{background:var(--primary);color:white;border-color:var(--primary)}
+:root[data-theme="dark"] .primary:hover{background:#125448}
+:root[data-theme="dark"] .danger,:root[data-theme="dark"] #quantity-error{color:#ffadb6;border-color:#82434e}
+:root[data-theme="dark"] nav button{background:transparent;color:#c2cfdf;border:0}
+:root[data-theme="dark"] nav button:hover,:root[data-theme="dark"] nav button.active{background:#294158;color:white}
+:root[data-theme="dark"] .detail-link{background:transparent;color:inherit;border:0}
+:root[data-theme="dark"] .detail-link:hover{color:var(--accent)}
+:root[data-theme="dark"] .figure,:root[data-theme="dark"] .detail-image,:root[data-theme="dark"] td img,:root[data-theme="dark"] .nfc-match img{background:white}
+:root[data-theme="dark"] .figure-open{background:transparent;border:0}
+:root[data-theme="dark"] .figure-open:hover{background:#f8fafc}
+:root[data-theme="dark"] th{background:#25364a;color:#c2cfdf}
+:root[data-theme="dark"] .element-label,:root[data-theme="dark"] .detail-description{color:#c2d7e9}
+:root[data-theme="dark"] .metric-icon{background:#253e40;color:#8ce0c8}
+:root[data-theme="dark"] #catalog-note:not(:empty){background:#24384d;color:#c2d7e9}
+:root[data-theme="dark"] #notice:not(:empty),:root[data-theme="dark"] #form-error:not(:empty){background:#46381e;color:#ffdc9c}
+:root[data-theme="dark"] .star.selected{background:#493c21;color:#ffdc89}
+:root[data-theme="dark"] .compat-si{background:#214637;color:#a5e9c2}
+:root[data-theme="dark"] .compat-limitado{background:#4b3a1f;color:#ffdc9c}
+:root[data-theme="dark"] .compat-no{background:#4d2932;color:#ffc0c5}
+:root[data-theme="dark"] .compat-pendiente{background:#34465a;color:#d3deec}
+:root[data-theme="dark"] progress{accent-color:var(--accent)}
+:root[data-theme="dark"] progress::-webkit-progress-bar{background:#34465a;border-radius:5px}
+:root[data-theme="dark"] progress::-webkit-progress-value{background:#79d0b9;border-radius:5px}

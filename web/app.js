@@ -119,8 +119,9 @@ $('quantity-form').addEventListener('submit',e=>{
  if(Number.isInteger(n)&&n>=0&&n<=10000&&n!==i.quantity)cambiarCantidad(i,n-i.quantity);
 });
 function botonCantidad(i){
- const b=button(i.quantity?'Cantidad: '+i.quantity:'Tengo',()=>i.quantity?abrirCantidad(i):cambiarCantidad(i,1),i.quantity?'secondary':'primary',i.quantity?'cantidad':'agregar');
- b.setAttribute('aria-label',i.quantity?'Cambiar cantidad de '+i.name:'Agregar '+i.name+' a mi colección');
+ const b=button(i.quantity?String(i.quantity):'Tengo',()=>i.quantity?abrirCantidad(i):cambiarCantidad(i,1),i.quantity?'secondary quantity-compact':'primary',i.quantity?'cantidad':'agregar');
+ b.setAttribute('aria-label',i.quantity?'Cambiar cantidad de '+i.name+': '+i.quantity+' piezas':'Agregar '+i.name+' a mi colección');
+ b.title=i.quantity?'Cambiar cantidad ('+i.quantity+' piezas)':'Agregar a mi colección';
  return b;
 }
 
