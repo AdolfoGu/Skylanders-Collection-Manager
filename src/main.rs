@@ -14,7 +14,10 @@ const MISSING: ApiError = (StatusCode::NOT_FOUND,"Artículo no encontrado");
 struct Item {
     id: i64, name: String, series: String, category: String, source_cell: String, image: String,
     quantity: i64, condition: String, packaging: String, notes: String, priority: String,
-    purchase_cents: i64, value_cents: i64, location: String, wishlist: bool,
+    purchase_cents: i64,
+    // Legacy field: keep existing SQLite/seed data compatible without exposing a valuation feature.
+    #[serde(default)] value_cents: i64,
+    location: String, wishlist: bool,
 }
 impl Item {
     fn validate(&self) -> Result<(),ApiError> {
@@ -54,7 +57,7 @@ fn seed(c:&mut Connection, items:&[Item])->Result<(),ApiError>{
 }
 async fn list(State(db):State<Db>)->Result<Json<Vec<Item>>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?;Ok(Json(all(&c)?))}
 async fn add(State(db):State<Db>,Json(mut i):Json<Item>)->Result<(StatusCode,Json<Item>),ApiError>{
-    i.validate()?; i.image.clear(); i.source_cell.clear();
+    i.value_cents=0; i.validate()?; i.image.clear(); i.source_cell.clear();
     let mut c=db.lock().map_err(|_|INTERNAL)?; let tx=c.transaction().map_err(|_|INTERNAL)?;
     tx.execute("INSERT INTO items(payload) VALUES('{}')",[]).map_err(|_|INTERNAL)?; i.id=tx.last_insert_rowid();
     tx.execute("UPDATE items SET payload=?1 WHERE id=?2",params![serde_json::to_string(&i).map_err(|_|INTERNAL)?,i.id]).map_err(|_|INTERNAL)?;
@@ -64,8 +67,8 @@ fn log(c:&Connection,i:&Item,action:&str,before:i64)->Result<(),ApiError>{
     c.execute("INSERT INTO history(item_id,action,name,previous_quantity,quantity) VALUES(?1,?2,?3,?4,?5)",params![i.id,action,i.name,before,i.quantity]).map_err(|_|INTERNAL)?; Ok(())
 }
 async fn update(State(db):State<Db>,Path(id):Path<i64>,Json(mut i):Json<Item>)->Result<Json<Item>,ApiError>{
-    i.validate()?; let mut c=db.lock().map_err(|_|INTERNAL)?;let tx=c.transaction().map_err(|_|INTERNAL)?;
-    let old=load(&tx,id)?; i.id=id;i.image=old.image;i.source_cell=old.source_cell;
+    let mut c=db.lock().map_err(|_|INTERNAL)?;let tx=c.transaction().map_err(|_|INTERNAL)?;
+    let old=load(&tx,id)?; i.id=id;i.image=old.image;i.source_cell=old.source_cell;i.value_cents=old.value_cents;i.validate()?;
     tx.execute("UPDATE items SET payload=?1 WHERE id=?2",params![serde_json::to_string(&i).map_err(|_|INTERNAL)?,id]).map_err(|_|INTERNAL)?;
     log(&tx,&i,"Edición",old.quantity)?;tx.commit().map_err(|_|INTERNAL)?;Ok(Json(i))
 }
