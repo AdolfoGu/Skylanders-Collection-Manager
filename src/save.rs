@@ -83,7 +83,11 @@ fn vista(c:&Connection,g:&Guardado)->Result<VistaPrevia,ApiError>{
 fn restaurar(c:&mut Connection,r:Restauracion)->Result<(),ApiError>{
     if !r.confirmado{return Err(INVALIDO);}
     let tx=c.transaction().map_err(|_|INTERNAL)?;
-    let previo=vista(&tx,&r.guardado)?;
+    aplicar(&tx,&r)?;
+    tx.commit().map_err(|_|INTERNAL)
+}
+fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
+    let previo=vista(tx,&r.guardado)?;
     if previo.revision!=r.revision||previo.revision_archivo!=r.revision_archivo{return Err(CONFLICTO);}
     if previo.sin_cambios{return Ok(());}
     let anterior=capturar(&tx)?;
@@ -110,6 +114,16 @@ fn restaurar(c:&mut Connection,r:Restauracion)->Result<(),ApiError>{
     for k in &r.guardado.migraciones{
         tx.execute("INSERT INTO metadata(key,value) VALUES(?1,'1')",[k]).map_err(|_|INTERNAL)?;
     }
+    Ok(())
+}
+// La revisión, recuperación, copia previa y marcador se confirman en una sola transacción.
+pub(super) fn recibir_drive(c:&mut Connection,g:Guardado,local:&str,remota:&str,marcador:&str,nombre:&str)->Result<(),ApiError>{
+    let tx=c.transaction().map_err(|_|INTERNAL)?;
+    aplicar(&tx,&Restauracion{guardado:g,revision:local.into(),revision_archivo:remota.into(),confirmado:true})?;
+    // Las secuencias nunca retroceden. Si eso impide reproducir exactamente la versión remota,
+    // revertimos todo y pedimos una revisión manual en vez de publicar una falsa coincidencia.
+    if revision(&capturar(&tx)?)?!=remota{return Err(CONFLICTO);}
+    tx.execute("INSERT INTO metadata(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![marcador,nombre]).map_err(|_|INTERNAL)?;
     tx.commit().map_err(|_|INTERNAL)
 }
 pub(super) async fn exportar(State(db):State<Db>)->Result<Json<Guardado>,ApiError>{
@@ -181,5 +195,33 @@ mod pruebas{
         g.secuencia_items=2;let p=vista(&c,&g).unwrap();assert_eq!(p.nuevos,1);restaurar(&mut c,solicitud(g,p)).unwrap();
         let mut g=capturar(&c).unwrap();g.items.retain(|i|i.id==1);let p=vista(&c,&g).unwrap();assert_eq!(p.eliminados,1);restaurar(&mut c,solicitud(g,p)).unwrap();
         assert_eq!(all(&c).unwrap().len(),1);assert_eq!(secuencia(&c,"items").unwrap(),2);
+    }
+
+    #[test]fn recibir_drive_atomico_y_sin_duplicar(){
+        let mut origen=base();let mut destino=base();
+        let local=revision(&capturar(&destino).unwrap()).unwrap();
+        super::super::mover(&mut origen,1,super::super::Movimiento{cantidad_anterior:2,cambio:1}).unwrap();
+        let g=capturar(&origen).unwrap();let remota=revision(&g).unwrap();
+        recibir_drive(&mut destino,g,&local,&remota,"drive_test","remota").unwrap();
+        assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),remota);
+        assert_eq!(all(&destino).unwrap()[0].quantity,3);
+        assert_eq!(get_history(&destino).unwrap().len(),1);
+        let g=capturar(&origen).unwrap();
+        recibir_drive(&mut destino,g,&remota,&remota,"drive_test","remota").unwrap();
+        assert_eq!(get_history(&destino).unwrap().len(),1);
+        assert_eq!(destino.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+        let g=capturar(&origen).unwrap();
+        super::super::mover(&mut destino,1,super::super::Movimiento{cantidad_anterior:3,cambio:1}).unwrap();
+        assert_eq!(recibir_drive(&mut destino,g,&remota,&remota,"drive_test","otra").unwrap_err().0,StatusCode::CONFLICT);
+        assert_eq!(all(&destino).unwrap()[0].quantity,4);
+        assert_eq!(destino.query_row("SELECT value FROM metadata WHERE key='drive_test'",[],|r|r.get::<_,String>(0)).unwrap(),"remota");
+    }
+    #[test]fn recibir_drive_rechaza_secuencias_retrocedidas(){
+        let mut c=base();let g=capturar(&c).unwrap();let remota=revision(&g).unwrap();
+        c.execute("UPDATE sqlite_sequence SET seq=20 WHERE name='items'",[]).unwrap();
+        let local=revision(&capturar(&c).unwrap()).unwrap();
+        assert!(recibir_drive(&mut c,g,&local,&remota,"drive_test","remota").is_err());
+        assert_eq!(revision(&capturar(&c).unwrap()).unwrap(),local);
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),0);
     }
 }

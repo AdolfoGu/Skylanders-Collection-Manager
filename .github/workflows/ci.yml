@@ -23,6 +23,7 @@ jobs:
       - run: node --check web/profile.js
       - run: node --check web/save.js
       - run: node --check web/drive.js
+      - run: node tests/sincronizacion.test.cjs
       - run: node tests/avisos.test.cjs
       - run: node --check web/theme.js
       - run: node tests/temas.test.cjs

@@ -1,11 +1,13 @@
-//! Primera integración de Drive: copias inmutables y autorización temporal.
+//! Sincronización conservadora mediante partidas inmutables y cadena de revisiones.
 use super::*;
 use crate::save::{self,Guardado};
-use std::{collections::HashMap,time::Instant};
+use std::{collections::{HashMap,HashSet},time::Instant};
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";
 const CARPETA:&str="Partidas";
 const MARCADOR:&str="drive_last_snapshot_v1";
+const RAIZ:&str="root";
+const PADRE:&str="skyParent";
 const DIVERGENCIA:ApiError=(StatusCode::PRECONDITION_FAILED,"Hay una copia distinta en Drive. Revisa antes de continuar.");
 const SIN_DRIVE:ApiError=(StatusCode::CONFLICT,"Conecta Google Drive para continuar.");
 const FALLO:ApiError=(StatusCode::BAD_GATEWAY,"No se pudo completar la operación con Google Drive.");
@@ -28,9 +30,10 @@ pub(crate) struct Enlace{url:String}
 #[derive(Deserialize)]
 struct RespuestaToken{access_token:String,id_token:String,expires_in:u64,scope:String,token_type:String}
 #[derive(Deserialize)]
-struct Archivo{id:String,name:String,#[serde(default,rename="createdTime")] fecha:String}
+#[derive(Clone)]
+struct Archivo{id:String,name:String,#[serde(default,rename="createdTime")] fecha:String,#[serde(default,rename="appProperties")] propiedades:HashMap<String,String>}
 #[derive(Deserialize)]
-struct Lista{files:Vec<Archivo>,#[serde(rename="nextPageToken")] siguiente:Option<String>}
+struct Lista{files:Vec<Archivo>,#[serde(rename="nextPageToken")] siguiente:Option<String>,#[serde(default,rename="incompleteSearch")] incompleta:bool}
 #[derive(Serialize)]
 pub(crate) struct Resultado{creado:bool,fecha:String}
 fn sesion(a:&Auth,h:&HeaderMap)->Result<String,ApiError>{
@@ -120,11 +123,12 @@ async fn buscar_tipo(a:&Auth,k:&str,t:&str,filtro:&str,orden:&str,aceptar:impl F
  let c=cliente()?;let mut pagina=String::new();
  for _ in 0..20{
   let mut req=c.get("https://www.googleapis.com/drive/v3/files").bearer_auth(t).query(&[
-   ("spaces","appDataFolder"),("q",filtro),("fields","nextPageToken,files(id,name,createdTime)"),
+   ("spaces","appDataFolder"),("q",filtro),("fields","nextPageToken,incompleteSearch,files(id,name,createdTime,appProperties)"),
    ("orderBy",orden),("pageSize","100")
   ]);
   if !pagina.is_empty(){req=req.query(&[("pageToken",pagina.as_str())]);}
   let lista:Lista=comprobar(a,k,req.send().await.map_err(|_|FALLO)?)?.json().await.map_err(|_|FALLO)?;
+  if lista.incompleta{return Err(FALLO);}
   if let Some(f)=lista.files.into_iter().find(|f|id_valido(&f.id)&&aceptar(f)){return Ok(Some(f));}
   match lista.siguiente{Some(p) if !p.is_empty()=>pagina=p,_=>return Ok(None)}
  }
@@ -151,54 +155,77 @@ fn ultima_conocida(c:&Connection)->Result<Option<String>,ApiError>{
 fn recordar(c:&Connection,n:&str)->Result<(),ApiError>{
  c.execute("INSERT INTO metadata(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![MARCADOR,n]).map_err(|_|INTERNAL)?;Ok(())
 }
-fn permite_auto(local:&str,remota:Option<&str>,conocida:Option<&str>)->bool{
- remota==Some(local)||match remota{Some(r)=>conocida==Some(r),None=>conocida.is_none()}
-}
-async fn guardar(a:&Auth,h:&HeaderMap,auto:bool)->Result<Json<Resultado>,ApiError>{
- // Serializa las operaciones de esta instalación; otros equipos conservan copias independientes.
- let _guardia=a.drive_operacion.lock().await;
- let (k,t)=tomar_token(a,h)?;
- let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
- let remota=buscar(a,&k,&t,"name contains 'skylanders-v1-'").await?;
- if auto&&!permite_auto(&n,remota.as_ref().map(|f|f.name.as_str()),conocida.as_deref()){return Err(DIVERGENCIA);}
- let folder=carpeta(a,&k,&t).await?;
- // Los respaldos de RC1 siguen consultables; las nuevas partidas se escriben en Partidas.
- if let Some(f)=buscar(a,&k,&t,&format!("name = '{n}' and '{folder}' in parents")).await?{
-  if remota.as_ref().is_some_and(|r|r.name==n){let c=a.db.lock().map_err(|_|INTERNAL)?;recordar(&c,&n)?;}
-  else if auto{return Err(DIVERGENCIA);}
-  return Ok(Json(Resultado{creado:false,fecha:f.fecha}));
+// Se inspeccionan todas las partidas, no solo la más reciente por fecha.
+// Una búsqueda incompleta o demasiado grande nunca permite escribir ni recuperar.
+async fn listar(a:&Auth,k:&str,t:&str)->Result<Vec<Archivo>,ApiError>{
+ let c=cliente()?;let mut pagina=String::new();let mut archivos=Vec::new();
+ for _ in 0..40{
+  let mut req=c.get("https://www.googleapis.com/drive/v3/files").bearer_auth(t).query(&[
+   ("spaces","appDataFolder"),("q","name contains 'skylanders-v1-'"),
+   ("fields","nextPageToken,incompleteSearch,files(id,name,createdTime,appProperties)"),
+   ("orderBy","createdTime desc,name desc"),("pageSize","100")
+  ]);
+  if !pagina.is_empty(){req=req.query(&[("pageToken",pagina.as_str())]);}
+  let l:Lista=comprobar(a,k,req.send().await.map_err(|_|FALLO)?)?.json().await.map_err(|_|FALLO)?;
+  if l.incompleta{return Err(FALLO);}
+  archivos.extend(l.files.into_iter().filter(|f|nombre_valido(&f.name)&&id_valido(&f.id)));
+  match l.siguiente{Some(p) if !p.is_empty()=>pagina=p,_=>return Ok(archivos)}
  }
- // Una copia idéntica en la raíz antigua se conserva y se replica una vez en Partidas.
- if sesion(a,h)?!=k{return Err(NO_AUTORIZADO);}
- tomar_token(a,h)?;
- // Vuelve a comprobar el remoto justo antes de subir en automático.
- if auto{
-  let actual=buscar(a,&k,&t,"name contains 'skylanders-v1-'").await?;
-  if !permite_auto(&n,actual.as_ref().map(|f|f.name.as_str()),conocida.as_deref()){return Err(DIVERGENCIA);}
+ Err(FALLO)
+}
+struct Cadena{punta:Option<Archivo>,ancestros:HashSet<String>}
+fn cadena(archivos:&[Archivo])->Result<Cadena,ApiError>{
+ let mut por_nombre:HashMap<&str,&Archivo>=HashMap::new();
+ let mut padres:HashMap<&str,&str>=HashMap::new();
+ let mut hijos:HashMap<&str,&str>=HashMap::new();
+ for f in archivos{
+  por_nombre.entry(f.name.as_str()).or_insert(f);
+  if let Some(p)=f.propiedades.get(PADRE){
+   if p==&f.name||!(p==RAIZ||nombre_valido(p)){return Err(DIVERGENCIA);}
+   if padres.insert(f.name.as_str(),p.as_str()).is_some_and(|ant|ant!=p.as_str()){return Err(DIVERGENCIA);}
+   if hijos.insert(p.as_str(),f.name.as_str()).is_some_and(|ant|ant!=f.name.as_str()){return Err(DIVERGENCIA);}
+  }
  }
- let boundary=aleatorio();
- let meta=serde_json::json!({"name":n,"parents":[folder],"mimeType":"application/json"});
- let mut body=format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n").into_bytes();
- body.extend(bytes);body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
- let res=cliente()?.post("https://www.googleapis.com/upload/drive/v3/files").bearer_auth(t)
- .query(&[("uploadType","multipart"),("fields","id,name,createdTime")])
- .header(reqwest::header::CONTENT_TYPE,format!("multipart/related; boundary={boundary}")).body(body).send().await.map_err(|_|FALLO)?;
- let f:Archivo=comprobar(a,&k,res)?.json().await.map_err(|_|FALLO)?;
- if f.name!=n||!id_valido(&f.id){return Err(FALLO);}
- {let c=a.db.lock().map_err(|_|INTERNAL)?;recordar(&c,&n)?;}
- Ok(Json(Resultado{creado:true,fecha:f.fecha}))
+ // Los SAV anteriores no tienen parentesco. Solo la coincidencia exacta permite vincularlos.
+ if padres.is_empty(){return Ok(Cadena{punta:archivos.first().cloned(),ancestros:HashSet::new()});}
+ let raices:Vec<&str>=hijos.keys().copied().filter(|p|!padres.contains_key(p)).collect();
+ if raices.len()!=1{return Err(DIVERGENCIA);}
+ let raiz=raices[0];
+ let mut ancestros=HashSet::new();
+ if raiz!=RAIZ{
+  if !por_nombre.contains_key(raiz){return Err(DIVERGENCIA);}
+  ancestros.insert(raiz.to_owned());
+  // Una copia antigua sin linaje posterior al ancla puede proceder de otro equipo.
+  // Drive devuelve orden de creación descendente; también incluimos empates de fecha.
+  let pos=archivos.iter().rposition(|f|f.name==raiz).ok_or(DIVERGENCIA)?;
+  let fecha=&archivos[pos].fecha;
+  for (idx,f) in archivos.iter().enumerate(){
+   if f.name!=raiz&&!padres.contains_key(f.name.as_str())&&(idx<pos||f.fecha==*fecha){return Err(DIVERGENCIA);}
+  }
+ }else if archivos.iter().any(|f|!padres.contains_key(f.name.as_str())){
+  return Err(DIVERGENCIA);
+ }
+ let mut actual=raiz;let mut vistos=0;
+ while let Some(h)=hijos.get(actual){
+  if !ancestros.insert((*h).to_owned()){return Err(DIVERGENCIA);}
+  actual=*h;vistos+=1;
+ }
+ if vistos!=padres.len(){return Err(DIVERGENCIA);}
+ let punta=por_nombre.get(actual).ok_or(DIVERGENCIA)?;
+ Ok(Cadena{punta:Some((**punta).clone()),ancestros})
 }
-pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
- guardar(&a,&h,false).await
+#[derive(Debug,PartialEq,Eq)]
+enum Decision{Igual,Subir,Recibir,Conflicto}
+fn decidir(local:&str,conocida:Option<&str>,c:&Cadena)->Decision{
+ let Some(p)=c.punta.as_ref()else{return if conocida.is_none(){Decision::Subir}else{Decision::Conflicto};};
+ if local==p.name{return Decision::Igual;}
+ if conocida==Some(p.name.as_str()){return Decision::Subir;}
+ if c.ancestros.contains(local)&&conocida.is_none_or(|v|v==local){return Decision::Recibir;}
+ Decision::Conflicto
 }
-pub(crate) async fn automatico(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
- guardar(&a,&h,true).await
-}
-pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
- let (k,t)=tomar_token(&a,&h)?;
- let f=buscar(&a,&k,&t,"name contains 'skylanders-v1-'").await?.ok_or(NO_COPIA)?;
+async fn descargar(a:&Auth,k:&str,t:&str,f:&Archivo)->Result<Guardado,ApiError>{
  let res=cliente()?.get(format!("https://www.googleapis.com/drive/v3/files/{}",f.id)).bearer_auth(t).query(&[("alt","media")]).send().await.map_err(|_|FALLO)?;
- let mut res=comprobar(&a,&k,res)?;let mut bytes=Vec::new();
+ let mut res=comprobar(a,k,res)?;let mut bytes=Vec::new();
  if res.content_length().is_some_and(|n|n>save::LIMITE as u64){return Err(INVALIDO);}
  while let Some(chunk)=res.chunk().await.map_err(|_|FALLO)?{
   if bytes.len()+chunk.len()>save::LIMITE{return Err(INVALIDO);}
@@ -207,7 +234,89 @@ pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Resul
  let g:Guardado=serde_json::from_slice(&bytes).map_err(|_|INVALIDO)?;
  save::validar(&g)?;
  if nombre(&g)?!=f.name{return Err(INVALIDO);}
- Ok(Json(g))
+ Ok(g)
+}
+async fn crear_copia(a:&Auth,k:&str,t:&str,n:&str,bytes:Vec<u8>,padre:&str)->Result<Archivo,ApiError>{
+ let folder=carpeta(a,k,t).await?;
+ let boundary=aleatorio();
+ let meta=serde_json::json!({"name":n,"parents":[folder],"mimeType":"application/json","appProperties":{"skyParent":padre}});
+ let mut body=format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n").into_bytes();
+ body.extend(bytes);body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+ let res=cliente()?.post("https://www.googleapis.com/upload/drive/v3/files").bearer_auth(t)
+ .query(&[("uploadType","multipart"),("fields","id,name,createdTime,appProperties")])
+ .header(reqwest::header::CONTENT_TYPE,format!("multipart/related; boundary={boundary}")).body(body).send().await.map_err(|_|FALLO)?;
+ let f:Archivo=comprobar(a,k,res)?.json().await.map_err(|_|FALLO)?;
+ if f.name!=n||!id_valido(&f.id)||f.propiedades.get(PADRE).map(String::as_str)!=Some(padre){return Err(FALLO);}
+ Ok(f)
+}
+#[derive(Serialize)]
+pub(crate) struct Sincronizacion{accion:&'static str,fecha:String}
+fn revision_nombre(n:&str)->Result<&str,ApiError>{n.strip_prefix(PREFIJO).and_then(|s|s.strip_suffix(".sav")).ok_or(INVALIDO)}
+fn local_actual(c:&Connection,n:&str)->Result<(),ApiError>{
+ if nombre(&save::capturar(c)?)?!=n{return Err(DIVERGENCIA);}Ok(())
+}
+// Tanto la acción manual como la automática respetan el mismo control de versiones.
+async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,ApiError>{
+ let _guardia=a.drive_operacion.lock().await;
+ let (k,t)=tomar_token(a,h)?;
+ let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
+ let archivos=listar(a,&k,&t).await?;let c=cadena(&archivos)?;
+ let punta=c.punta.as_ref();
+ let decision=decidir(&n,conocida.as_deref(),&c);
+ match decision{
+  Decision::Conflicto=>Err(DIVERGENCIA),
+  Decision::Igual=>{
+   let f=punta.ok_or(DIVERGENCIA)?;
+   // No se marca como conocido un nombre sin verificar contenido.
+   descargar(a,&k,&t,f).await?;
+   tomar_token(a,h)?;
+   let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;recordar(&db,&n)?;
+   Ok(Sincronizacion{accion:"igual",fecha:f.fecha.clone()})
+  }
+  Decision::Subir=>{
+   if archivos.iter().any(|f|f.name==n){return Err(DIVERGENCIA);}
+   let padre=punta.map(|f|f.name.as_str()).unwrap_or(RAIZ);
+   // Revalida la punta antes de publicar. No hay CAS distribuido: una carrera puede
+   // crear dos ramas, pero ninguna se sobrescribe y la próxima lectura las detecta.
+   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   if nueva.punta.as_ref().map(|f|f.name.as_str()).unwrap_or(RAIZ)!=padre{return Err(DIVERGENCIA);}
+   tomar_token(a,h)?;
+   {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;}
+   let f=crear_copia(a,&k,&t,&n,bytes,padre).await?;
+   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   if nueva.punta.as_ref().map(|f|f.name.as_str())!=Some(n.as_str()){return Err(DIVERGENCIA);}
+   tomar_token(a,h)?;
+   {let db=a.db.lock().map_err(|_|INTERNAL)?;recordar(&db,&n)?;}
+   Ok(Sincronizacion{accion:"subida",fecha:f.fecha})
+  }
+  Decision::Recibir=>{
+   if !recibir{return Err(DIVERGENCIA);}
+   let f=punta.ok_or(DIVERGENCIA)?;let g=descargar(a,&k,&t,f).await?;
+   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   if nueva.punta.as_ref().map(|x|x.name.as_str())!=Some(f.name.as_str()){return Err(DIVERGENCIA);}
+   tomar_token(a,h)?;
+   let mut db=a.db.lock().map_err(|_|INTERNAL)?;
+   local_actual(&db,&n)?;
+   save::recibir_drive(&mut db,g,revision_nombre(&n)?,revision_nombre(&f.name)?,MARCADOR,&f.name)
+    .map_err(|e|if e.0==StatusCode::CONFLICT{DIVERGENCIA}else{e})?;
+   Ok(Sincronizacion{accion:"descarga",fecha:f.fecha.clone()})
+  }
+ }
+}
+pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
+ let r=sincronizar(&a,&h,false).await?;Ok(Json(Resultado{creado:r.accion=="subida",fecha:r.fecha}))
+}
+pub(crate) async fn automatico(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
+ subir(Extension(a),h).await
+}
+pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Sincronizacion>,ApiError>{
+ Ok(Json(sincronizar(&a,&h,true).await?))
+}
+pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
+ let (k,t)=tomar_token(&a,&h)?;
+ // Descarga explícita del respaldo más reciente, incluso si hay ramas divergentes.
+ let f=buscar(&a,&k,&t,"name contains 'skylanders-v1-'").await?.ok_or(NO_COPIA)?;
+ Ok(Json(descargar(&a,&k,&t,&f).await?))
 }
 #[cfg(test)]
 mod pruebas{
@@ -217,13 +326,38 @@ mod pruebas{
   assert!(!permiso("openid email"));
   assert!(!permiso(&format!("{SCOPE} https://www.googleapis.com/auth/drive")));
  }
- #[test]fn respaldo_automatico_no_pisa_remoto(){
-  assert!(permite_auto("a",None,None));
-  assert!(permite_auto("a",Some("a"),None));
-  assert!(permite_auto("b",Some("a"),Some("a")));
-  assert!(!permite_auto("b",Some("a"),None));
-  assert!(!permite_auto("b",Some("c"),Some("a")));
-  assert!(!permite_auto("b",None,Some("a")));
+ fn archivo(c:char,p:Option<&str>)->Archivo{
+  let name=format!("{PREFIJO}{}.sav",c.to_string().repeat(64));
+  Archivo{id:c.to_string(),name,fecha:format!("2026-12-14T00:00:0{}Z",c as u32%10),propiedades:p.map(|s|HashMap::from([(PADRE.into(),s.into())])).unwrap_or_default()}
+ }
+ #[test]fn decisiones_sin_perder_cambios(){
+  let a=archivo('a',None);let b=archivo('b',Some(&a.name));let c=archivo('c',Some(&b.name));
+  let cadena=cadena(&[c.clone(),b.clone(),a.clone()]).unwrap();
+  assert_eq!(decidir(&a.name,Some(&a.name),&cadena),Decision::Recibir);
+  assert_eq!(decidir(&a.name,None,&cadena),Decision::Recibir);
+  assert_eq!(decidir(&a.name,Some(&b.name),&cadena),Decision::Conflicto);
+  assert_eq!(decidir(&c.name,None,&cadena),Decision::Igual);
+  assert_eq!(decidir("local",Some(&c.name),&cadena),Decision::Subir);
+  assert_eq!(decidir("local",Some(&a.name),&cadena),Decision::Conflicto);
+  assert_eq!(decidir("local",None,&cadena),Decision::Conflicto);
+ }
+ #[test]fn detecta_ramas_y_legado(){
+  let a=archivo('a',None);let b=archivo('b',Some(&a.name));let c=archivo('c',Some(&a.name));
+  assert!(cadena(&[c,b.clone(),a.clone()]).is_err());
+  let legado=archivo('d',None);
+  assert!(cadena(&[legado.clone(),b,a.clone()]).is_err());
+  let solo=cadena(&[legado.clone(),a.clone()]).unwrap();
+  assert_eq!(decidir(&a.name,Some(&a.name),&solo),Decision::Conflicto);
+  assert_eq!(decidir(&legado.name,None,&solo),Decision::Igual);
+  let vacia=cadena(&[]).unwrap();
+  assert_eq!(decidir(&a.name,None,&vacia),Decision::Subir);
+  assert_eq!(decidir(&a.name,Some(&a.name),&vacia),Decision::Conflicto);
+ }
+ #[test]fn raices_duplicados_y_padre_ausente(){
+  let a=archivo('a',Some(RAIZ));let b=archivo('b',Some(&a.name));
+  assert!(cadena(&[b.clone(),b.clone(),a.clone()]).is_ok());
+  assert!(cadena(&[b.clone()]).is_err());
+  assert!(cadena(&[b,archivo('c',Some(RAIZ)),a]).is_err());
  }
  #[test]fn formatos(){assert!(nombre_valido(&format!("{PREFIJO}{}.sav","a".repeat(64))));assert!(!nombre_valido("otro.sav"));assert!(!id_valido("../x"));}
  #[test]fn desconexion_y_expiracion(){

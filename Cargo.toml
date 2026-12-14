@@ -1,6 +1,6 @@
 [package]
 name = "skylanders-collection-manager"
-version = "0.7.1-rc.2"
+version = "0.7.2-rc.1"
 edition = "2021"
 
 [dependencies]
