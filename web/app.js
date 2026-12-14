@@ -24,23 +24,48 @@ function picture(i){
 }
 async function patch(i,change){if(busy)return;busy=true;try{await api('items/'+i.id,{method:'PUT',body:JSON.stringify({...i,...change})});await reload();notify('Cambios guardados.');}catch(e){notify(e.message);}finally{busy=false;}}
 
-// Muestra la matriz sin modificar el inventario.
-function fichaCompatibilidad(i){
- const info=compatibilidad(i),host=$('compat-rows');$('compat-title').textContent=i.name;
+// Ficha breve del artículo y su compatibilidad.
+function filasFicha(id,filas){
+ $(id).replaceChildren(...filas.map(([nombre,valor])=>{
+  const d=el('div',undefined,'detail-field');
+  d.append(el('dt',nombre),el('dd',valor));return d;
+ }));
+}
+function abrirFicha(i,irCompatibilidad=false){
+ const info=compatibilidad(i),datos=datosFicha(i,elementoDe(i),portal(i),unreleased(i)),modal=$('compat-dialog');
+ $('compat-title').textContent=i.name;
+ $('detail-status').textContent=datos.estado;
+ $('detail-status').className='pill'+(i.quantity>0&&!unreleased(i)?' owned':'');
+ const imagen=picture(i);if(imagen.tagName==='IMG')imagen.loading='eager';
+ $('detail-image').replaceChildren(imagen);
+ filasFicha('detail-catalog',datos.catalogo);
+ $('detail-description').textContent=datos.descripcion||'Descripción específica pendiente de verificar.';
  $('compat-platform').textContent=info.plataforma||'Consulta para consolas compatibles con cada juego.';
  $('compat-note').textContent=info.nota;
- host.replaceChildren(...JUEGOS.map((j,k)=>{const row=el('div',undefined,'compat-row');row.append(el('span',j),el('strong',ESTADOS[info.estados[k]],'compat-'+info.estados[k]));return row;}));
- $('compat-dialog').showModal();
+ $('compat-rows').replaceChildren(...JUEGOS.map((j,k)=>{
+   const row=el('div',undefined,'compat-row');
+   row.append(el('span',j),el('strong',ESTADOS[info.estados[k]],'compat-'+info.estados[k]));return row;
+ }));
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+ if(irCompatibilidad)$('detail-compat-heading').focus();
+ else $('compat-title').focus({preventScroll:true});
 }
 $('compat-close').onclick=()=>$('compat-dialog').close();
+function fichaCompatibilidad(i){abrirFicha(i,true);}
 function resumenCompat(i){
  const line=el('div',undefined,'compat-summary');
  line.append(button('Compatibilidad',()=>fichaCompatibilidad(i),'secondary'));
  return line;
 }
+function enlaceFicha(i){
+ const b=button(i.name,()=>abrirFicha(i),'detail-link');
+ b.setAttribute('aria-label','Ver ficha de '+i.name);
+ return b;
+}
 
-function card(i){let d=el('article',undefined,'item'),fig=el('div',undefined,'figure'),body=el('div',undefined,'item-body'),ctrl=el('div',undefined,'item-controls');fig.append(picture(i),el('span',i.quantity?`✓ Tengo · ${i.quantity}`:unreleased(i)?'No lanzado':portal(i)?'Accesorio':'Faltante','pill'+(i.quantity?' owned':'')));body.append(el('span',i.series,'series-label'),el('h3',i.name),el('small',i.category+(i.priority==='Alta'?' · Prioridad alta':'')));body.append(el('small',elementoDe(i),'element-label'));if(unreleased(i))body.append(el('small','Referencia histórica; sin lanzamiento comercial.'));if(portalImages[i.source_cell])body.append(el('small','Confirma la plataforma en la etiqueta inferior.'));ctrl.append(button(i.quantity?'Quitar':'＋ Tengo',()=>{if(i.quantity>1){edit(i);return;}patch(i,{quantity:i.quantity?0:1});},i.quantity?'secondary':'primary'),button('Editar',()=>edit(i),'secondary'),button(i.wishlist?'★':'☆',()=>patch(i,{wishlist:!i.wishlist}),'star'+(i.wishlist?' selected':'')));ctrl.lastChild.setAttribute('aria-label','Lista de deseos: '+i.name);body.append(resumenCompat(i));d.append(fig,body,ctrl);return d;}
-function table(rows){let wrap=el('div',undefined,'table-wrap'),t=el('table'),h=el('thead'),hr=el('tr'),b=el('tbody');['Artículo','Colección','Categoría','Elemento','Cantidad','Acciones'].forEach(v=>hr.append(el('th',v)));h.append(hr);rows.forEach(i=>{let tr=el('tr'),n=el('td');n.append(picture(i),document.createTextNode(i.name));tr.append(n,...[i.series,i.category,elementoDe(i),i.quantity].map(v=>el('td',String(v))));let a=el('td');a.append(button('Editar',()=>edit(i)),button('Compatibilidad',()=>fichaCompatibilidad(i),'secondary'));tr.append(a);b.append(tr);});t.append(h,b);wrap.append(t);return wrap;}
+function card(i){let d=el('article',undefined,'item'),fig=el('div',undefined,'figure'),body=el('div',undefined,'item-body'),ctrl=el('div',undefined,'item-controls');const foto=button('',()=>abrirFicha(i),'figure-open');foto.setAttribute('aria-label','Ver ficha de '+i.name);foto.append(picture(i));fig.append(foto,el('span',i.quantity?`✓ Tengo · ${i.quantity}`:unreleased(i)?'No lanzado':portal(i)?'Accesorio':'Faltante','pill'+(i.quantity?' owned':'')));const nombre=el('h3');nombre.append(enlaceFicha(i));body.append(el('span',i.series,'series-label'),nombre,el('small',i.category+(i.priority==='Alta'?' · Prioridad alta':'')));body.append(el('small',elementoDe(i),'element-label'));if(unreleased(i))body.append(el('small','Referencia histórica; sin lanzamiento comercial.'));if(portalImages[i.source_cell])body.append(el('small','Confirma la plataforma en la etiqueta inferior.'));ctrl.append(button(i.quantity?'Quitar':'＋ Tengo',()=>{if(i.quantity>1){edit(i);return;}patch(i,{quantity:i.quantity?0:1});},i.quantity?'secondary':'primary'),button('Editar',()=>edit(i),'secondary'),button(i.wishlist?'★':'☆',()=>patch(i,{wishlist:!i.wishlist}),'star'+(i.wishlist?' selected':'')));ctrl.lastChild.setAttribute('aria-label','Lista de deseos: '+i.name);body.append(resumenCompat(i));d.append(fig,body,ctrl);return d;}
+function table(rows){let wrap=el('div',undefined,'table-wrap'),t=el('table'),h=el('thead'),hr=el('tr'),b=el('tbody');['Artículo','Colección','Categoría','Elemento','Cantidad','Acciones'].forEach(v=>hr.append(el('th',v)));h.append(hr);rows.forEach(i=>{let tr=el('tr'),n=el('td');n.append(picture(i),enlaceFicha(i));tr.append(n,...[i.series,i.category,elementoDe(i),i.quantity].map(v=>el('td',String(v))));let a=el('td');a.append(button('Editar',()=>edit(i)),button('Compatibilidad',()=>fichaCompatibilidad(i),'secondary'));tr.append(a);b.append(tr);});t.append(h,b);wrap.append(t);return wrap;}
 // Agrupa el juego de origen y la compatibilidad sin duplicar controles.
 function llenarFiltroJuego(series){
  const select=$('series'),anterior=select.value;

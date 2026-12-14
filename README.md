@@ -1,6 +1,6 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.2.3 RC2 — auditoría inicial y ampliación de accesorios.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.3.0 RC2 — auditoría inicial y ampliación de accesorios.
 
 ## Iniciar
 
@@ -66,6 +66,10 @@ Filtro, etiqueta en tarjetas y tablas, y progreso por elemento. Las corresponden
 ## v0.2.3 RC2 — compatibilidad
 
 Selector agrupado por juego de origen y compatibilidad. Las tarjetas y tablas conservan únicamente el botón de compatibilidad. Se distingue uso limitado, incompatibilidad y revisión pendiente. Consulta [compatibilidad y fuentes](docs/compatibilidad.md). No se modifica SQLite.
+
+## v0.3.0 RC2 — fichas breves
+
+Pulsa la fotografía o el nombre de un artículo para abrir su ficha. El botón Compatibilidad abre la misma ficha en su sección de juegos. Consulta foto ampliada, colección, categoría, elemento, descripción breve del personaje o accesorio y compatibilidad. Los datos administrativos permanecen en Editar desde la tarjeta. Las descripciones individuales se incorporan progresivamente; si no existe una descripción fiable se señala como pendiente. No se añaden valores de mercado ni se modifica SQLite.
 
 ## Funciones
 
