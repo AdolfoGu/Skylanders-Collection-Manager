@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);let items=[],view='all',page=1,mode='car
 const titles={nfc:'Identificar figura',summary:'Resumen de colección',all:'Catálogo de figuras',owned:'Mi colección',missing:'Mis faltantes',wishlist:'Lista de deseos',duplicates:'Figuras duplicadas',history:'Historial de cambios',portals:'Portales de poder',unreleased:'Artículos no lanzados'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn,cls,ico)=>{const b=el('button',text,cls);b.type='button';if(ico)etiquetaIcono(b,text,ico);b.addEventListener('click',fn);return b;};
-async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok)throw Error(await r.text()||'Error de conexión');return r.status===204?null:r.json();}
+async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(r.status===401){location.assign('/login');throw Error('Sesión caducada.');}if(!r.ok)throw Error(await r.text()||'Error de conexión');return r.status===204?null:r.json();}
 function notify(s=''){$('notice').textContent=s;}
 async function reload(){items=await api('items');render();}
 function fillSelect(id,values){const s=$(id),v=s.value,first=s.options[0];s.replaceChildren(first,...values.map(x=>{let o=el('option',x);o.value=x;return o;}));s.value=values.includes(v)?v:'';}

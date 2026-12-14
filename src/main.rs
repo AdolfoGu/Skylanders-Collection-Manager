@@ -1,3 +1,4 @@
+mod auth;
 mod catalog;
 use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -118,11 +119,14 @@ async fn main()->Result<(),Box<dyn std::error::Error>>{
     let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;
     if data.join("seed.json").exists(){let items:Vec<Item>=serde_json::from_slice(&std::fs::read(data.join("seed.json"))?)?;seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;}
     catalog::expand(&mut c).map_err(|e|std::io::Error::other(e.1))?;
-    let app=Router::new().route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/health",get(||async{"ok"}))
+    let db=Arc::new(Mutex::new(c));let autenticacion=auth::Auth::iniciar(db.clone())?;
+    let app=Router::new().route("/login",get(auth::login)).route("/login.css",get(||async{([(header::CONTENT_TYPE,"text/css; charset=utf-8")],include_str!("../web/login.css"))})).route("/profile",get(||async{axum::response::Html(include_str!("../web/profile.html"))})).route("/auth/google",get(auth::iniciar_google)).route("/auth/google/callback",get(auth::callback)).route("/auth/logout",axum::routing::post(auth::cerrar)).route("/api/profile",get(auth::perfil)).route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/health",get(||async{"ok"}))
       .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
+      .layer(axum::middleware::from_fn_with_state(autenticacion.clone(),auth::guardia))
+      .layer(axum::Extension(autenticacion))
       .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS,HeaderValue::from_static("nosniff")))
       .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY,HeaderValue::from_static("default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
-      .with_state(Arc::new(Mutex::new(c)));
+      .with_state(db);
     let bind=std::env::var("BIND_ADDR").unwrap_or_else(|_|"127.0.0.1:8080".into());let listener=tokio::net::TcpListener::bind(&bind).await?; println!("Skylanders Collection Manager: http://{bind}");axum::serve(listener,app).await?;Ok(())
 }
 #[cfg(test)] mod tests {use super::*;
