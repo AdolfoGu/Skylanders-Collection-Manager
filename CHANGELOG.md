@@ -5,7 +5,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 ## v0.7.3 RC1 — Resolución de conflictos (en desarrollo)
 
 - Añade comparación y selección explícita de partidas, con resolución inmutable que conserva todos los respaldos.
-- Revalida revisiones y preserva la copia local antes de publicar la elección. Pendiente de compilación y validación.
+- Revalida revisiones y preserva la copia local antes de publicar la elección.
+- Integra diálogo ATLAS de comparación, selección y confirmación; añade pruebas de rutas y controles. Pendiente de compilación y validación real.
 
 ## Documentación de commits
 

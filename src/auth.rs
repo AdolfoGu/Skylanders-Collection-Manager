@@ -256,15 +256,15 @@ mod pruebas{
     let t=aleatorio();c.execute("INSERT INTO auth_sessions VALUES(?1,'google-sub',unixepoch()+60)",[hash(&t)]).unwrap();
     let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default(),drive_operacion:Default::default()});
     let app=Router::new().route("/api/items",get(||async{"privado"}).post(||async{"guardado"}))
-      .route("/api/backup",get(||async{"privado"})).route("/api/save",get(||async{"privado"})).route("/api/save/preview",axum::routing::post(||async{"privado"})).route("/api/save/restore",axum::routing::post(||async{"privado"})).route("/api/drive/sync",axum::routing::post(||async{"privado"})).route("/api/save/previous",get(||async{"privado"})).route("/images/{id}",get(||async{"privado"}))
+      .route("/api/backup",get(||async{"privado"})).route("/api/save",get(||async{"privado"})).route("/api/save/preview",axum::routing::post(||async{"privado"})).route("/api/save/restore",axum::routing::post(||async{"privado"})).route("/api/drive/sync",axum::routing::post(||async{"privado"})).route("/api/drive/conflicts",get(||async{"privado"})).route("/api/drive/conflicts/compare",axum::routing::post(||async{"privado"})).route("/api/drive/conflicts/resolve",axum::routing::post(||async{"privado"})).route("/api/save/previous",get(||async{"privado"})).route("/images/{id}",get(||async{"privado"}))
       .route("/",get(||async{"privado"})).layer(middleware::from_fn_with_state(a,guardia));
-    for path in ["/api/items","/api/backup","/api/save","/api/save/previous","/images/1"]{
+    for path in ["/api/items","/api/backup","/api/save","/api/save/previous","/api/drive/conflicts","/images/1"]{
       let r=app.clone().oneshot(Request::builder().uri(path).body(Body::empty()).unwrap()).await.unwrap();assert_eq!(r.status(),StatusCode::UNAUTHORIZED);
     }
     let r=app.clone().oneshot(Request::builder().uri("/").body(Body::empty()).unwrap()).await.unwrap();assert_eq!(r.status(),StatusCode::SEE_OTHER);
     let cookie=format!("{SESION}={t}");
     let r=app.clone().oneshot(Request::builder().uri("/api/items").header(header::COOKIE,&cookie).body(Body::empty()).unwrap()).await.unwrap();assert_eq!(r.status(),StatusCode::OK);
-    for path in ["/api/save/preview","/api/save/restore","/api/drive/sync"]{
+    for path in ["/api/save/preview","/api/save/restore","/api/drive/sync","/api/drive/conflicts/compare","/api/drive/conflicts/resolve"]{
       let r=app.clone().oneshot(Request::builder().method(Method::POST).uri(path).body(Body::empty()).unwrap()).await.unwrap();assert_eq!(r.status(),StatusCode::UNAUTHORIZED);
       let r=app.clone().oneshot(Request::builder().method(Method::POST).uri(path).header(header::COOKIE,&cookie).header(header::ORIGIN,"https://evil.example").body(Body::empty()).unwrap()).await.unwrap();assert_eq!(r.status(),StatusCode::FORBIDDEN);
     }

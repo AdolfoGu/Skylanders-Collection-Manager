@@ -3,7 +3,7 @@ const js=fs.readFileSync('web/drive.js','utf8'),html=fs.readFileSync('web/index.
 for(const id of ['drive-auto','drive-sync','drive-local','drive-last','drive-result'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 function entorno({auto=false,abierto=false,fallo=false}={}){
  const nodes=new Map(),llamadas=[],eventos={},timers=[];
- function nodo(id){if(!nodes.has(id))nodes.set(id,{hidden:false,disabled:false,checked:false,dataset:{},append(){},replaceChildren(){}});return nodes.get(id);}
+ function nodo(id){if(!nodes.has(id))nodes.set(id,{hidden:false,disabled:false,checked:false,dataset:{},append(){},replaceChildren(){},addEventListener(){}});return nodes.get(id);}
  let recargas=0,avisos=0;const storage=new Map([['skylanders-drive-auto-v1','1']]);
  if(auto)storage.set('skylanders-drive-sync-v1','1');
  const ctx=vm.createContext({

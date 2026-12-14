@@ -6,14 +6,14 @@
  const clave='skylanders-drive-sync-v1';
  try{auto=localStorage.getItem(clave)==='1';}catch{}
  function preferencia(v){auto=v;try{localStorage.setItem(clave,v?'1':'0');}catch{}acciones();}
- const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local'];
+ const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts'];
  function aviso(id,tone,titulo,detalle){
   const n=$d(id),c=el('div');n.dataset.tone=tone;c.append(el('strong',titulo));if(detalle)c.append(el('p',detalle));
   n.replaceChildren(icono({info:'info',success:'exito',error:'error',warning:'aviso'}[tone]),c);n.hidden=false;
  }
  function acciones(){
   $d('drive-connect').hidden=!habilitado||conectado;
-  for(const id of ['drive-sync','drive-backup','drive-latest','drive-disconnect'])$d(id).hidden=!habilitado||!conectado;
+  for(const id of ['drive-sync','drive-backup','drive-latest','drive-disconnect','drive-conflicts'])$d(id).hidden=!habilitado||!conectado;
   $d('drive-local').hidden=!conflicto;
   for(const id of botones)$d(id).disabled=ocupado;
   $d('drive-auto').disabled=ocupado||!conectado;$d('drive-auto').checked=auto;
@@ -29,7 +29,7 @@
   if(ocupado)return;ocupado=true;acciones();$d('drive-result').hidden=true;
   try{await fn();}
   catch(e){
-   if(e.status===412){conflicto=true;aviso('drive-result','warning','Sincronización en pausa','Hay cambios distintos o una partida sin origen verificable. Guarda la copia local y descarga la última de Drive para revisarlas. No se combinaron cambios.');return;}
+   if(e.status===412){conflicto=true;aviso('drive-result','warning','Sincronización en pausa','Hay cambios distintos o una partida sin origen verificable. Abre Revisar partidas para comparar y elegir qué versión conservar.');return;}
    if(e.status===409){conectado=false;aviso('drive-status','info','Drive no conectado','Vuelve a autorizar el acceso.');}
    aviso('drive-result',e.status===404?'info':'error',e.status===404?'Aún no hay copias':e.status===409?'Conexión caducada':'No se pudo completar la operación',e.status===404?'Guarda primero una copia en Drive.':e.status===409?'Conecta Drive nuevamente.':'Revisa la conexión. Los cambios locales se conservan.');
   }finally{ocupado=false;acciones();}
@@ -76,6 +76,86 @@
   const g=await api('save');saveFile('skylanders-local.sav',JSON.stringify(g,null,2),'application/json');
   aviso('drive-result','warning','Copia local preparada','Conserva las dos partidas. La sincronización sigue en pausa hasta revisar el conflicto.');
  });
+ // Revisión explícita: el diálogo no modifica nada hasta confirmar.
+ const dialogo=$d('conflict-dialog'),selector=$d('conflict-select'),confirmar=$d('conflict-confirm');
+ let opciones=null,seleccion=null,revisado=false,revisando=false;
+ function eleccion(){return document.querySelector('input[name="conflict-choice"]:checked')?.value;}
+ function limpiarEleccion(){
+  revisado=false;confirmar.checked=false;
+  for(const radio of document.querySelectorAll('input[name="conflict-choice"]'))radio.checked=false;
+  $d('conflict-details').hidden=true;
+ }
+ function controlesRevision(){
+  selector.disabled=revisando||!opciones?.partidas.length;
+  for(const id of ['conflict-close','conflict-cancel'])$d(id).disabled=revisando;
+  confirmar.disabled=revisando;
+  for(const radio of document.querySelectorAll('input[name="conflict-choice"]'))radio.disabled=revisando;
+  $d('conflict-apply').disabled=revisando||!revisado||!seleccion||!confirmar.checked||!eleccion();
+ }
+ function errorRevision(e){
+  limpiarEleccion();
+  aviso('conflict-feedback','warning',e.status===412?'Las partidas cambiaron':'No se pudo completar la revisión',e.status===412?'Cierra y vuelve a abrir Revisar partidas. Puede haberse guardado una copia de seguridad; no se borran partidas.':'Comprueba tu conexión y autorización. Puedes cerrar y volver a intentarlo.');
+ }
+ function pintarComparacion(r){
+  const host=$d('conflict-summary');host.replaceChildren();
+  for(const [titulo,s] of [['Esta colección',r.local],['Partida de Drive',r.remota]]){
+   const panel=el('section',undefined,'conflict-summary-card');panel.append(el('h3',titulo));
+   const dl=el('dl');
+   for(const [label,v] of [['Registros',s.registros],['Adquiridos (incluye accesorios)',s.adquiridos],['Piezas',s.piezas],['Movimientos',s.movimientos]]){
+    const row=el('div');row.append(el('dt',label),el('dd',String(v)));dl.append(row);
+   }panel.append(dl);host.append(panel);
+  }
+  $d('conflict-count').textContent=r.total===0?'No hay diferencias en los registros; el historial puede ser distinto.':r.total+' registros distintos. Se muestran hasta 100; también pueden diferir notas, clasificación y otros campos.';
+  const table=el('table'),thead=el('thead'),head=el('tr');
+  for(const label of ['Artículo','Aquí','Drive'])head.append(el('th',label));
+  thead.append(head);table.append(thead);const body=el('tbody');
+  for(const x of r.diferencias){const row=el('tr');for(const v of [x.nombre,x.local??'No existe',x.remota??'No existe'])row.append(el('td',String(v)));body.append(row);}
+  table.append(body);$d('conflict-diffs').replaceChildren(table);
+  $d('conflict-diffs').hidden=r.diferencias.length===0;
+  $d('conflict-details').hidden=false;
+ }
+ async function comparar(){
+  if(revisando||!opciones||!selector.value)return;
+  limpiarEleccion();seleccion=null;revisando=true;controlesRevision();
+  try{
+   const s={revision_local:opciones.revision_local,huella:opciones.huella,id:selector.value};
+   const r=await api('drive/conflicts/compare',{method:'POST',body:JSON.stringify(s)});
+   seleccion=s;pintarComparacion(r);revisado=true;$d('conflict-feedback').hidden=true;
+  }catch(e){errorRevision(e);}
+  finally{revisando=false;controlesRevision();}
+ }
+ $d('drive-conflicts').onclick=async()=>{
+  if(ocupado||!conectado||!libre()||revisando)return;
+  opciones=null;seleccion=null;limpiarEleccion();selector.replaceChildren();revisando=true;controlesRevision();
+  aviso('conflict-feedback','info','Consultando partidas…','No se realizan cambios.');
+  dialogo.showModal();
+  try{
+   opciones=await api('drive/conflicts');
+   const vacio=el('option','Selecciona una partida');vacio.value='';selector.append(vacio);
+   for(const p of opciones.partidas){const f=new Date(p.fecha);const o=el('option',(Number.isNaN(f.getTime())?'Fecha no disponible':f.toLocaleString('es-MX'))+' · '+p.revision.slice(14,26));o.value=p.id;selector.append(o);}
+   aviso('conflict-feedback','info',opciones.partidas.length?'Elige una partida para comparar':'Aún no hay partidas en Drive',opciones.partidas.length?'Las copias anteriores siguen disponibles.':'Guarda una copia antes de revisar.');
+  }catch(e){errorRevision(e);}
+  finally{revisando=false;controlesRevision();}
+ };
+ selector.onchange=()=>{limpiarEleccion();seleccion=null;if(selector.value)comparar();else controlesRevision();};
+ confirmar.onchange=controlesRevision;
+ for(const radio of document.querySelectorAll('input[name="conflict-choice"]'))radio.onchange=()=>{confirmar.checked=false;controlesRevision();};
+ for(const id of ['conflict-close','conflict-cancel'])$d(id).onclick=()=>{if(!revisando)dialogo.close();};
+ dialogo.addEventListener('cancel',e=>{if(revisando)e.preventDefault();});
+ $d('conflict-apply').onclick=async()=>{
+  if(revisando||busy||!revisado||!seleccion||!confirmar.checked||!eleccion())return;
+  const conservar=eleccion();revisando=true;busy=true;controlesRevision();
+  aviso('conflict-feedback','info','Guardando elección…','Se preservan ambas partidas antes de cambiar la referencia.');
+  try{
+   const r=await api('drive/conflicts/resolve',{method:'POST',body:JSON.stringify({seleccion,conservar,confirmado:true})});
+   conflicto=false;fecha(r.fecha);
+   dialogo.close();
+   try{await reload();if(view==='history')await cargarHistorial();}
+   catch{aviso('drive-result','warning','Partida confirmada','Recarga la página para ver los datos.');return;}
+   aviso('drive-result','success','Partida confirmada','La versión elegida es la referencia. Las demás siguen disponibles en Revisar partidas.');
+  }catch(e){conflicto=true;errorRevision(e);}
+  finally{busy=false;revisando=false;controlesRevision();acciones();}
+ };
  $d('drive-auto').onchange=()=>{preferencia($d('drive-auto').checked);if(auto){conflicto=false;programar();}};
  window.addEventListener('skylanders-collection-changed',programar);
  window.addEventListener('online',programar);

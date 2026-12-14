@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('web/index.html','utf8'),js=fs.readFileSync('web/drive.js','utf8');
+for(const id of ['drive-conflicts','conflict-dialog','conflict-select','conflict-details','conflict-confirm','conflict-apply','conflict-summary','conflict-diffs','conflict-feedback'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.match(html,/id="conflict-apply"[^>]*disabled/);
+assert.match(html,/name="conflict-choice" value="local"/);assert.match(html,/name="conflict-choice" value="remota"/);
+assert.ok(js.includes('!confirmar.checked||!eleccion()'));
+assert.ok(js.includes("api('drive/conflicts/compare'"));
+assert.ok(js.includes("api('drive/conflicts/resolve'"));
+assert.ok(!js.includes('innerHTML'));
+console.log('Conflictos: controles, confirmación y rutas presentes');
