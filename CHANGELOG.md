@@ -1,0 +1,45 @@
+# Historial de cambios
+
+Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
+
+## Sin publicar
+
+- Documenta la convención de mensajes de commit y añade este registro de cambios.
+
+## v0.7.2 RC1 — Sincronización bidireccional
+
+Integrada en main mediante [PR #18](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/18), commit de fusión `320c9d3`.
+
+- Añade cadena de revisiones de partidas, recuperación transaccional y detección de divergencias.
+- Integra estados de sincronización en ATLAS y autorización explícita de recuperación automática.
+- Añade pruebas de revisión, restauración y protección de rutas.
+- Validación local aprobada por el usuario; contenido de main comprobado frente a la rama validada. Prueba multidispositivo y resolución de conflictos pendientes.
+
+## v0.7.1 RC2 — Partidas privadas en Drive
+
+Integrada mediante [PR #17](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/17), commit `913292e`.
+
+- Conecta Google Drive con permiso limitado a appDataFolder.
+- Organiza partidas privadas y añade respaldo automático con pausa preventiva.
+- Incorpora el script de validación local mediante Docker.
+- Nueve pruebas funcionales y validación técnica local confirmadas por el usuario.
+
+## v0.7.0 RC2 — Guardado SAV y avisos ATLAS
+
+Integrada mediante [PR #16](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/16), commit `dd8ead8`.
+
+- Añade SAV/JSON versionado, vista previa, confirmación y copia previa a la restauración.
+- Sustituye confirmaciones nativas del navegador por diálogos y avisos ATLAS.
+- Validación local aprobada por el usuario.
+
+## v0.6.2 — ATLAS
+
+- [PR #13](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/13): integra el rediseño.
+- [PR #14](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/14): integra el perfil y corrige la navegación.
+- [PR #15](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/15): documenta el sistema de diseño.
+
+## v0.6.1 — Temas y cantidad compacta
+
+- [PR #12](https://github.com/AdolfoGu/Skylanders-Collection-Manager/pull/12): añade temas claro y oscuro y simplifica el botón de cantidad.
+
+Para versiones anteriores, consultar el historial de commits y los PR del repositorio. No se ha reescrito el historial.

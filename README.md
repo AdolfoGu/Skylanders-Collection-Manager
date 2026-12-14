@@ -6,6 +6,7 @@ Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desk
 
 Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System v1.0](docs/design/ATLAS.md). La versión corresponde a la guía de diseño y es independiente de la versión de la aplicación.
 
+- [Historial de cambios y versiones](CHANGELOG.md)
 - [Instrucciones para agentes](AGENTS.md)
 - [Componentes y comportamiento](docs/design/COMPONENTS.md)
 - [Colores, tipografía y medidas](docs/design/TOKENS.md)
