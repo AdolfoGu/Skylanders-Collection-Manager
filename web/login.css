@@ -14,3 +14,26 @@
 :root[data-theme="dark"] p,:root[data-theme="dark"] dt{color:#a9b9cc}
 :root[data-theme="dark"] .eyebrow,:root[data-theme="dark"] .back-link{color:var(--accent)}
 :root[data-theme="dark"] .auth-theme .theme-toggle{background:#233246;border-color:#34465a;color:#e6edf5}
+
+
+/* Atlas · tokens compartidos con el acceso y el perfil */
+:root {
+ --bg:#f4f3fa; --surface:#fff; --surface-soft:#fff; --line:#dfdeea;
+ --ink:#1c1931; --muted:#5e5a73; --accent:#5737be; --tint:#eae6ff;
+ --primary:#5632bc; --on-primary:white;
+}
+:root[data-theme="dark"] {
+ --bg:#10111b; --surface:#1c1e2e; --surface-soft:#242638; --line:#383b50;
+ --ink:#faf9ff; --muted:#bbbcd4; --accent:#c3adff; --tint:#373155;
+ --primary:#c8b4ff; --on-primary:#211535;
+}
+:root[data-theme], :root {background:var(--bg);color:var(--ink)}
+:root :focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+:root .auth-card {background:var(--surface);border-color:var(--line);border-radius:22px;padding:clamp(20px,6vw,38px)}
+:root .brand-mark {color:var(--accent);background:var(--tint)}
+.brand-mark svg {width:38px;height:38px}
+:root[data-theme] .auth-card :is(p:not(.eyebrow),dt) {color:var(--muted)}
+:root .auth-button {background:var(--primary);color:var(--on-primary);border-radius:13px;min-height:48px}
+:root[data-theme] .auth-theme .theme-toggle {background:var(--surface-soft);color:var(--ink);border-color:var(--line);min-height:44px}
+.auth-card h1 {letter-spacing:-1px}
+summary {cursor:pointer;color:var(--accent);padding:12px 0;font-weight:600}

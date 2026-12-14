@@ -37,3 +37,16 @@ assert.equal(nodo('nfc-view').hidden,false);
 assert.equal(nodo('summary-view').hidden,true);
 assert.equal(nodo('catalog').hidden,true);
 console.log('Resumen: indicadores separados y navegación correcta');
+
+// Ambas facetas son independientes y deben combinarse antes de paginar.
+const {coincideJuego}=require('../web/compatibility.js');
+ctx.coincideJuego=coincideJuego;
+ctx.elementoDe=()=> 'Agua';
+vm.runInContext("view='all';items=[{name:'Bash',series:\"Spyro's Adventure\"},{name:'Tree Rex',series:'Giants'},{name:'King Pen',series:'Imaginators'}].map(i=>({...i,category:'Skylanders',source_cell:''}));",ctx);
+nodo('series').value='origen:Giants';
+nodo('compatible').value='compatible:Imaginators';
+assert.equal(vm.runInContext('filtered().map(i=>i.name).join()',ctx),'Tree Rex');
+nodo('compatible').value="compatible:Spyro's Adventure";
+assert.equal(vm.runInContext('filtered().length',ctx),0);
+vm.runInContext('clearFilters()',ctx);
+assert.equal(vm.runInContext('filtered().length',ctx),3);
