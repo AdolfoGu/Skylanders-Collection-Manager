@@ -16,6 +16,10 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 
 En Mi perfil se puede exportar una instantánea versionada y recuperarla con vista previa, confirmación y copia previa automática. Consulta [formato y límites](docs/guardado.md). Google Drive y sincronización automática aún no están activos.
 
+## v0.7.1 RC2 — Partidas privadas y respaldo automático
+
+Conecta Drive desde Mi perfil, guarda una copia SAV y descarga la última. [Configuración y limitaciones](docs/drive.md). Respaldo automático opcional con pausa por divergencia, sin importación automática ni tokens persistentes. Para validar sin minutos de GitHub Actions, ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validar.ps1`.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:
