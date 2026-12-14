@@ -1,3 +1,4 @@
+pub(super) mod drive;
 use super::{Db,ApiError,INTERNAL};
 use axum::{extract::{Query,Request,State},Extension,Json,http::{header,HeaderMap,HeaderValue,Method,StatusCode},middleware::Next,response::{Html,IntoResponse,Redirect,Response}};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine};
@@ -17,7 +18,7 @@ const SEGUNDOS_SESION:i64=7*24*60*60;
 
 #[derive(Clone)]
 struct Config {id:String,secreto:String,origen:String,email:String,seguro:bool}
-pub(super) struct Auth {db:Db,config:Option<Config>}
+pub(super) struct Auth {db:Db,config:Option<Config>,drive:std::sync::Mutex<drive::Estado>}
 #[derive(Clone,Debug,Serialize)]
 pub(super) struct Perfil {modo:&'static str,nombre:String,email:String}
 #[derive(Deserialize)]
@@ -79,7 +80,7 @@ impl Auth {
                 c.execute("INSERT OR IGNORE INTO metadata(key,value) VALUES('google_required','1')",[])?;
             }
         }
-        Ok(Arc::new(Self{db,config}))
+        Ok(Arc::new(Self{db,config,drive:Default::default()}))
     }
     fn sesion(&self,h:&HeaderMap)->Result<Option<Perfil>,ApiError>{
         let Some(conf)=&self.config else{return Ok(Some(Perfil{modo:"local",nombre:"Colección local".into(),email:String::new()}));};
@@ -187,8 +188,11 @@ async fn validar_google(conf:&Config,code:&str,verifier:&str)->Result<Claims,Api
         ("client_id",conf.id.as_str()),("client_secret",conf.secreto.as_str()),("code",code),
         ("grant_type","authorization_code"),("redirect_uri",&format!("{}/auth/google/callback",conf.origen)),("code_verifier",verifier)
     ]).send().await.map_err(|_|GOOGLE_ERROR)?.error_for_status().map_err(|_|GOOGLE_ERROR)?.json().await.map_err(|_|GOOGLE_ERROR)?;
+    verificar_id_token(conf,&client,&token.id_token).await
+}
+async fn verificar_id_token(conf:&Config,client:&reqwest::Client,id_token:&str)->Result<Claims,ApiError>{
     use jsonwebtoken::{Algorithm,DecodingKey,Validation,decode,decode_header};
-    let h=decode_header(&token.id_token).map_err(|_|GOOGLE_ERROR)?;
+    let h=decode_header(id_token).map_err(|_|GOOGLE_ERROR)?;
     if h.alg!=Algorithm::RS256{return Err(GOOGLE_ERROR);}
     let kid=h.kid.ok_or(GOOGLE_ERROR)?;
     let jwks:Jwks=client.get("https://www.googleapis.com/oauth2/v3/certs").send().await.map_err(|_|GOOGLE_ERROR)?.error_for_status().map_err(|_|GOOGLE_ERROR)?.json().await.map_err(|_|GOOGLE_ERROR)?;
@@ -197,7 +201,7 @@ async fn validar_google(conf:&Config,code:&str,verifier:&str)->Result<Claims,Api
     let mut v=Validation::new(Algorithm::RS256);
     v.set_audience(&[&conf.id]);v.set_issuer(&["https://accounts.google.com","accounts.google.com"]);
     v.set_required_spec_claims(&["exp","iss","aud","sub"]);
-    Ok(decode::<Claims>(&token.id_token,&key,&v).map_err(|_|GOOGLE_ERROR)?.claims)
+    Ok(decode::<Claims>(id_token,&key,&v).map_err(|_|GOOGLE_ERROR)?.claims)
 }
 pub(super) async fn callback(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Query(q):Query<Callback>)->Result<Response,ApiError>{
     let conf=a.config.as_ref().ok_or(PROHIBIDO)?;
@@ -221,7 +225,7 @@ pub(super) async fn callback(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Query
 }
 pub(super) async fn cerrar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Response,ApiError>{
     let Some(conf)=&a.config else{return Ok(StatusCode::NO_CONTENT.into_response());};
-    if let Some(t)=cookie(&h,SESION){let c=a.db.lock().map_err(|_|INTERNAL)?;c.execute("DELETE FROM auth_sessions WHERE token_hash=?1",[hash(&t)]).map_err(|_|INTERNAL)?;}
+    if let Some(t)=cookie(&h,SESION){let clave=hash(&t);{let c=a.db.lock().map_err(|_|INTERNAL)?;c.execute("DELETE FROM auth_sessions WHERE token_hash=?1",[&clave]).map_err(|_|INTERNAL)?;}a.drive.lock().map_err(|_|INTERNAL)?.quitar(&clave);}
     let mut r=StatusCode::NO_CONTENT.into_response();poner_cookie(&mut r,SESION,"",conf.seguro,0);Ok(r)
 }
 #[cfg(test)]
@@ -250,7 +254,7 @@ mod pruebas{
     use axum::{Router,routing::get,body::Body,middleware};use tower::ServiceExt;
     let c=Connection::open_in_memory().unwrap();esquema(&c).unwrap();let conf=conf();vincular(&c,&claims(),&conf).unwrap();
     let t=aleatorio();c.execute("INSERT INTO auth_sessions VALUES(?1,'google-sub',unixepoch()+60)",[hash(&t)]).unwrap();
-    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf)});
+    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default()});
     let app=Router::new().route("/api/items",get(||async{"privado"}).post(||async{"guardado"}))
       .route("/api/backup",get(||async{"privado"})).route("/api/save",get(||async{"privado"})).route("/api/save/preview",axum::routing::post(||async{"privado"})).route("/api/save/restore",axum::routing::post(||async{"privado"})).route("/api/save/previous",get(||async{"privado"})).route("/images/{id}",get(||async{"privado"}))
       .route("/",get(||async{"privado"})).layer(middleware::from_fn_with_state(a,guardia));

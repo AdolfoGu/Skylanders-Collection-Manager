@@ -322,3 +322,9 @@ body:has(dialog[open]) {overflow:hidden}
 .confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
 .confirm-actions button,#logout-close{min-height:44px;white-space:normal}
 @media(max-width:355px){.confirm-actions button{flex:1 1 100%}}
+
+/* Atlas: conexión de Drive en el perfil, con acciones explícitas. */
+.drive-panel{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start}
+.drive-actions{display:grid;gap:8px}.drive-actions button{min-height:44px;white-space:normal}
+#drive-result{grid-column:1/-1}
+@media(max-width:880px){.drive-panel{grid-template-columns:minmax(0,1fr)}}

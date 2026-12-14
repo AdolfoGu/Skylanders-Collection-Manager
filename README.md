@@ -16,6 +16,10 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 
 En Mi perfil se puede exportar una instantánea versionada y recuperarla con vista previa, confirmación y copia previa automática. Consulta [formato y límites](docs/guardado.md). Google Drive y sincronización automática aún no están activos.
 
+## v0.7.1 RC1 — Copias privadas en Google Drive
+
+Conecta Drive desde Mi perfil, guarda una copia SAV y descarga la última. [Configuración y limitaciones](docs/drive.md). No hay sincronización automática ni tokens persistentes todavía.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:

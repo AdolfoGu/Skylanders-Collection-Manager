@@ -33,7 +33,7 @@ pub(super) fn esquema(c:&Connection)->rusqlite::Result<()>{
 fn secuencia(c:&Connection,tabla:&str)->Result<i64,ApiError>{
     Ok(c.query_row("SELECT seq FROM sqlite_sequence WHERE name=?1",[tabla],|r|r.get(0)).optional().map_err(|_|INTERNAL)?.unwrap_or(0))
 }
-fn capturar(c:&Connection)->Result<Guardado,ApiError>{
+pub(super) fn capturar(c:&Connection)->Result<Guardado,ApiError>{
     let mut migraciones=Vec::new();
     for k in MIGRACIONES{
         let existe:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM metadata WHERE key=?1)",[k],|r|r.get(0)).map_err(|_|INTERNAL)?;
@@ -42,12 +42,12 @@ fn capturar(c:&Connection)->Result<Guardado,ApiError>{
     Ok(Guardado{formato:FORMATO.into(),version:VERSION,items:all(c)?,history:get_history(c)?,migraciones,
         secuencia_items:secuencia(c,"items")?,secuencia_history:secuencia(c,"history")?})
 }
-fn revision(g:&Guardado)->Result<String,ApiError>{
+pub(super) fn revision(g:&Guardado)->Result<String,ApiError>{
     let bytes=serde_json::to_vec(g).map_err(|_|INTERNAL)?;
     Ok(format!("{:x}",Sha256::digest(bytes)))
 }
 // No aceptar rutas, identificadores repetidos ni contenido arbitrario de autenticación.
-fn validar(g:&Guardado)->Result<(),ApiError>{
+pub(super) fn validar(g:&Guardado)->Result<(),ApiError>{
     if g.formato!=FORMATO||g.version!=VERSION||g.items.is_empty()||g.items.len()>20000||g.history.len()>100000
       ||g.secuencia_items<0||g.secuencia_history<0||g.secuencia_items>9_007_199_254_740_991||g.secuencia_history>9_007_199_254_740_991{return Err(INVALIDO);}
     let mut ids=BTreeSet::new();let mut hids=BTreeSet::new();let mut migraciones=BTreeSet::new();
