@@ -1,6 +1,6 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.1.2 RC3 — gestión de colección sin valoración de mercado.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.2.0 RC2 — auditoría inicial y ampliación de accesorios.
 
 ## Iniciar
 
@@ -50,6 +50,10 @@ El importador no sobrescribe un seed o base existentes. También puede ejecutars
 Se retira el valor estimado, su filtro de orden y su edición de la interfaz y del CSV. Se conserva el precio de compra como dato opcional de gestión personal (0 si se desconoce). El código de valoración asistida y automática, los proveedores, las credenciales, las rutas y las dependencias externas experimentales no forman parte de esta rama.
 
 La actualización parte de main v0.1.1. No elimina tablas ni reescribe datos antiguos: conserva SQLite, las imágenes y el campo histórico de valoración únicamente por compatibilidad con registros y seeds anteriores. Los respaldos completos de data conservan las tablas experimentales que existan; no hay consultas externas ni uso de esos datos. El respaldo JSON de inventario no incluye esas tablas experimentales. No borres data ni vuelvas a importar el Excel. Elimina cualquier token de PriceCharting de tu archivo .env local si lo configuraste y no lo necesitas.
+
+## v0.2.0 RC1 — auditoría del catálogo
+
+Consulta [la auditoría inicial](docs/catalog-audit.md). Se conservan los registros originales; seis entradas sin lanzamiento comercial se muestran en No lanzados y no afectan al avance de figuras. Se incorporan seis familias verificadas de portales Swap Force y Trap Team en una sección independiente. Incluyen ilustraciones locales y soporte de fotografías JPEG de referencia locales. Consulta [imágenes de portales](docs/portal-images.md) para importarlas. La migración es aditiva, transaccional y se aplica una sola vez a una base inicializada. No volver a importar el Excel.
 
 ## Funciones
 
