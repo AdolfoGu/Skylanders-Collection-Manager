@@ -1,6 +1,16 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.4.0 RC3 — auditoría inicial y ampliación de accesorios.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. La interfaz utiliza **Atlas**.
+
+## Diseño y contribuciones
+
+Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System v1.0](docs/design/ATLAS.md). La versión corresponde a la guía de diseño y es independiente de la versión de la aplicación.
+
+- [Instrucciones para agentes](AGENTS.md)
+- [Componentes y comportamiento](docs/design/COMPONENTS.md)
+- [Colores, tipografía y medidas](docs/design/TOKENS.md)
+- [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
+- [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
 ## Iniciar
 
@@ -10,7 +20,7 @@ El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. 
 docker compose up -d --build
 ```
 
-Abrir http://localhost:8080. La primera ejecución crea `data/collection.db`. El montaje `./data:/app/data` conserva la colección entre reinicios. No publicar el puerto en Internet: esta edición es local, de un usuario, sin autenticación.
+Abrir http://localhost:8080. La primera ejecución crea `data/collection.db`. El montaje `./data:/app/data` conserva la colección entre reinicios. Mantener el puerto en localhost. El modo local permite acceso sin autenticación. Para configurar Google, consulta el apartado de acceso con Google de esta guía.
 
 ## Actualizar desde v0.1.0
 

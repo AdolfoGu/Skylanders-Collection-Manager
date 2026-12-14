@@ -1,0 +1,69 @@
+# Atlas v1.0 · Componentes y flujos
+
+[Volver a Atlas](ATLAS.md) · [Valores visuales](TOKENS.md) · [Ejemplos](REFERENCES/README.md)
+
+## Navegación y estructura
+
+El documento [index.html](../../web/index.html) contiene las vistas autenticadas. [app.js](../../web/app.js) controla las secciones y el catálogo. La ruta `/profile` también sirve ese documento. [profile.js](../../web/profile.js) gestiona el historial del navegador, la identidad y el regreso. [login.html](../../web/login.html) es el acceso independiente.
+
+- **Escritorio.** Mantén las opciones de `#nav` alineadas, con igual separación entre elementos consecutivos. No asignes márgenes individuales a Portales. El perfil permanece en el pie de la barra.
+- **Móvil.** Conserva en `#dock` Resumen, Catálogo, Escanear, Mi colección y Perfil. Las opciones secundarias se copian de la navegación a `#sections`. Usa identificadores únicos y evita duplicar eventos al reabrir el menú.
+- **Nueva vista.** Registra título y navegación, define visibilidad de las demás secciones, herramientas disponibles y comportamiento de búsqueda. Actualiza `aria-current` y el foco del título. Prueba también una URL directa cuando corresponda.
+- **Regreso.** El perfil oculta `#collection-views` y mantiene montado el catálogo. Conserva búsqueda, filtros, página, tabla o cuadrícula y desplazamiento. Al cambiar a una sección distinta aplica los criterios de esa sección. Prueba Atrás y Adelante. Evita declarar una función global llamada `history`.
+
+## Catálogo y búsqueda
+
+| Componente | Reutilizar | Comportamiento esperado |
+|---|---|---|
+| Tarjeta | `card(i)`, `picture(i)`, `enlaceFicha(i)` | Foto y nombre abren la ficha. Estado visible, corazón arriba y acciones alineadas al pie |
+| Cantidad | `botonCantidad(i)`, `abrirCantidad(i)` | Icono y número incluso con cero. Abrir el diálogo antes de escribir |
+| Deseos | Botón `.star` con corazón | Nombre accesible por artículo y selección con `aria-pressed` |
+| Tabla | `table(rows)` | Mismos resultados, ficha, edición, cantidad y compatibilidad. Desplazamiento horizontal limitado al contenedor |
+| Búsqueda | `#search`, `filtered()` | Filtrar antes de paginar y volver a la primera página al cambiar criterios |
+| Filtros | `#filters`, `#series`, `#compatible` | Origen y compatibilidad independientes se combinan mediante Y. La compatibilidad admite uso limitado |
+| Paginación | `render()`, `#page-size` | 24, 60, 120 o todos. Mantener sincronizados controles superiores e inferiores |
+| Resumen | `metrics()`, `#arc` | Mostrar progreso, faltantes, piezas extra y desgloses por juego y elemento |
+
+En tarjetas conserva categoría, elemento, colección, nombre y estado. Reserva información de contexto para las secciones que la requieren, como piezas extra en Duplicados. Si falta una fotografía usa el marcador previsto. Evita inventar imágenes o datos del artículo.
+
+## Ficha, edición y cantidades
+
+| Flujo | Contenido | Protección |
+|---|---|---|
+| Ficha | Foto, datos de catálogo, descripción disponible y compatibilidad con seis juegos | Mantén fuera identificadores, precio, ubicación, notas y empaque |
+| Compatibilidad | Compatible, limitado, no compatible o pendiente, con restricciones | Usa las reglas reales y conserva el estado desconocido |
+| Edición | Nombre, clasificación, cantidad y datos privados | Valida los campos y confirma eliminaciones |
+| Movimiento | Total previo, nuevo total, diferencia y movimientos recientes | Cancelar no escribe. Cero retira las piezas y conserva el registro |
+
+Usa [details.js](../../web/details.js), [elements.js](../../web/elements.js) y [compatibility.js](../../web/compatibility.js). Para un cambio de cantidad conserva el contrato de `POST /api/items/{id}/movements` con `cantidad_anterior` y `cambio`. Si el servidor rechaza el cambio, muestra el error y evita anunciar éxito. Impide envíos dobles.
+
+## Diálogos y acciones
+
+Usa el elemento nativo `dialog` con `showModal()`, título enlazado mediante `aria-labelledby`, cierre visible y una acción principal. Permite Escape cuando sea seguro. Mantén desplazamiento interno, bloqueo del fondo y retorno del foco. Evita apilar diálogos. Usa botones nativos y etiquetas para los campos.
+
+Para acciones de icono reutiliza [icons.js](../../web/icons.js). El SVG decorativo se oculta del lector de pantalla. El botón recibe un nombre contextual. Ejemplo para una acción de edición en la tarjeta actual:
+
+```js
+const editar = button('', () => edit(i), 'secondary', 'editar');
+editar.title = 'Editar';
+editar.setAttribute('aria-label', 'Editar · ' + i.name);
+```
+
+## Perfil, tema y sesión
+
+- Identidad cerrada al entrar. Oculta y limpia los datos al salir. Cancela una consulta pendiente y ofrece reintento si falla.
+- Conserva el modo local sin botón de cierre de Google. En sesión autenticada confirma el cierre antes del POST.
+- Usa [theme.js](../../web/theme.js) y la clave `skylanders-theme`. La preferencia inicial sigue al sistema si no hay elección guardada. Los selectores del perfil y la cabecera reflejan el mismo estado.
+- Reutiliza la descarga JSON de herramientas. Ninguna descarga debe implicar sincronización con Drive.
+
+## Estados de interacción
+
+| Estado | Respuesta |
+|---|---|
+| Carga | Reservar espacio y anunciar la operación |
+| Sin coincidencias | Explicar el resultado y facilitar limpiar filtros |
+| Guardando | Deshabilitar temporalmente la acción que escribe |
+| Éxito | Confirmación breve en `role="status"` |
+| Error | Explicación persistente, entrada conservada y recuperación posible |
+| Acción irreversible | Nombrar el artículo, explicar consecuencias y permitir cancelar |
+| Lector experimental | Validar el JSON con [nfc.js](../../web/nfc.js), presentar coincidencias y pedir revisión física. Una consulta no modifica la colección |
