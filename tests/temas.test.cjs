@@ -14,6 +14,20 @@ let b=cargar({saved:a.stored()});assert.equal(b.root.dataset.theme,'dark');b.btn
 let c=cargar({dark:true});assert.equal(c.root.dataset.theme,'dark');c.media.matches=false;c.sys.change();assert.equal(c.root.dataset.theme,'light');
 let d=cargar({blocked:true});d.btn.events.click();assert.equal(d.root.dataset.theme,'dark');
 for(const path of ['web/index.html','web/login.html','web/profile.html']){const h=fs.readFileSync(path,'utf8');assert.match(h,/data-theme-toggle/);assert.match(h,/src="\/theme.js\?/);assert.ok(h.indexOf('/theme.js?')<h.indexOf('rel="stylesheet"'));}
-const js=fs.readFileSync('web/app.js','utf8');assert.ok(js.includes("i.quantity?String(i.quantity):'Tengo'"));assert.ok(js.includes('quantity-compact'));
+const js=fs.readFileSync('web/app.js','utf8');// El cero también requiere confirmación antes de escribir un movimiento.
+for(const quantity of [0,1,12]){
+ const calls=[];
+ const boton=vm.runInNewContext('('+js.slice(js.indexOf('function botonCantidad'),js.indexOf('function card')).trim()+')',{
+   button:(label,click,cls)=>({label,click,cls,setAttribute(){}}),
+   abrirCantidad:i=>calls.push(i.quantity)
+ })({name:'Bash',quantity});
+ assert.equal(boton.label,String(quantity));
+ assert.match(boton.cls,/quantity-compact/);
+ assert.deepEqual(calls,[]);
+ boton.click();
+ assert.deepEqual(calls,[quantity]);
+}
+assert.ok(js.includes('quantity-compact'));
 const css=fs.readFileSync('web/style.css','utf8');assert.ok(css.includes('white-space:nowrap;flex-wrap:nowrap'));assert.ok(css.includes(':root[data-theme="dark"] .figure'));
 console.log('Temas: preferencia, recarga, controles y cantidad compacta correctos');
+
