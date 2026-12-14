@@ -70,4 +70,14 @@ function compatibilidad(i){
  }
  return resultado();
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={compatibilidad,JUEGOS,SIGLAS,ESTADOS};
+// Distingue la colección de lanzamiento del uso en otros juegos.
+function coincideJuego(i,filtro){
+ if(!filtro)return true;
+ if(filtro.startsWith('origen:'))return i.series===filtro.slice(7);
+ if(filtro.startsWith('compatible:')){
+   const indice=JUEGOS.indexOf(filtro.slice(11));
+   return indice>=0&&['si','limitado'].includes(compatibilidad(i).estados[indice]);
+ }
+ return false;
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={compatibilidad,coincideJuego,JUEGOS,SIGLAS,ESTADOS};
