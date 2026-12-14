@@ -18,7 +18,7 @@ const SEGUNDOS_SESION:i64=7*24*60*60;
 
 #[derive(Clone)]
 struct Config {id:String,secreto:String,origen:String,email:String,seguro:bool}
-pub(super) struct Auth {db:Db,config:Option<Config>,drive:std::sync::Mutex<drive::Estado>}
+pub(super) struct Auth {db:Db,config:Option<Config>,drive:std::sync::Mutex<drive::Estado>,drive_operacion:tokio::sync::Mutex<()>}
 #[derive(Clone,Debug,Serialize)]
 pub(super) struct Perfil {modo:&'static str,nombre:String,email:String}
 #[derive(Deserialize)]
@@ -80,7 +80,7 @@ impl Auth {
                 c.execute("INSERT OR IGNORE INTO metadata(key,value) VALUES('google_required','1')",[])?;
             }
         }
-        Ok(Arc::new(Self{db,config,drive:Default::default()}))
+        Ok(Arc::new(Self{db,config,drive:Default::default(),drive_operacion:Default::default()}))
     }
     fn sesion(&self,h:&HeaderMap)->Result<Option<Perfil>,ApiError>{
         let Some(conf)=&self.config else{return Ok(Some(Perfil{modo:"local",nombre:"Colección local".into(),email:String::new()}));};
@@ -254,7 +254,7 @@ mod pruebas{
     use axum::{Router,routing::get,body::Body,middleware};use tower::ServiceExt;
     let c=Connection::open_in_memory().unwrap();esquema(&c).unwrap();let conf=conf();vincular(&c,&claims(),&conf).unwrap();
     let t=aleatorio();c.execute("INSERT INTO auth_sessions VALUES(?1,'google-sub',unixepoch()+60)",[hash(&t)]).unwrap();
-    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default()});
+    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default(),drive_operacion:Default::default()});
     let app=Router::new().route("/api/items",get(||async{"privado"}).post(||async{"guardado"}))
       .route("/api/backup",get(||async{"privado"})).route("/api/save",get(||async{"privado"})).route("/api/save/preview",axum::routing::post(||async{"privado"})).route("/api/save/restore",axum::routing::post(||async{"privado"})).route("/api/save/previous",get(||async{"privado"})).route("/images/{id}",get(||async{"privado"}))
       .route("/",get(||async{"privado"})).layer(middleware::from_fn_with_state(a,guardia));

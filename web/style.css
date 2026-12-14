@@ -328,3 +328,7 @@ body:has(dialog[open]) {overflow:hidden}
 .drive-actions{display:grid;gap:8px}.drive-actions button{min-height:44px;white-space:normal}
 #drive-result{grid-column:1/-1}
 @media(max-width:880px){.drive-panel{grid-template-columns:minmax(0,1fr)}}
+
+.drive-auto{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);cursor:pointer;min-height:44px}
+.drive-auto input{flex:none;accent-color:var(--accent);margin-top:3px}
+.drive-auto strong,.drive-auto small{display:block}.drive-auto small{color:var(--muted);line-height:1.4;margin-top:4px}

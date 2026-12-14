@@ -4,6 +4,9 @@ use crate::save::{self,Guardado};
 use std::{collections::HashMap,time::Instant};
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";
+const CARPETA:&str="Partidas";
+const MARCADOR:&str="drive_last_snapshot_v1";
+const DIVERGENCIA:ApiError=(StatusCode::PRECONDITION_FAILED,"Hay una copia distinta en Drive. Revisa antes de continuar.");
 const SIN_DRIVE:ApiError=(StatusCode::CONFLICT,"Conecta Google Drive para continuar.");
 const FALLO:ApiError=(StatusCode::BAD_GATEWAY,"No se pudo completar la operación con Google Drive.");
 const NO_COPIA:ApiError=(StatusCode::NOT_FOUND,"Aún no hay copias de Skylanders en Drive.");
@@ -113,37 +116,83 @@ pub(crate) async fn desconectar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->
  let k=sesion(&a,&h)?;a.drive.lock().map_err(|_|INTERNAL)?.quitar(&k);Ok(StatusCode::NO_CONTENT)
 }
 // No se envían nombres de archivo arbitrarios ni se accede al espacio general de Drive.
-async fn buscar(a:&Auth,k:&str,t:&str,filtro:&str)->Result<Option<Archivo>,ApiError>{
+async fn buscar_tipo(a:&Auth,k:&str,t:&str,filtro:&str,orden:&str,aceptar:impl Fn(&Archivo)->bool)->Result<Option<Archivo>,ApiError>{
  let c=cliente()?;let mut pagina=String::new();
  for _ in 0..20{
   let mut req=c.get("https://www.googleapis.com/drive/v3/files").bearer_auth(t).query(&[
    ("spaces","appDataFolder"),("q",filtro),("fields","nextPageToken,files(id,name,createdTime)"),
-   ("orderBy","createdTime desc"),("pageSize","100")
+   ("orderBy",orden),("pageSize","100")
   ]);
   if !pagina.is_empty(){req=req.query(&[("pageToken",pagina.as_str())]);}
   let lista:Lista=comprobar(a,k,req.send().await.map_err(|_|FALLO)?)?.json().await.map_err(|_|FALLO)?;
-  if let Some(f)=lista.files.into_iter().find(|f|nombre_valido(&f.name)&&id_valido(&f.id)){return Ok(Some(f));}
+  if let Some(f)=lista.files.into_iter().find(|f|id_valido(&f.id)&&aceptar(f)){return Ok(Some(f));}
   match lista.siguiente{Some(p) if !p.is_empty()=>pagina=p,_=>return Ok(None)}
  }
  Err(FALLO)
 }
-pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
- let (k,t)=tomar_token(&a,&h)?;
- let (n,bytes)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?)};
- if let Some(f)=buscar(&a,&k,&t,&format!("name = '{n}'")).await?{
+async fn buscar(a:&Auth,k:&str,t:&str,filtro:&str)->Result<Option<Archivo>,ApiError>{
+ buscar_tipo(a,k,t,filtro,"createdTime desc,name desc",|f|nombre_valido(&f.name)).await
+}
+async fn carpeta(a:&Auth,k:&str,t:&str)->Result<String,ApiError>{
+ let filtro=format!("name = '{CARPETA}' and mimeType = 'application/vnd.google-apps.folder' and 'appDataFolder' in parents");
+ if let Some(f)=buscar_tipo(a,k,t,&filtro,"createdTime asc",|f|f.name==CARPETA).await?{return Ok(f.id);}
+ let r=cliente()?.post("https://www.googleapis.com/drive/v3/files").bearer_auth(t)
+ .query(&[("fields","id,name,createdTime")])
+ .json(&serde_json::json!({"name":CARPETA,"mimeType":"application/vnd.google-apps.folder","parents":["appDataFolder"]}))
+ .send().await.map_err(|_|FALLO)?;
+ let f:Archivo=comprobar(a,k,r)?.json().await.map_err(|_|FALLO)?;
+ if f.name!=CARPETA||!id_valido(&f.id){return Err(FALLO);}
+ Ok(f.id)
+}
+// La última copia conocida no forma parte del SAV ni de las credenciales.
+fn ultima_conocida(c:&Connection)->Result<Option<String>,ApiError>{
+ c.query_row("SELECT value FROM metadata WHERE key=?1",[MARCADOR],|r|r.get(0)).optional().map_err(|_|INTERNAL)
+}
+fn recordar(c:&Connection,n:&str)->Result<(),ApiError>{
+ c.execute("INSERT INTO metadata(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![MARCADOR,n]).map_err(|_|INTERNAL)?;Ok(())
+}
+fn permite_auto(local:&str,remota:Option<&str>,conocida:Option<&str>)->bool{
+ remota==Some(local)||match remota{Some(r)=>conocida==Some(r),None=>conocida.is_none()}
+}
+async fn guardar(a:&Auth,h:&HeaderMap,auto:bool)->Result<Json<Resultado>,ApiError>{
+ // Serializa las operaciones de esta instalación; otros equipos conservan copias independientes.
+ let _guardia=a.drive_operacion.lock().await;
+ let (k,t)=tomar_token(a,h)?;
+ let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
+ let remota=buscar(a,&k,&t,"name contains 'skylanders-v1-'").await?;
+ if auto&&!permite_auto(&n,remota.as_ref().map(|f|f.name.as_str()),conocida.as_deref()){return Err(DIVERGENCIA);}
+ let folder=carpeta(a,&k,&t).await?;
+ // Los respaldos de RC1 siguen consultables; las nuevas partidas se escriben en Partidas.
+ if let Some(f)=buscar(a,&k,&t,&format!("name = '{n}' and '{folder}' in parents")).await?{
+  if remota.as_ref().is_some_and(|r|r.name==n){let c=a.db.lock().map_err(|_|INTERNAL)?;recordar(&c,&n)?;}
+  else if auto{return Err(DIVERGENCIA);}
   return Ok(Json(Resultado{creado:false,fecha:f.fecha}));
  }
- // Instantánea con nombre derivado del contenido; nunca modifica archivos existentes.
+ // Una copia idéntica en la raíz antigua se conserva y se replica una vez en Partidas.
+ if sesion(a,h)?!=k{return Err(NO_AUTORIZADO);}
+ tomar_token(a,h)?;
+ // Vuelve a comprobar el remoto justo antes de subir en automático.
+ if auto{
+  let actual=buscar(a,&k,&t,"name contains 'skylanders-v1-'").await?;
+  if !permite_auto(&n,actual.as_ref().map(|f|f.name.as_str()),conocida.as_deref()){return Err(DIVERGENCIA);}
+ }
  let boundary=aleatorio();
- let meta=serde_json::json!({"name":n,"parents":["appDataFolder"],"mimeType":"application/json"});
+ let meta=serde_json::json!({"name":n,"parents":[folder],"mimeType":"application/json"});
  let mut body=format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n").into_bytes();
  body.extend(bytes);body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
  let res=cliente()?.post("https://www.googleapis.com/upload/drive/v3/files").bearer_auth(t)
  .query(&[("uploadType","multipart"),("fields","id,name,createdTime")])
  .header(reqwest::header::CONTENT_TYPE,format!("multipart/related; boundary={boundary}")).body(body).send().await.map_err(|_|FALLO)?;
- let f:Archivo=comprobar(&a,&k,res)?.json().await.map_err(|_|FALLO)?;
- if !nombre_valido(&f.name)||!id_valido(&f.id){return Err(FALLO);}
+ let f:Archivo=comprobar(a,&k,res)?.json().await.map_err(|_|FALLO)?;
+ if f.name!=n||!id_valido(&f.id){return Err(FALLO);}
+ {let c=a.db.lock().map_err(|_|INTERNAL)?;recordar(&c,&n)?;}
  Ok(Json(Resultado{creado:true,fecha:f.fecha}))
+}
+pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
+ guardar(&a,&h,false).await
+}
+pub(crate) async fn automatico(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
+ guardar(&a,&h,true).await
 }
 pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
  let (k,t)=tomar_token(&a,&h)?;
@@ -167,6 +216,14 @@ mod pruebas{
   assert!(permiso(&format!("openid email {SCOPE}")));
   assert!(!permiso("openid email"));
   assert!(!permiso(&format!("{SCOPE} https://www.googleapis.com/auth/drive")));
+ }
+ #[test]fn respaldo_automatico_no_pisa_remoto(){
+  assert!(permite_auto("a",None,None));
+  assert!(permite_auto("a",Some("a"),None));
+  assert!(permite_auto("b",Some("a"),Some("a")));
+  assert!(!permite_auto("b",Some("a"),None));
+  assert!(!permite_auto("b",Some("c"),Some("a")));
+  assert!(!permite_auto("b",None,Some("a")));
  }
  #[test]fn formatos(){assert!(nombre_valido(&format!("{PREFIJO}{}.sav","a".repeat(64))));assert!(!nombre_valido("otro.sav"));assert!(!id_valido("../x"));}
  #[test]fn desconexion_y_expiracion(){
