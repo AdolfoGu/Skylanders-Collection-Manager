@@ -7,7 +7,7 @@ La carpeta privada Partidas y el formato SAV/JSON v1 permanecen intactos. Las nu
 - Sin copias y sin marcador: subir.
 - Local igual a la punta: comprobar el contenido y actualizar marcador.
 - Última conocida igual a punta y cambios locales: subir un descendiente.
-- Local coincide exactamente con un ancestro verificable de una cadena única: recuperar la punta. Validar formato, hash, estado local y punta nuevamente; guardar copia previa y marcador en una transacción.
+- Local coincide exactamente con un ancestro verificable de una cadena única y no hay marcador distinto: recuperar la punta. Validar formato, hash, estado local y punta nuevamente; guardar copia previa y marcador en una transacción.
 - Dos ramas, padre ausente, versión antigua desconocida, cambios locales y remotos distintos, revisión local cambiada o lista incompleta: detener; no reemplazar registros ni eliminar archivos remotos. Exportar las copias para revisión.
 - La descarga manual más reciente sigue disponible para inspección incluso ante divergencias; no representa una resolución del conflicto. La restauración SAV explícita conserva su confirmación.
 

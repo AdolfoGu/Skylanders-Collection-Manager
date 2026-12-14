@@ -179,11 +179,11 @@ fn cadena(archivos:&[Archivo])->Result<Cadena,ApiError>{
  let mut padres:HashMap<&str,&str>=HashMap::new();
  let mut hijos:HashMap<&str,&str>=HashMap::new();
  for f in archivos{
-  por_nombre.entry(&f.name).or_insert(f);
+  por_nombre.entry(f.name.as_str()).or_insert(f);
   if let Some(p)=f.propiedades.get(PADRE){
    if p==&f.name||!(p==RAIZ||nombre_valido(p)){return Err(DIVERGENCIA);}
-   if padres.insert(&f.name,p).is_some_and(|ant|ant!=p){return Err(DIVERGENCIA);}
-   if hijos.insert(p,&f.name).is_some_and(|ant|ant!=f.name){return Err(DIVERGENCIA);}
+   if padres.insert(f.name.as_str(),p.as_str()).is_some_and(|ant|ant!=p.as_str()){return Err(DIVERGENCIA);}
+   if hijos.insert(p.as_str(),f.name.as_str()).is_some_and(|ant|ant!=f.name.as_str()){return Err(DIVERGENCIA);}
   }
  }
  // Los SAV anteriores no tienen parentesco. Solo la coincidencia exacta permite vincularlos.
@@ -208,11 +208,11 @@ fn cadena(archivos:&[Archivo])->Result<Cadena,ApiError>{
  let mut actual=raiz;let mut vistos=0;
  while let Some(h)=hijos.get(actual){
   if !ancestros.insert((*h).to_owned()){return Err(DIVERGENCIA);}
-  actual=h;vistos+=1;
+  actual=*h;vistos+=1;
  }
  if vistos!=padres.len(){return Err(DIVERGENCIA);}
  let punta=por_nombre.get(actual).ok_or(DIVERGENCIA)?;
- Ok(Cadena{punta:Some((*punta).clone()),ancestros})
+ Ok(Cadena{punta:Some((**punta).clone()),ancestros})
 }
 #[derive(Debug,PartialEq,Eq)]
 enum Decision{Igual,Subir,Recibir,Conflicto}
@@ -220,7 +220,7 @@ fn decidir(local:&str,conocida:Option<&str>,c:&Cadena)->Decision{
  let Some(p)=c.punta.as_ref()else{return if conocida.is_none(){Decision::Subir}else{Decision::Conflicto};};
  if local==p.name{return Decision::Igual;}
  if conocida==Some(p.name.as_str()){return Decision::Subir;}
- if c.ancestros.contains(local)&&conocida.is_none_or(|v|v==local||c.ancestros.contains(v)){return Decision::Recibir;}
+ if c.ancestros.contains(local)&&conocida.is_none_or(|v|v==local){return Decision::Recibir;}
  Decision::Conflicto
 }
 async fn descargar(a:&Auth,k:&str,t:&str,f:&Archivo)->Result<Guardado,ApiError>{
@@ -335,6 +335,7 @@ mod pruebas{
   let cadena=cadena(&[c.clone(),b.clone(),a.clone()]).unwrap();
   assert_eq!(decidir(&a.name,Some(&a.name),&cadena),Decision::Recibir);
   assert_eq!(decidir(&a.name,None,&cadena),Decision::Recibir);
+  assert_eq!(decidir(&a.name,Some(&b.name),&cadena),Decision::Conflicto);
   assert_eq!(decidir(&c.name,None,&cadena),Decision::Igual);
   assert_eq!(decidir("local",Some(&c.name),&cadena),Decision::Subir);
   assert_eq!(decidir("local",Some(&a.name),&cadena),Decision::Conflicto);
