@@ -12,7 +12,7 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v0.7.0 RC1 — Guardado SAV/JSON
+## v0.7.0 RC2 — Guardado SAV/JSON y avisos Atlas
 
 En Mi perfil se puede exportar una instantánea versionada y recuperarla con vista previa, confirmación y copia previa automática. Consulta [formato y límites](docs/guardado.md). Google Drive y sincronización automática aún no están activos.
 

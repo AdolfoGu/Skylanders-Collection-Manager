@@ -52,9 +52,11 @@ editar.setAttribute('aria-label', 'Editar · ' + i.name);
 ## Perfil, tema y sesión
 
 - Identidad cerrada al entrar. Oculta y limpia los datos al salir. Cancela una consulta pendiente y ofrece reintento si falla.
-- Conserva el modo local sin botón de cierre de Google. En sesión autenticada confirma el cierre antes del POST.
+- Conserva el modo local sin botón de cierre de Google. En sesión autenticada confirma el cierre en el diálogo integrado antes del POST. No usar confirm() del navegador.
 - Usa [theme.js](../../web/theme.js) y la clave `skylanders-theme`. La preferencia inicial sigue al sistema si no hay elección guardada. Los selectores del perfil y la cabecera reflejan el mismo estado.
 - Reutiliza la descarga JSON de herramientas. En Datos y respaldo del perfil, Guardar colección genera el SAV versionado. Recuperar abre un diálogo con validación, vista previa, confirmación explícita y copia anterior. Ninguna descarga debe implicar sincronización con Drive.
+
+Los avisos de guardado utilizan `.atlas-feedback`, con icono, título, explicación y `data-tone` (info, success, warning, error); no exponen respuestas técnicas. La eliminación utiliza confirmación dentro del editor sin apilar diálogos.
 
 ## Estados de interacción
 

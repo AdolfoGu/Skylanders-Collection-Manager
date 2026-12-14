@@ -297,7 +297,28 @@ body:has(dialog[open]) {overflow:hidden}
 .save-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;background:var(--bg);border-radius:12px}
 .save-preview-grid dt{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.save-preview-grid dd{font-weight:700;margin:4px 0 0}
 .save-check{display:flex;gap:8px;align-items:center;min-height:44px;line-height:1.5}.save-check input{flex:none}
-#save-error:not(:empty){border:1px solid var(--line);padding:12px;border-radius:12px;font-weight:600;overflow-wrap:anywhere}
+
 #save-dialog .modal-footer{gap:8px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:880px){.save-actions{width:100%}}
 @media(max-width:355px){.save-preview-grid{grid-template-columns:1fr}#save-dialog .modal-footer button{flex:1 1 100%}}
+
+/* Avisos Atlas: icono, título y explicación; el estado nunca depende solo del color. */
+.atlas-feedback{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.atlas-feedback>.ui-icon{width:20px;height:20px;margin-top:2px;flex:none}
+.atlas-feedback>div{min-width:0;flex:1}
+.atlas-feedback strong{display:block;font-weight:700}
+.atlas-feedback p,.profile-files .atlas-feedback p{font-size:13px;line-height:1.5;margin:4px 0 0;max-width:none;color:inherit}
+.atlas-feedback[data-tone="info"]{background:var(--tint);color:var(--ink)}
+.atlas-feedback[data-tone="info"]>.ui-icon{color:var(--accent)}
+.atlas-feedback[data-tone="success"]{background:#e0f6eb;color:#115d42;border-color:#add9c2}
+.atlas-feedback[data-tone="warning"]{background:#fff3da;color:#744710;border-color:#ead1a1}
+.atlas-feedback[data-tone="error"]{background:#fce8ec;color:#9e2340;border-color:#ebbec9}
+:root[data-theme="dark"] .atlas-feedback[data-tone="success"]{background:#203d34;color:#b4efd3;border-color:#426c59}
+:root[data-theme="dark"] .atlas-feedback[data-tone="warning"]{background:#41351f;color:#ffe0a2;border-color:#705832}
+:root[data-theme="dark"] .atlas-feedback[data-tone="error"]{background:#442835;color:#ffbecd;border-color:#805164}
+#save-error:not([hidden]),#save-confirm-area,#logout-error:not([hidden]),.delete-confirm:not([hidden]){margin:12px 0}
+#save-status{margin-top:4px}
+#logout-dialog{width:min(460px,calc(100% - 24px));background:var(--surface);color:var(--ink)}
+.confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+.confirm-actions button,#logout-close{min-height:44px;white-space:normal}
+@media(max-width:355px){.confirm-actions button{flex:1 1 100%}}
