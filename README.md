@@ -1,6 +1,6 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.2.0 RC1 — auditoría inicial y ampliación de accesorios.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.2.0 RC2 — auditoría inicial y ampliación de accesorios.
 
 ## Iniciar
 
@@ -53,7 +53,7 @@ La actualización parte de main v0.1.1. No elimina tablas ni reescribe datos ant
 
 ## v0.2.0 RC1 — auditoría del catálogo
 
-Consulta [la auditoría inicial](docs/catalog-audit.md). Se conservan los registros originales; seis entradas sin lanzamiento comercial se muestran en No lanzados y no afectan al avance de figuras. Se incorporan seis familias verificadas de portales Swap Force y Trap Team en una sección independiente. No tienen fotografías todavía. La migración es aditiva, transaccional y se aplica una sola vez a una base inicializada. No volver a importar el Excel.
+Consulta [la auditoría inicial](docs/catalog-audit.md). Se conservan los registros originales; seis entradas sin lanzamiento comercial se muestran en No lanzados y no afectan al avance de figuras. Se incorporan seis familias verificadas de portales Swap Force y Trap Team en una sección independiente. Incluyen ilustraciones locales y soporte de fotografías JPEG de referencia locales. Consulta [imágenes de portales](docs/portal-images.md) para importarlas. La migración es aditiva, transaccional y se aplica una sola vez a una base inicializada. No volver a importar el Excel.
 
 ## Funciones
 

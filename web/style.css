@@ -3,3 +3,5 @@
 .page-size{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.pagination.bottom{justify-content:center;margin:24px 0}.figure img{max-width:100%;image-rendering:auto;mix-blend-mode:normal}.figure{background:#fff}.resultline{gap:10px;flex-wrap:wrap}
 
 #catalog-note:empty{display:none}#catalog-note:not(:empty){padding:10px 14px;background:#eaf1f8;border-radius:8px}
+
+.portal-reference{display:block;font-size:12px;color:#24587a;text-decoration:underline;margin-top:6px}
