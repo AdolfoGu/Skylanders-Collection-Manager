@@ -1,3 +1,4 @@
+mod save;
 mod auth;
 mod catalog;
 use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
@@ -12,7 +13,7 @@ const INTERNAL: ApiError = (StatusCode::INTERNAL_SERVER_ERROR,"Error de almacena
 const INVALID: ApiError = (StatusCode::BAD_REQUEST,"Datos inválidos");
 const MISSING: ApiError = (StatusCode::NOT_FOUND,"Artículo no encontrado");
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 struct Item {
     id: i64, name: String, series: String, category: String, source_cell: String, image: String,
     quantity: i64, condition: String, packaging: String, notes: String, priority: String,
@@ -98,7 +99,7 @@ async fn remove(State(db):State<Db>,Path(id):Path<i64>)->Result<StatusCode,ApiEr
     let mut c=db.lock().map_err(|_|INTERNAL)?; let tx=c.transaction().map_err(|_|INTERNAL)?;let mut i=load(&tx,id)?;let before=i.quantity;i.quantity=0;
     log(&tx,&i,"Eliminación",before)?;tx.execute("DELETE FROM items WHERE id=?1",[id]).map_err(|_|INTERNAL)?;tx.commit().map_err(|_|INTERNAL)?;Ok(StatusCode::NO_CONTENT)
 }
-#[derive(Serialize)]
+#[derive(Serialize,Deserialize)]
 struct History {id:i64,item_id:i64,action:String,name:String,previous_quantity:i64,quantity:i64,created_at:String}
 fn get_history(c:&Connection)->Result<Vec<History>,ApiError>{historial(c,None)}
 fn historial(c:&Connection,id:Option<i64>)->Result<Vec<History>,ApiError>{
@@ -116,11 +117,11 @@ async fn backup(State(db):State<Db>)->Result<Json<serde_json::Value>,ApiError>{l
 #[tokio::main]
 async fn main()->Result<(),Box<dyn std::error::Error>>{
     let data=PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_|"data".into()));std::fs::create_dir_all(data.join("images"))?;
-    let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;
+    let mut c=Connection::open(data.join("collection.db"))?;schema(&c)?;save::esquema(&c)?;
     if data.join("seed.json").exists(){let items:Vec<Item>=serde_json::from_slice(&std::fs::read(data.join("seed.json"))?)?;seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;}
     catalog::expand(&mut c).map_err(|e|std::io::Error::other(e.1))?;
     let db=Arc::new(Mutex::new(c));let autenticacion=auth::Auth::iniciar(db.clone())?;
-    let app=Router::new().route("/login",get(auth::login)).route("/login.css",get(||async{([(header::CONTENT_TYPE,"text/css; charset=utf-8")],include_str!("../web/login.css"))})).route("/profile",get(||async{axum::response::Html(include_str!("../web/index.html"))})).route("/auth/google",get(auth::iniciar_google)).route("/auth/google/callback",get(auth::callback)).route("/auth/logout",axum::routing::post(auth::cerrar)).route("/api/profile",get(auth::perfil)).route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/health",get(||async{"ok"}))
+    let app=Router::new().route("/login",get(auth::login)).route("/login.css",get(||async{([(header::CONTENT_TYPE,"text/css; charset=utf-8")],include_str!("../web/login.css"))})).route("/profile",get(||async{axum::response::Html(include_str!("../web/index.html"))})).route("/auth/google",get(auth::iniciar_google)).route("/auth/google/callback",get(auth::callback)).route("/auth/logout",axum::routing::post(auth::cerrar)).route("/api/profile",get(auth::perfil)).route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/save",get(save::exportar)).route("/api/save/preview",axum::routing::post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/restore",axum::routing::post(save::importar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/previous",get(save::anterior)).route("/api/health",get(||async{"ok"}))
       .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
       .layer(axum::middleware::from_fn_with_state(autenticacion.clone(),auth::guardia))
       .layer(axum::Extension(autenticacion))
