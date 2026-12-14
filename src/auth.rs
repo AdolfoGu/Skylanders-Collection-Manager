@@ -135,7 +135,7 @@ fn consumir(c:&mut Connection,state:&str)->Result<(String,String),ApiError>{
 pub(super) async fn guardia(State(a):State<Arc<Auth>>,req:Request,next:Next)->Response{
     let mut r=if let Some(conf)=&a.config{
         let path=req.uri().path();
-        let publico=req.method()==Method::GET&&matches!(path,"/login"|"/login.css"|"/auth/google"|"/auth/google/callback"|"/api/health");
+        let publico=req.method()==Method::GET&&matches!(path,"/login"|"/login.css"|"/theme.js"|"/auth/google"|"/auth/google/callback"|"/api/health");
         if publico{next.run(req).await}
         else{
             match a.sesion(req.headers()){

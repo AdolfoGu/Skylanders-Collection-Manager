@@ -21,6 +21,8 @@ jobs:
       - run: node --check web/icons.js
       - run: node tests/iconos.test.cjs
       - run: node --check web/profile.js
+      - run: node --check web/theme.js
+      - run: node tests/temas.test.cjs
       - run: node --check web/nfc.js
       - run: node tests/nfc.test.cjs
       - run: python3 -m py_compile scripts/import_excel.py
