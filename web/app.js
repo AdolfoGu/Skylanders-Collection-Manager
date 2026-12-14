@@ -24,7 +24,7 @@ function picture(i){
 }
 async function patch(i,change){if(busy)return;busy=true;try{await api('items/'+i.id,{method:'PUT',body:JSON.stringify({...i,...change})});await reload();notify('Cambios guardados.');}catch(e){notify(e.message);}finally{busy=false;}}
 
-// Una sola ficha reúne el catálogo, el inventario y la compatibilidad.
+// Ficha breve del artículo y su compatibilidad.
 function filasFicha(id,filas){
  $(id).replaceChildren(...filas.map(([nombre,valor])=>{
   const d=el('div',undefined,'detail-field');
@@ -39,15 +39,13 @@ function abrirFicha(i,irCompatibilidad=false){
  const imagen=picture(i);if(imagen.tagName==='IMG')imagen.loading='eager';
  $('detail-image').replaceChildren(imagen);
  filasFicha('detail-catalog',datos.catalogo);
- filasFicha('detail-inventory',datos.inventario);
- $('detail-notes').textContent=datos.notas;
+ $('detail-description').textContent=datos.descripcion||'Descripción específica pendiente de verificar.';
  $('compat-platform').textContent=info.plataforma||'Consulta para consolas compatibles con cada juego.';
  $('compat-note').textContent=info.nota;
  $('compat-rows').replaceChildren(...JUEGOS.map((j,k)=>{
    const row=el('div',undefined,'compat-row');
    row.append(el('span',j),el('strong',ESTADOS[info.estados[k]],'compat-'+info.estados[k]));return row;
  }));
- $('detail-edit').onclick=()=>{if(busy)return;modal.close();edit(items.find(x=>x.id===i.id)||i);};
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;
  if(irCompatibilidad)$('detail-compat-heading').focus();
