@@ -167,4 +167,19 @@ mod pruebas{
         let g=capturar(&c).unwrap();let mut otra=Connection::open_in_memory().unwrap();super::super::schema(&otra).unwrap();esquema(&otra).unwrap();
         let p=vista(&otra,&g).unwrap();restaurar(&mut otra,solicitud(g,p)).unwrap();assert_eq!(all(&otra).unwrap()[0].quantity,3);assert_eq!(get_history(&otra).unwrap().len(),1);
     }
+
+    #[test]fn archivo_cambiado_y_cancelacion(){
+        let mut c=base();let mut g=capturar(&c).unwrap();g.items[0].quantity=5;
+        let p=vista(&c,&g).unwrap();g.items[0].quantity=6;
+        assert_eq!(restaurar(&mut c,solicitud(g,p)).unwrap_err().0,StatusCode::CONFLICT);
+        let mut g=capturar(&c).unwrap();g.items[0].quantity=7;let p=vista(&c,&g).unwrap();let mut r=solicitud(g,p);r.confirmado=false;
+        assert!(restaurar(&mut c,r).is_err());assert_eq!(all(&c).unwrap()[0].quantity,2);
+    }
+    #[test]fn conserva_eliminaciones_y_secuencias(){
+        let mut c=base();let mut g=capturar(&c).unwrap();
+        let mut extra=g.items[0].clone();extra.id=2;extra.name="Camo".into();g.items.push(extra);
+        g.secuencia_items=2;let p=vista(&c,&g).unwrap();assert_eq!(p.nuevos,1);restaurar(&mut c,solicitud(g,p)).unwrap();
+        let mut g=capturar(&c).unwrap();g.items.retain(|i|i.id==1);let p=vista(&c,&g).unwrap();assert_eq!(p.eliminados,1);restaurar(&mut c,solicitud(g,p)).unwrap();
+        assert_eq!(all(&c).unwrap().len(),1);assert_eq!(secuencia(&c,"items").unwrap(),2);
+    }
 }
