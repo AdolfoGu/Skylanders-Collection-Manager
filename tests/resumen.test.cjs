@@ -16,6 +16,7 @@ const ctx=vm.createContext({document:{getElementById:nodo,querySelectorAll:()=>[
 vm.runInContext(js,ctx);
 vm.runInContext("render=()=>{};history=()=>{};setView('summary');",ctx);
 assert.equal(nodo('summary-view').hidden,false);
+assert.equal(nodo('nfc-view').hidden,true);
 assert.equal(nodo('catalog').hidden,true);
 assert.equal(nodo('history').hidden,true);
 assert.equal(nodo('add').hidden,true);
@@ -31,4 +32,8 @@ vm.runInContext("setView('history')",ctx);
 assert.equal(nodo('summary-view').hidden,true);
 assert.equal(nodo('catalog').hidden,true);
 assert.equal(nodo('history').hidden,false);
+vm.runInContext("setView('nfc')",ctx);
+assert.equal(nodo('nfc-view').hidden,false);
+assert.equal(nodo('summary-view').hidden,true);
+assert.equal(nodo('catalog').hidden,true);
 console.log('Resumen: indicadores separados y navegación correcta');

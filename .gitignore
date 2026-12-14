@@ -4,3 +4,7 @@
 *.zip
 __pycache__/
 .env
+
+/tools/portal-reader/target/
+*.sky
+*.dump

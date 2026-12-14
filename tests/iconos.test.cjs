@@ -6,7 +6,7 @@ for(const nombre of Object.values(iconosElemento))assert.ok(trazosIconos[nombre]
 for(const nombre of ['resumen','catalogo','coleccion','faltantes','avance','editar','juego','estrella'])assert.match(trazosIconos[nombre],/^M|^m/);
 const nav=html.match(/<nav id="nav">([\s\S]*?)<\/nav>/)[1];
 const botones=nav.match(/<button[\s\S]*?<\/button>/g);
-assert.equal(botones.length,9);
+assert.equal(botones.length,10);
 for(const b of botones){assert.match(b,/aria-hidden="true"/);assert.match(b,/<span>[^<]+<\/span>/);}
 assert.ok(html.indexOf('icons.js?')<html.indexOf('app.js?'));
 assert.ok(js.includes("etiquetaIcono($('viewmode')"));

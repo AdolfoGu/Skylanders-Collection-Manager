@@ -75,6 +75,10 @@ Pulsa la fotografía o el nombre de un artículo para abrir su ficha. El botón 
 
 Pulsa Tengo para adquirir una pieza; en artículos adquiridos, Cantidad abre un modal sencillo para sumar o restar piezas. Guardar registra Entrada o Salida en una transacción SQLite. La cantidad cero conserva el artículo en el catálogo. Duplicados muestra piezas adicionales a la primera; el historial individual está dentro del modal de cantidad. No cambia la estructura de la base ni las fotografías. La ficha enciclopédica permanece separada de la administración. El menú Resumen concentra los cuatro indicadores y el progreso por colección y elemento. El catálogo abre directamente con filtros y figuras. Los iconos SVG locales acompañan la navegación, estadísticas y acciones sin depender de internet. CSV desde Resumen exporta el inventario completo; los demás filtros se mantienen en las vistas de inventario.
 
+## v0.5.0 RC1 — identificación NFC
+
+Primera prueba de lectura de identidad en Windows con auxiliar Rust independiente, sin cambios de controladores ni escritura de figuras. La interfaz acepta el resultado JSON y busca pares documentados. Consulta [guía y limitaciones NFC](docs/nfc.md). Docker conserva su configuración.
+
 ## Funciones
 
 Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precio de compra MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.
