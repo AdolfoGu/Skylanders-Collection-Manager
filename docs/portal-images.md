@@ -14,3 +14,5 @@ Para uso personal local, si las condiciones y permisos aplicables lo permiten, e
 | portal-trap-xone.jpg | https://sclcollectibles.com/products/portal-stt-xbox-one |
 
 No se ha verificado la descarga binaria desde este entorno. Las fotos pueden ser representativas de una familia; no sustituyen la verificación del modelo. El sitio externo solo se abre al pulsar el enlace; el servidor no realiza consultas externas ni cambia su CSP.
+
+La atribución y los enlaces de referencia se conservan en esta documentación, no en las tarjetas del catálogo.
