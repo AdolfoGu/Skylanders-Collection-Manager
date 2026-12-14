@@ -17,3 +17,12 @@
 ## Antes de entregar
 
 Aplica la [lista de verificación](docs/design/UX-CHECKLIST.md). Informa qué ejecutaste, qué falló y qué quedó sin validar. Si cambia un patrón compartido, actualiza su guía, pruebas y ejemplos en el mismo cambio. Al modificar únicamente documentación, comprueba enlaces, archivos de referencia y alcance del diff.
+
+
+## Mensajes de commit y trazabilidad
+
+- Cada commit debe tener un título breve, concreto y en español: `vX.Y.Z RCn: acción y cambio`. Para documentación sin cambio de versión, usar `Docs: acción y cambio`. Procurar un máximo de 72 caracteres, sin perder el dato principal.
+- Incluir en el cuerpo del commit el cambio y, cuando aplique, las pruebas realizadas y los límites pendientes. No anunciar pruebas no ejecutadas.
+- El título de cada fusión debe incluir la versión y el alcance aprobado. Conservar el historial de commits; no reescribirlo para modificar mensajes anteriores.
+- Actualizar [CHANGELOG.md](CHANGELOG.md) en el mismo commit de cada cambio funcional o documental relevante. Mantener los cambios no integrados bajo la versión correspondiente, con su estado real. Al cerrar una versión, registrar la validación y el PR.
+- Después de fusionar, comprobar el commit de main, el árbol de archivos y el estado del PR. No modificar archivos sin necesidad para actualizar sus fechas o mensajes visibles.
