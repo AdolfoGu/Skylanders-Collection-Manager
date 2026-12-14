@@ -20,6 +20,10 @@ En Mi perfil se puede exportar una instantánea versionada y recuperarla con vis
 
 Conecta Drive desde Mi perfil, guarda una copia SAV y descarga la última. [Configuración y limitaciones](docs/drive.md). Respaldo automático opcional con pausa por divergencia, sin importación automática ni tokens persistentes. Para validar sin minutos de GitHub Actions, ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validar.ps1`.
 
+## v0.7.2 RC1 — Sincronización bidireccional
+
+Sincronización de partidas de origen comprobado, con control de divergencia y recuperación transaccional. Activa la opción en Mi perfil o usa Sincronizar ahora. Consulta [reglas y límites](docs/sincronizacion.md). No hay fusión por artículo ni autorización persistente.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:

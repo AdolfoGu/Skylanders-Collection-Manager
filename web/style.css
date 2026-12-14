@@ -332,3 +332,5 @@ body:has(dialog[open]) {overflow:hidden}
 .drive-auto{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);cursor:pointer;min-height:44px}
 .drive-auto input{flex:none;accent-color:var(--accent);margin-top:3px}
 .drive-auto strong,.drive-auto small{display:block}.drive-auto small{color:var(--muted);line-height:1.4;margin-top:4px}
+
+#drive-last{grid-column:1/-1;margin:0;font-size:13px;overflow-wrap:anywhere}
