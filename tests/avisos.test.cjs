@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {mensajeGuardado}=require('../web/save.js');
+assert.equal(mensajeGuardado({status:404},'previous')[0],'Aún no hay una copia previa');
+assert.equal(mensajeGuardado({status:422,message:'detalle privado'},'preview')[0],'Archivo no compatible');
+assert.equal(mensajeGuardado({status:409},'restore')[0],'La colección cambió');
+assert.equal(mensajeGuardado({codigo:'json'},'preview')[0],'Archivo no válido');
+assert.ok(!mensajeGuardado(new Error('detalle privado'),'restore').join(' ').includes('detalle privado'));
+const html=fs.readFileSync('web/index.html','utf8');
+for(const id of ['save-error','save-status','save-warning','delete-confirm','delete-cancel','delete-accept','logout-dialog','logout-error','logout-cancel','logout-accept'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.ok(!fs.readFileSync('web/profile.js','utf8').includes('window.confirm('));
+assert.ok(!fs.readFileSync('web/app.js','utf8').includes('!confirm('));
+const css=fs.readFileSync('web/style.css','utf8');for(const tone of ['success','warning','error'])assert.ok(css.includes(':root[data-theme="dark"] .atlas-feedback[data-tone="'+tone+'"]'));
+console.log('Avisos: mensajes controlados, confirmaciones y ambos temas correctos');

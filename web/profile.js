@@ -102,14 +102,29 @@ $('profile-return').onclick=()=>salirPerfil();
 $('profile-retry').onclick=cargarPerfil;
 $('profile-backup').onclick=()=>$('backup').click();
 $('profile-view').querySelector('[data-section="summary"]').onclick=()=>salirPerfil('summary');
-$('profile-logout').onclick=async()=>{
- if(!window.confirm('¿Cerrar tu sesión de Google en esta aplicación?'))return;
- const b=$('profile-logout');b.disabled=true;
+// Confirmación accesible de cierre de sesión en Atlas.
+const logoutDialog=$('logout-dialog');
+let cerrandoSesion=false;
+$('profile-logout').onclick=()=>{
+ if(cerrandoSesion||logoutDialog.open)return;
+ $('logout-error').hidden=true;$('logout-error').replaceChildren();logoutDialog.showModal();
+};
+for(const id of ['logout-close','logout-cancel'])$(id).onclick=()=>{if(!cerrandoSesion)logoutDialog.close();};
+logoutDialog.addEventListener('cancel',e=>{if(cerrandoSesion)e.preventDefault();});
+$('logout-accept').onclick=async()=>{
+ if(cerrandoSesion||!logoutDialog.open)return;
+ cerrandoSesion=true;
+ for(const id of ['logout-close','logout-cancel','logout-accept'])$(id).disabled=true;
+ $('logout-error').hidden=true;
  try{
   const r=await fetch('/auth/logout',{method:'POST'});
   if(!r.ok&&r.status!==401)throw Error();
   location.replace('/login');
- }catch{notify('No se pudo cerrar la sesión.');b.disabled=false;}
+ }catch{
+  const n=$('logout-error');n.dataset.tone='error';n.replaceChildren(icono('error'),el('div','No se pudo cerrar la sesión. Inténtalo de nuevo.'));n.hidden=false;
+  cerrandoSesion=false;
+  for(const id of ['logout-close','logout-cancel','logout-accept'])$(id).disabled=false;
+ }
 };
 const opcionesTema=document.querySelectorAll('[data-choice]');
 function actualizarTemaPerfil(){
