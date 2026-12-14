@@ -4,3 +4,8 @@
 *.xlsx
 *.zip
 __pycache__
+
+.env
+.env.*
+!.env.example
+/tools/portal-reader/target

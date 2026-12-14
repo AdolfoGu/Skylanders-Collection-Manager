@@ -79,6 +79,10 @@ Pulsa Tengo para adquirir una pieza; en artículos adquiridos, Cantidad abre un 
 
 Primera prueba de lectura de identidad en Windows con auxiliar Rust independiente, sin cambios de controladores ni escritura de figuras. La interfaz acepta el resultado JSON y busca pares documentados. Consulta [guía y limitaciones NFC](docs/nfc.md). Docker conserva su configuración.
 
+## v0.6.0 RC1 — acceso con Google
+
+Login y perfil opcionales para una cuenta propietaria autorizada. Conserva SQLite y las imágenes. Configura las credenciales en .env según [guía de Google](docs/google.md). El acceso remoto requiere una instancia HTTPS persistente; no hay alojamiento automático ni registro multiusuario.
+
 ## Funciones
 
 Dashboard, progreso por generación, catálogo visual y tabla, colección, faltantes, deseos, duplicados, CRUD modal, cantidades, estado, empaque, prioridad, ubicación, precio de compra MXN, historial, CSV y respaldo JSON. En v0.1.1: 24/60/120/todos los artículos por página, 60 por defecto, controles arriba y abajo, conteo de resultados filtrados frente al total de la sección y reinicio de filtros al navegar.

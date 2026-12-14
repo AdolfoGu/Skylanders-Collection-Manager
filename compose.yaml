@@ -5,4 +5,10 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/app/data
+    environment:
+      AUTH_MODE: ${AUTH_MODE:-local}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_OWNER_EMAIL: ${GOOGLE_OWNER_EMAIL:-}
     restart: unless-stopped
