@@ -18,4 +18,6 @@ jobs:
       - run: node --check web/details.js
       - run: node tests/fichas.test.cjs
       - run: node tests/resumen.test.cjs
+      - run: node --check web/icons.js
+      - run: node tests/iconos.test.cjs
       - run: python3 -m py_compile scripts/import_excel.py

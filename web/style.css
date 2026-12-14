@@ -21,3 +21,12 @@
 
 /* Separa los indicadores del catálogo y aprovecha el espacio del resumen. */
 .summary-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.summary-panels .progress-panel{margin:0;min-width:0}.summary-panels h2{font-size:17px;margin:0 0 6px}.summary-panels .progress-grid{grid-template-columns:1fr;gap:14px}.summary-panels .progress-line{align-items:baseline}.summary-panels .progress-line strong{white-space:nowrap}#summary-view .metrics{margin-bottom:18px}@media(max-width:1050px){.summary-panels{grid-template-columns:1fr}}
+
+/* Iconos de línea coherentes y controles compactos. */
+.ui-icon{display:inline-block;width:17px;height:17px;flex:0 0 auto;vertical-align:middle}
+nav button,button.with-icon,.actions button,.toolbar button,.pagination button,.modal-footer button,.modal-header>button,.quantity-stepper button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+nav button{justify-content:flex-start;gap:10px}nav button .ui-icon{color:#a3b8cd;width:18px;height:18px}nav button.active .ui-icon{color:#79d0b9}
+.search>.ui-icon{color:var(--muted)}.item-controls .ui-icon,.compat-summary .ui-icon{width:13px;height:13px}.item-controls button{gap:4px;white-space:normal;padding-inline:7px}.item-controls .star{min-width:28px}.star.selected .ui-icon{fill:currentColor}
+.element-label.with-icon,.progress-line .with-icon{display:inline-flex;align-items:center;gap:5px}.element-label .ui-icon,.progress-line .ui-icon{width:14px;height:14px}
+.metric{position:relative}.metric-icon{display:grid;place-items:center;width:34px;height:34px;background:#e8f3f0;color:var(--accent);border-radius:9px;margin-bottom:10px}.metric-icon .ui-icon{width:19px;height:19px}.summary-panels h2,.detail-section h3{display:flex;gap:8px;align-items:center}.summary-panels h2 .ui-icon,.detail-section h3 .ui-icon{color:var(--accent)}.movement-history summary .ui-icon{margin:0 6px}
+@media(max-width:700px){nav button .ui-icon{width:15px;height:15px}.item-controls button{flex-wrap:wrap}.metric-icon{width:30px;height:30px}}

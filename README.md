@@ -1,6 +1,6 @@
 # Skylanders Collection Manager
 
-Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.4.0 RC2 — auditoría inicial y ampliación de accesorios.
+Aplicación web personal en Rust, Axum y SQLite. Ejecución oficial: Docker Desktop / Docker Compose. Versión 0.4.0 RC3 — auditoría inicial y ampliación de accesorios.
 
 ## Iniciar
 
@@ -71,9 +71,9 @@ Selector agrupado por juego de origen y compatibilidad. Las tarjetas y tablas co
 
 Pulsa la fotografía o el nombre de un artículo para abrir su ficha. El botón Compatibilidad abre la misma ficha en su sección de juegos. Consulta foto ampliada, colección, categoría, elemento, descripción breve del personaje o accesorio y compatibilidad. Los datos administrativos permanecen en Editar desde la tarjeta. Las descripciones individuales se incorporan progresivamente; si no existe una descripción fiable se señala como pendiente. No se añaden valores de mercado ni se modifica SQLite.
 
-## v0.4.0 RC2 — gestión de cantidades y resumen
+## v0.4.0 RC3 — gestión de cantidades, resumen e iconos
 
-Pulsa Tengo para adquirir una pieza; en artículos adquiridos, Cantidad abre un modal sencillo para sumar o restar piezas. Guardar registra Entrada o Salida en una transacción SQLite. La cantidad cero conserva el artículo en el catálogo. Duplicados muestra piezas adicionales a la primera; el historial individual está dentro del modal de cantidad. No cambia la estructura de la base ni las fotografías. La ficha enciclopédica permanece separada de la administración. El menú Resumen concentra los cuatro indicadores y el progreso por colección y elemento. El catálogo abre directamente con filtros y figuras. CSV desde Resumen exporta el inventario completo; los demás filtros se mantienen en las vistas de inventario.
+Pulsa Tengo para adquirir una pieza; en artículos adquiridos, Cantidad abre un modal sencillo para sumar o restar piezas. Guardar registra Entrada o Salida en una transacción SQLite. La cantidad cero conserva el artículo en el catálogo. Duplicados muestra piezas adicionales a la primera; el historial individual está dentro del modal de cantidad. No cambia la estructura de la base ni las fotografías. La ficha enciclopédica permanece separada de la administración. El menú Resumen concentra los cuatro indicadores y el progreso por colección y elemento. El catálogo abre directamente con filtros y figuras. Los iconos SVG locales acompañan la navegación, estadísticas y acciones sin depender de internet. CSV desde Resumen exporta el inventario completo; los demás filtros se mantienen en las vistas de inventario.
 
 ## Funciones
 
