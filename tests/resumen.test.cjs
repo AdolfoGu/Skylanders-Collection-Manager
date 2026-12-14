@@ -14,7 +14,7 @@ const nodos=new Map();
 function nodo(id){if(!nodos.has(id))nodos.set(id,{value:'',hidden:false,textContent:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},addEventListener(){}});return nodos.get(id);}
 const ctx=vm.createContext({document:{getElementById:nodo,querySelectorAll:()=>[]},fetch:()=>new Promise(()=>{})});
 vm.runInContext(js,ctx);
-vm.runInContext("render=()=>{};history=()=>{};setView('summary');",ctx);
+vm.runInContext("render=()=>{};cargarHistorial=()=>{};setView('summary');",ctx);
 assert.equal(nodo('summary-view').hidden,false);
 assert.equal(nodo('nfc-view').hidden,true);
 assert.equal(nodo('catalog').hidden,true);
