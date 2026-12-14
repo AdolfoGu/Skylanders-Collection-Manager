@@ -11,4 +11,6 @@ jobs:
       - run: cargo test
       - run: cargo build --release
       - run: node --check web/app.js
+      - run: node --check web/elements.js
+      - run: node tests/elementos.test.cjs
       - run: python3 -m py_compile scripts/import_excel.py
