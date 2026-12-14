@@ -64,8 +64,68 @@ function enlaceFicha(i){
  return b;
 }
 
-function card(i){let d=el('article',undefined,'item'),fig=el('div',undefined,'figure'),body=el('div',undefined,'item-body'),ctrl=el('div',undefined,'item-controls');const foto=button('',()=>abrirFicha(i),'figure-open');foto.setAttribute('aria-label','Ver ficha de '+i.name);foto.append(picture(i));fig.append(foto,el('span',i.quantity?`✓ Tengo · ${i.quantity}`:unreleased(i)?'No lanzado':portal(i)?'Accesorio':'Faltante','pill'+(i.quantity?' owned':'')));const nombre=el('h3');nombre.append(enlaceFicha(i));body.append(el('span',i.series,'series-label'),nombre,el('small',i.category+(i.priority==='Alta'?' · Prioridad alta':'')));body.append(el('small',elementoDe(i),'element-label'));if(unreleased(i))body.append(el('small','Referencia histórica; sin lanzamiento comercial.'));if(portalImages[i.source_cell])body.append(el('small','Confirma la plataforma en la etiqueta inferior.'));ctrl.append(button(i.quantity?'Quitar':'＋ Tengo',()=>{if(i.quantity>1){edit(i);return;}patch(i,{quantity:i.quantity?0:1});},i.quantity?'secondary':'primary'),button('Editar',()=>edit(i),'secondary'),button(i.wishlist?'★':'☆',()=>patch(i,{wishlist:!i.wishlist}),'star'+(i.wishlist?' selected':'')));ctrl.lastChild.setAttribute('aria-label','Lista de deseos: '+i.name);body.append(resumenCompat(i));d.append(fig,body,ctrl);return d;}
-function table(rows){let wrap=el('div',undefined,'table-wrap'),t=el('table'),h=el('thead'),hr=el('tr'),b=el('tbody');['Artículo','Colección','Categoría','Elemento','Cantidad','Acciones'].forEach(v=>hr.append(el('th',v)));h.append(hr);rows.forEach(i=>{let tr=el('tr'),n=el('td');n.append(picture(i),enlaceFicha(i));tr.append(n,...[i.series,i.category,elementoDe(i),i.quantity].map(v=>el('td',String(v))));let a=el('td');a.append(button('Editar',()=>edit(i)),button('Compatibilidad',()=>fichaCompatibilidad(i),'secondary'));tr.append(a);b.append(tr);});t.append(h,b);wrap.append(t);return wrap;}
+
+// Cambia piezas sin enviar ni sobrescribir los demás datos.
+let articuloMovimiento=null;
+async function cambiarCantidad(i,cambio){
+ if(busy)return;
+ busy=true;
+ const modal=$('quantity-dialog'),desdeModal=modal.open;
+ $('quantity-save').disabled=true;$('quantity-close').disabled=true;
+ $('quantity-error').textContent='';
+ try{
+   await api('items/'+i.id+'/movements',{method:'POST',body:JSON.stringify({cantidad_anterior:i.quantity,cambio})});
+   if(desdeModal)modal.close();
+   await reload();notify('Cantidad actualizada.');
+ }catch(e){
+   if(desdeModal)$('quantity-error').textContent=e.message;
+   else notify(e.message);
+ }finally{busy=false;$('quantity-save').disabled=false;$('quantity-close').disabled=false;}
+}
+function resumenMovimiento(){
+ const i=articuloMovimiento;if(!i)return;
+ const input=$('quantity-target'),n=input.valueAsNumber;
+ const valido=input.value!==''&&Number.isInteger(n)&&n>=0&&n<=10000;
+ $('quantity-preview').textContent=!valido?'Introduce una cantidad entre 0 y 10000.':n===i.quantity?'Sin cambios.':(n>i.quantity?'Entrada: +':'Salida: ')+(n-i.quantity)+' pieza(s).';
+ $('quantity-save').disabled=busy||!valido||n===i.quantity;
+}
+async function abrirCantidad(i){
+ if(busy)return;
+ articuloMovimiento=i;$('quantity-title').textContent=i.name;
+ $('quantity-current').textContent='Cantidad actual: '+i.quantity+' · Duplicados: '+Math.max(0,i.quantity-1);
+ $('quantity-target').value=i.quantity;
+ $('quantity-error').textContent='';
+ $('quantity-history').replaceChildren(el('p','Cargando movimientos…','muted'));
+ $('quantity-dialog').showModal();resumenMovimiento();
+ try{
+   const h=await api('items/'+i.id+'/movements');
+   if(!h||articuloMovimiento!==i||!$('quantity-dialog').open)return;
+   const rows=h.filter(r=>r.previous_quantity!==r.quantity);
+   $('quantity-history').replaceChildren(...(rows.length?rows.slice(0,20).map(r=>{
+     const d=el('div',undefined,'movement-row');d.append(el('span',r.action+' · '+r.created_at+' UTC'),el('strong',r.previous_quantity+' → '+r.quantity));return d;
+   }):[el('p','Sin movimientos registrados.','muted')]));
+ }catch(e){if(articuloMovimiento===i&&$('quantity-dialog').open)$('quantity-history').textContent='No se pudo consultar el historial.';}
+}
+$('quantity-target').oninput=resumenMovimiento;
+for(const [id,delta] of [['quantity-minus',-1],['quantity-plus',1]])$(id).onclick=()=>{
+ const f=$('quantity-target'),n=Number.isInteger(f.valueAsNumber)?f.valueAsNumber:articuloMovimiento.quantity;
+ f.value=Math.min(10000,Math.max(0,n+delta));resumenMovimiento();
+};
+$('quantity-close').onclick=()=>{if(!busy)$('quantity-dialog').close();};
+$('quantity-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+$('quantity-form').addEventListener('submit',e=>{
+ e.preventDefault();if(busy||!articuloMovimiento||!e.target.reportValidity())return;
+ const i=articuloMovimiento,n=$('quantity-target').valueAsNumber;
+ if(Number.isInteger(n)&&n>=0&&n<=10000&&n!==i.quantity)cambiarCantidad(i,n-i.quantity);
+});
+function botonCantidad(i){
+ const b=button(i.quantity?'Cantidad: '+i.quantity:'＋ Tengo',()=>i.quantity?abrirCantidad(i):cambiarCantidad(i,1),i.quantity?'secondary':'primary');
+ b.setAttribute('aria-label',i.quantity?'Cambiar cantidad de '+i.name:'Agregar '+i.name+' a mi colección');
+ return b;
+}
+
+function card(i){let d=el('article',undefined,'item'),fig=el('div',undefined,'figure'),body=el('div',undefined,'item-body'),ctrl=el('div',undefined,'item-controls');const foto=button('',()=>abrirFicha(i),'figure-open');foto.setAttribute('aria-label','Ver ficha de '+i.name);foto.append(picture(i));fig.append(foto,el('span',i.quantity?`✓ Tengo · ${i.quantity}`:unreleased(i)?'No lanzado':portal(i)?'Accesorio':'Faltante','pill'+(i.quantity?' owned':'')));const nombre=el('h3');nombre.append(enlaceFicha(i));body.append(el('span',i.series,'series-label'),nombre,el('small',i.category+(i.priority==='Alta'?' · Prioridad alta':'')));body.append(el('small',elementoDe(i),'element-label'));if(unreleased(i))body.append(el('small','Referencia histórica; sin lanzamiento comercial.'));if(portalImages[i.source_cell])body.append(el('small','Confirma la plataforma en la etiqueta inferior.'));ctrl.append(botonCantidad(i),button('Editar',()=>edit(i),'secondary'),button(i.wishlist?'★':'☆',()=>patch(i,{wishlist:!i.wishlist}),'star'+(i.wishlist?' selected':'')));ctrl.lastChild.setAttribute('aria-label','Lista de deseos: '+i.name);body.append(resumenCompat(i));d.append(fig,body,ctrl);return d;}
+function table(rows){let wrap=el('div',undefined,'table-wrap'),t=el('table'),h=el('thead'),hr=el('tr'),b=el('tbody');['Artículo','Colección','Categoría','Elemento','Cantidad','Acciones'].forEach(v=>hr.append(el('th',v)));h.append(hr);rows.forEach(i=>{let tr=el('tr'),n=el('td');n.append(picture(i),enlaceFicha(i));tr.append(n,...[i.series,i.category,elementoDe(i),i.quantity].map(v=>el('td',String(v))));let a=el('td');a.append(botonCantidad(i),button('Editar',()=>edit(i)),button('Compatibilidad',()=>fichaCompatibilidad(i),'secondary'));tr.append(a);b.append(tr);});t.append(h,b);wrap.append(t);return wrap;}
 // Agrupa el juego de origen y la compatibilidad sin duplicar controles.
 function llenarFiltroJuego(series){
  const select=$('series'),anterior=select.value;
@@ -78,10 +138,10 @@ function llenarFiltroJuego(series){
  select.replaceChildren(opcion('Todos los juegos y colecciones',''),origen,compat);
  select.value=Array.from(select.options).some(o=>o.value===anterior)?anterior:'';
 }
-function render(){metrics();const subset=items.filter(matchesView);let series=[...new Set(subset.map(i=>i.series))],cats=[...new Set(subset.map(i=>i.category))].sort();llenarFiltroJuego(series);fillSelect('category',cats);fillSelect('element',ELEMENTOS.filter(e=>subset.some(i=>elementoDe(i)===e)));for(let [id,vs] of [['series-list',[...new Set(items.map(i=>i.series))]],['category-list',[...new Set(items.map(i=>i.category))].sort()]])$(id).replaceChildren(...vs.map(v=>{let o=el('option');o.value=v;return o;}));let a=filtered(),total=items.filter(i=>matchesView(i)).length,limit=size||Math.max(1,a.length),pages=Math.max(1,Math.ceil(a.length/limit));page=Math.max(1,Math.min(page,pages));let start=(page-1)*limit,batch=a.slice(start,start+limit);$('result').textContent=`${a.length} de ${total} artículos · ${batch.length?start+1:0}–${start+batch.length} visibles`;$('page').textContent=$('page-bottom').textContent=`${page} / ${pages}`;for(let id of ['prev','prev-bottom'])$(id).disabled=page<=1;for(let id of ['next','next-bottom'])$(id).disabled=page>=pages;$('pagination-bottom').hidden=pages===1;$('items').replaceChildren(...(batch.length?(mode==='cards'?batch.map(card):[table(batch)]):[el('div','No hay artículos que coincidan con los filtros.','empty')]));}
+function render(){metrics();const subset=items.filter(matchesView);let series=[...new Set(subset.map(i=>i.series))],cats=[...new Set(subset.map(i=>i.category))].sort();llenarFiltroJuego(series);fillSelect('category',cats);fillSelect('element',ELEMENTOS.filter(e=>subset.some(i=>elementoDe(i)===e)));for(let [id,vs] of [['series-list',[...new Set(items.map(i=>i.series))]],['category-list',[...new Set(items.map(i=>i.category))].sort()]])$(id).replaceChildren(...vs.map(v=>{let o=el('option');o.value=v;return o;}));let a=filtered(),total=items.filter(i=>matchesView(i)).length,limit=size||Math.max(1,a.length),pages=Math.max(1,Math.ceil(a.length/limit));page=Math.max(1,Math.min(page,pages));let start=(page-1)*limit,batch=a.slice(start,start+limit);$('result').textContent=`${a.length} de ${total} artículos · ${batch.length?start+1:0}–${start+batch.length} visibles`+(view==='duplicates'?' · '+a.reduce((s,i)=>s+Math.max(0,i.quantity-1),0)+' piezas adicionales':'');$('page').textContent=$('page-bottom').textContent=`${page} / ${pages}`;for(let id of ['prev','prev-bottom'])$(id).disabled=page<=1;for(let id of ['next','next-bottom'])$(id).disabled=page>=pages;$('pagination-bottom').hidden=pages===1;$('items').replaceChildren(...(batch.length?(mode==='cards'?batch.map(card):[table(batch)]):[el('div','No hay artículos que coincidan con los filtros.','empty')]));}
 async function history(){try{let rows=await api('history'),wrap=el('div',undefined,'table-wrap'),t=el('table'),h=el('tr');['Fecha (UTC)','Acción','Artículo','Cantidad anterior','Cantidad nueva'].forEach(v=>h.append(el('th',v)));t.append(h);rows.forEach(r=>{let tr=el('tr');[r.created_at,r.action,r.name,r.previous_quantity,r.quantity].forEach(v=>tr.append(el('td',String(v))));t.append(tr);});$('history').replaceChildren(rows.length?wrap:el('p','Aún no hay movimientos registrados.','empty'));wrap.append(t);}catch(e){notify(e.message);}}
 function clearFilters(){for(let id of ['search','series','category','priority','element'])$(id).value='';page=1;}
-function setView(v){view=v;clearFilters();$('catalog-note').textContent=v==='unreleased'?'Referencias históricas: no forman parte de los faltantes ni del porcentaje de avance.':v==='portals'?'Accesorios por familia de plataforma; no cuentan en el avance de las figuras. Fotografías de referencia locales si están disponibles; en otro caso, ilustraciones orientativas.': '';$('heading').textContent=titles[v];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('catalog').hidden=v==='history';$('history').hidden=v!=='history';if(v==='history')history();else render();}
+function setView(v){view=v;clearFilters();$('catalog-note').textContent=v==='unreleased'?'Referencias históricas: no forman parte de los faltantes ni del porcentaje de avance.':v==='portals'?'Accesorios por familia de plataforma; no cuentan en el avance de las figuras. Fotografías de referencia locales si están disponibles; en otro caso, ilustraciones orientativas.':v==='duplicates'?'Cada artículo muestra su cantidad total. Las piezas adicionales a la primera son duplicados.': '';$('heading').textContent=titles[v];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('catalog').hidden=v==='history';$('history').hidden=v!=='history';if(v==='history')history();else render();}
 const empty={id:0,name:'',series:'',category:'Skylanders',source_cell:'',image:'',quantity:0,condition:'',packaging:'',notes:'',priority:'Normal',purchase_cents:0,value_cents:0,location:'',wishlist:false};
 function edit(i){editing=i||null;let v=i||empty,f=$('form');$('edit-title').textContent=i?i.name:'Nuevo artículo';for(let k of ['name','series','category','quantity','condition','packaging','notes','priority','location'])f.elements[k].value=v[k];f.elements.purchase.value=v.purchase_cents/100;f.elements.wishlist.checked=v.wishlist;$('delete').hidden=!i;$('form-error').textContent='';$('editor').showModal();}
 $('form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;let f=$('form').elements,i={...(editing||empty)};for(let k of ['name','series','category','condition','packaging','notes','priority','location'])i[k]=f[k].value.trim();i.quantity=Number(f.quantity.value);i.purchase_cents=Math.round(Number(f.purchase.value)*100);i.wishlist=f.wishlist.checked;try{await api(editing?'items/'+i.id:'items',{method:editing?'PUT':'POST',body:JSON.stringify(i)});$('editor').close();await reload();if(view==='history')history();notify('Artículo guardado correctamente.');}catch(e){$('form-error').textContent=e.message;}finally{busy=false;}});
