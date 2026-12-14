@@ -13,4 +13,6 @@ jobs:
       - run: node --check web/app.js
       - run: node --check web/elements.js
       - run: node tests/elementos.test.cjs
+      - run: node --check web/compatibility.js
+      - run: node tests/compatibilidad.test.cjs
       - run: python3 -m py_compile scripts/import_excel.py
