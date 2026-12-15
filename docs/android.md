@@ -1,4 +1,4 @@
-# Android — v0.8.1 RC1
+# Android — v0.8.1 RC2
 
 Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni servidor remoto; desde v0.8.1 RC1 se permite internet para autorización y lectura nativas de Google Drive. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
 
@@ -21,6 +21,8 @@ La APK aparece en dist/android/Skylanders.apk junto a su SHA-256 y validacion.tx
 Referencias: https://developer.android.com/studio, https://developer.android.com/tools/sdkmanager, https://gradle.org/release-checksums/, https://developer.android.com/build/releases/agp-8-10-0-release-notes.
 
 ## Primer uso
+
+Al abrir sin una cuenta vinculada aparece el login ATLAS: iniciar sesión con Google o continuar en modo local de manera explícita. La cuenta vinculada se recuerda y permite volver al catálogo incluso sin internet; no implica autorización de Drive vigente. Cerrar sesión desde Mi perfil retira la vinculación de esta instalación sin borrar SQLite ni partidas remotas. La colección local es única y no se aísla por cuenta; no es un bloqueo de seguridad del dispositivo.
 
 Se inicia con el catálogo base y las cantidades a cero, para no distribuir el progreso personal. Desde Windows exporta un SAV y transfiérelo al teléfono. En Mi perfil > Datos y respaldo > Recuperar colección, selecciona el archivo, revisa y confirma. Los registros, cantidades e historial se conservan en SQLite privado; las fotografías empaquetadas se consultan por nombre. Las fotos que no estén en la APK no se recuperan mediante SAV. Exportar e importar usan el selector de documentos del sistema. La lectura del archivo se limita a 16 MB y la URI del proveedor no se entrega a WebView; el SAV llega al mismo flujo de validación y confirmación que en Windows. Al desinstalar se elimina la base local; exporta un SAV antes.
 

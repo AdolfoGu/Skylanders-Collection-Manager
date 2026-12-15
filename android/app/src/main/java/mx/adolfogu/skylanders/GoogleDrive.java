@@ -35,17 +35,18 @@ final class GoogleDrive {
     private volatile boolean cerrado;
     // Estos campos se modifican solamente en el hilo de interfaz.
     private boolean ocupado;
-    private String email,sub,candidatoEmail="",candidatoSub="",operacion="",elegida="";
+    private String email,sub,nombre,candidatoNombre="",candidatoEmail="",candidatoSub="",operacion="",elegida="";
     private JSONArray archivos=new JSONArray();
     private String tono="info",mensaje="Google Drive no conectado",detalle="Vincula la misma cuenta que utilizas en Windows.";
 
     GoogleDrive(Activity a){
         activity=a;prefs=a.getSharedPreferences("skylanders-google-v1",Activity.MODE_PRIVATE);
-        email=prefs.getString("email","");sub=prefs.getString("sub","");
+        email=prefs.getString("email","");sub=prefs.getString("sub","");nombre=prefs.getString("nombre",email);
         if(!sub.isEmpty()){mensaje="Cuenta vinculada";detalle="Consulta tus partidas para comprobar el acceso a Drive.";}
         publicar();
     }
     String estado(){return estado;}
+    boolean vinculado(){return !sub.isEmpty();}
     String tomarPartida(String id){
         Verificada v=partida.get();
         if(v==null||!v.id.equals(id)||!partida.compareAndSet(v,null))return null;
@@ -57,7 +58,7 @@ final class GoogleDrive {
         try{
             Verificada v=partida.get();
             estado=new JSONObject().put("ocupado",ocupado).put("email",email)
-                .put("vinculado",!sub.isEmpty()).put("candidato",candidatoEmail)
+                .put("vinculado",!sub.isEmpty()).put("nombre",nombre).put("candidato",candidatoEmail)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
                 .put("archivos",archivos).put("partida",v!=null).put("partidaId",v==null?"":v.id).toString();
         }catch(JSONException ignored){}
@@ -76,16 +77,16 @@ final class GoogleDrive {
         switch(a){
             case "confirmar":
                 if(candidatoSub.isEmpty()||candidatoEmail.isEmpty()||!sub.isEmpty())return;
-                if(!prefs.edit().putString("sub",candidatoSub).putString("email",candidatoEmail).commit()){
+                if(!prefs.edit().putString("sub",candidatoSub).putString("email",candidatoEmail).putString("nombre",candidatoNombre).commit()){
                     aviso("error","No se guardó la vinculación","Inténtalo nuevamente.");return;
                 }
-                sub=candidatoSub;email=candidatoEmail;candidatoSub="";candidatoEmail="";
+                sub=candidatoSub;email=candidatoEmail;nombre=candidatoNombre;candidatoSub="";candidatoEmail="";candidatoNombre="";
                 aviso("success","Cuenta vinculada","Consulta las partidas privadas de esta cuenta.");return;
             case "cancelar":
-                candidatoSub="";candidatoEmail="";aviso("info","Vinculación cancelada","No se modificó tu colección.");return;
+                candidatoSub="";candidatoEmail="";candidatoNombre="";aviso("info","Vinculación cancelada","No se modificó tu colección.");return;
             case "desconectar":
                 if(!prefs.edit().clear().commit()){aviso("error","No se pudo desvincular","Inténtalo nuevamente.");return;}
-                email="";sub="";candidatoSub="";candidatoEmail="";archivos=new JSONArray();partida.set(null);
+                email="";sub="";nombre="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
                 aviso("info","Google Drive desvinculado","Se retiró la vinculación local; tus partidas permanecen en Drive.");return;
             case "conectar":
                 if(!sub.isEmpty())return;
@@ -98,7 +99,7 @@ final class GoogleDrive {
                 break;
             default:return;
         }
-        candidatoSub="";candidatoEmail="";partida.set(null);
+        candidatoSub="";candidatoEmail="";candidatoNombre="";partida.set(null);
         ocupado=true;operacion=a;elegida=id==null?"":id;
         aviso("info","Comprobando autorización","Google puede solicitar consentimiento.");
         try{
@@ -147,11 +148,13 @@ final class GoogleDrive {
             try{
                 JSONObject usuario=new JSONObject(leer("https://www.googleapis.com/oauth2/v3/userinfo",token,65536));
                 String uid=usuario.optString("sub"),correo=usuario.optString("email");
+                String nombreRecibido=usuario.optString("name","").trim();
+                final String nombreSeguro=nombreRecibido.isEmpty()||nombreRecibido.length()>250?correo:nombreRecibido;
                 if(uid.isEmpty()||uid.length()>250||correo.isEmpty()||correo.length()>320||!usuario.optBoolean("email_verified"))
                     throw new IOException("Identidad");
                 if(!esperado.isEmpty()&&!esperado.equals(uid))throw new CuentaDistinta();
                 if("conectar".equals(accion)){
-                    finalizar(()->{candidatoSub=uid;candidatoEmail=correo;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
+                    finalizar(()->{candidatoSub=uid;candidatoEmail=correo;candidatoNombre=nombreSeguro;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
                 }else if("listar".equals(accion)){
                     JSONArray lista=listar(token);
                     finalizar(()->{archivos=lista;terminar("success","Drive conectado",lista.length()==0?"No se encontraron partidas privadas. Comprueba el proyecto y la cuenta.":lista.length()+" partidas históricas disponibles. Elige una para revisar.");});

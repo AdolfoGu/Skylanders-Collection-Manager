@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
     private static boolean local(Uri u){
         return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
     }
-    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p));}
+    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p)||"/login".equals(p));}
     private static WebResourceResponse bloqueado(){
         Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",headers,new ByteArrayInputStream(new byte[0]));
@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         if(!local(u))return bloqueado();
         String p=u.getPath(),asset,mime;
         if(p==null)return bloqueado();
-        if(pagina(u)){asset="web/index.html";mime="text/html";}
+        if(pagina(u)){asset="/login".equals(p)?"web/login.html":"web/index.html";mime="text/html";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.js")){asset="web"+p;mime="application/javascript";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.css")){asset="web"+p;mime="text/css";}
         else if(p.matches("/assets/[A-Za-z0-9_-]+\\.svg")){asset="web"+p;mime="image/svg+xml";}
@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
                 cb.onReceiveValue(null);return true;
             }
         });
-        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
+        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
     }
     private final class Puente {
         @JavascriptInterface public String googleEstado(){return google.estado();}

@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.1 RC2 — Acceso Android ATLAS (en validación)
+
+- Reutiliza el login de escritorio como pantalla Android independiente, con autorización nativa, confirmación explícita de cuenta y alternativa local.
+- El perfil Android refleja la identidad nativa; cerrar sesión retira la vinculación local sin borrar SQLite, fotografías ni partidas remotas. El catálogo local no es multiusuario.
+- Conserva lectura de Drive y recuperación SAV verificada; sin subida ni sincronización automática.
+- Empaquetado y pruebas estructurales actualizados; compilación, accesibilidad y pruebas físicas pendientes.
+
 ## v0.8.1 RC1 — Vinculación Google y lectura de Drive (en validación)
 
 - Autoriza Google de forma nativa y confirma la cuenta antes de vincularla. Tokens de acceso solo durante la operación; sin secreto OAuth de Windows.

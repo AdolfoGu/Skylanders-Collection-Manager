@@ -12,11 +12,9 @@
   estado.replaceChildren(icono({success:'exito',warning:'aviso',error:'error',info:'info'}[t]||'info'),c);estado.hidden=false;
  }
  const cuenta=crear('p','','muted');cuenta.hidden=true;
- const confirmar=boton('Confirmar esta cuenta',()=>enviar('confirmar'),'primary');
- const cancelar=boton('Cancelar vinculación',()=>enviar('cancelar'));
- const conectar=boton('Vincular cuenta de Google',()=>enviar('conectar'),'primary');
+ const conectar=$d('android-account-connect');
+ conectar.onclick=()=>location.assign('/login');
  const consultar=boton('Consultar partidas de Drive',()=>enviar('listar'),'primary');
- const desvincular=boton('Desvincular Google Drive',()=>enviar('desconectar'));
  const label=crear('label','Partidas históricas');label.htmlFor='android-drive-select';
  const select=crear('select');select.id='android-drive-select';select.setAttribute('aria-label','Partida histórica de Drive');
  const descargar=boton('Verificar partida seleccionada',()=>enviar('descargar',select.value));
@@ -30,9 +28,9 @@
   render(true);
  },'primary');
  const nota=crear('p','Consulta y recuperación manual. No se suben cambios ni se selecciona automáticamente una partida principal.','muted');
- acciones.replaceChildren(cuenta,conectar,confirmar,cancelar,consultar,label,select,descargar,recuperar,desvincular,nota);
+ acciones.replaceChildren(cuenta,consultar,label,select,descargar,recuperar,nota);
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
- if(desc)desc.textContent='Vincula la misma cuenta que usas en Windows. Puedes recuperar una partida privada previa revisión.';
+ if(desc)desc.textContent='Vincula la misma cuenta de Windows desde Mi cuenta. Puedes recuperar una partida privada previa revisión.';
  let anterior='',lista='',enCurso=false;
  function enviar(a,id=''){
   if(enCurso||busy||document.querySelector('dialog[open]'))return;
@@ -45,10 +43,10 @@
   let texto=n.googleEstado(),s;try{s=JSON.parse(texto);}catch{return;}
   if(!force&&anterior===texto)return;anterior=texto;
   const vinc=!!s.vinculado,candidato=!!s.candidato,ocupado=!!s.ocupado||enCurso;
-  cuenta.hidden=!(vinc||candidato);
-  cuenta.textContent=candidato?'Cuenta seleccionada: '+s.candidato:vinc?'Cuenta vinculada: '+s.email:'';
-  conectar.hidden=vinc||candidato;confirmar.hidden=!candidato;cancelar.hidden=!candidato;
-  consultar.hidden=!vinc;desvincular.hidden=!vinc;
+  cuenta.hidden=!vinc;
+  cuenta.textContent=vinc?'Cuenta vinculada: '+s.email:'';
+  conectar.hidden=vinc;conectar.disabled=ocupado||candidato;
+  consultar.hidden=!vinc;
   const a=Array.isArray(s.archivos)?s.archivos:[],hash=JSON.stringify(a);
   if(hash!==lista){
    lista=hash;const previo=select.value;select.replaceChildren();
