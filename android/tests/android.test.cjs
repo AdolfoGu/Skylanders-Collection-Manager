@@ -34,7 +34,7 @@ for(const s of ['AuthorizationRequest.builder()','setRequestedScopes','setAccoun
 assert.doesNotMatch(google,/requestOfflineAccess|client_secret|refresh_token|setRequestMethod\("(POST|PUT|DELETE|PATCH)"\)/);
 assert.ok(native.includes('save::validar(&p.guardado)')&&native.includes('save::revision(&p.guardado)'));
 const mobile=fs.readFileSync('android/drive.js','utf8');
-assert.ok(mobile.includes('No se suben cambios'));
+assert.ok(mobile.includes('Recupera partidas compatibles sin confirmar.'));
 assert.ok(mobile.includes("$d('save-open').click()"));
 assert.doesNotMatch(mobile,/drive\/sync|drive\/backup|save\/restore/);
 assert.ok(fs.readFileSync('scripts/preparar_android.py','utf8').includes('ROOT/"android/drive.js",OUT/"web/drive.js"'));
@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80102/);
-assert.match(gradle,/versionName '0\.8\.1-rc\.2'/);
+assert.match(gradle,/versionCode 80104/);
+assert.match(gradle,/versionName '0\.8\.1-rc\.4'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -68,3 +68,15 @@ assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); /
 const validator=fs.readFileSync('android/toolchain/validar.sh','utf8');
 assert.ok(validator.includes('badging=$(aapt dump badging "$apk")'));
 assert.doesNotMatch(validator,/aapt dump badging[^\n]*\|\s*grep/);
+
+const transporte=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/DriveSync.java','utf8');
+const protocolo=fs.readFileSync('src/drive_sync.rs','utf8');
+for(const s of ['skyParent','/api/android-sync/plan','/api/android-sync/apply','/api/save/verify-drive','setInstanceFollowRedirects(false)','setRequestMethod("POST")','mismo(p,plan(token,cuenta))'])assert.ok(transporte.includes(s),s);
+assert.doesNotMatch(transporte,/setRequestMethod\("(PUT|PATCH|DELETE)"\)/);
+assert.ok(java.includes('path.startsWith("/api/android-sync/")'));
+assert.ok(protocolo.includes('save::recibir_drive(&mut c'));
+assert.ok(google.includes('"sync-auto".equals(operacion)'));
+assert.ok(mobile.includes("window.addEventListener('skylanders-collection-changed',programar)"));
+assert.ok(mobile.includes('setInterval(()=>sincronizar(false),60000)'));
+assert.ok(java.includes('skylanders-android-resume'));
+console.log('Android: sincronización nativa, control de linaje y recuperación atómica');

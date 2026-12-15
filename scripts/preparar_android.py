@@ -34,6 +34,9 @@ def main():
         clean.append(item)
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(ROOT/"web",OUT/"web")
+    # Objetivo táctil Android de Atlas, sin cambiar la hoja de estilo de escritorio.
+    with (OUT/"web/style.css").open("a",encoding="utf-8") as css:
+        css.write("\n#drive-accordion .drive-actions button,#drive-accordion .drive-auto,#drive-accordion select{min-height:48px}\n")
     shutil.copyfile(ROOT/"android/bridge.js",OUT/"web/android-bridge.js")
     shutil.copyfile(ROOT/"android/drive.js",OUT/"web/drive.js")
     index=OUT/"web/index.html"
@@ -46,7 +49,6 @@ def main():
         return texto.replace(anterior, nuevo, 1)
     h=sustituir(h,'<button id="profile-logout"', '<button id="android-account-connect" class="primary" type="button" hidden>Vincular cuenta de Google</button><button id="profile-logout"')
     h=sustituir(h,'El tema se guarda en este navegador.', 'El tema se guarda en este dispositivo.')
-    h=sustituir(h,'Sincronización y partidas en la nube','Consulta y recuperación de partidas')
     h=sustituir(h,'Tu colección permanecerá guardada. La autorización de Drive se conserva en esta instalación; puedes retirarla desde Desconectar Drive. Para volver a consultar la colección, inicia sesión con Google.', 'Tu colección permanece en este dispositivo. Se retira la vinculación local de Google y se vuelve a la pantalla de acceso. Tus partidas de Drive no se eliminan.')
     index.write_text(h,encoding="utf-8")
     login=OUT/"web/login.html"

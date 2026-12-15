@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
         @JavascriptInterface public String googlePartida(String id){return google.tomarPartida(id);}
         @JavascriptInterface public String request(String method,String path,String body){
-            if(method==null||path==null||body==null||body.length()>MAX)return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
+            if(method==null||path==null||body==null||body.length()>MAX||path.startsWith("/api/android-sync/"))return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
             byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";
             try{byte[] r=NativeCore.solicitar(method,path,b);return r==null?"{\"status\":500,\"body\":\"Error interno.\"}":new String(r,StandardCharsets.UTF_8);}
             catch(RuntimeException|LinkageError e){return "{\"status\":500,\"body\":\"Error interno.\"}";}
@@ -176,5 +176,7 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
+    @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
+    @Override protected void onPause(){if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-pause'))",null);super.onPause();}
     @Override protected void onDestroy(){google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

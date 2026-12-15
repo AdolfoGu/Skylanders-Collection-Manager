@@ -18,6 +18,7 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
  if items.is_empty(){return Err(std::io::Error::other("Catálogo vacío").into());}
  seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;
  catalog::expand(&mut c).map_err(|e|std::io::Error::other(e.1))?;
+ drive_sync::semilla(&c,&items).map_err(|e|std::io::Error::other(e.1))?;
  let db=Arc::new(Mutex::new(c));
  let router=Router::new()
   .route("/api/items",get(list).post(add))
@@ -29,6 +30,8 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
   .route("/api/save/restore",post(save::importar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/previous",get(save::anterior))
   .route("/api/save/verify-drive",post(verificar_partida).layer(axum::extract::DefaultBodyLimit::max(MAX)))
+  .route("/api/android-sync/plan",post(drive_sync::planificar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
+  .route("/api/android-sync/apply",post(drive_sync::aplicar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/profile",get(||async{Json(serde_json::json!({"modo":"local","nombre":"Colección en este dispositivo","email":null}))}))
   .route("/api/drive/status",get(||async{Json(serde_json::json!({"habilitado":false,"conectado":false,"persistente":false}))}))
   .with_state(db);

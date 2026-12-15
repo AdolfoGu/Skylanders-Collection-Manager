@@ -1,5 +1,5 @@
 'use strict';
-// Variante Android empaquetada en lugar de drive.js de Windows. Solo lectura.
+// Variante Android: sincronización nativa y recuperación manual de respaldo.
 (()=>{
  const n=window.SkylandersNative,$d=id=>document.getElementById(id);
  const estado=$d('drive-status'),resultado=$d('drive-result');
@@ -27,11 +27,17 @@
   window.SkylandersAndroid.recibirTexto(texto);
   render(true);
  },'primary');
- const nota=crear('p','Consulta y recuperación manual. No se suben cambios ni se selecciona automáticamente una partida principal.','muted');
- acciones.replaceChildren(cuenta,consultar,label,select,descargar,recuperar,nota);
+ const autoLabel=crear('label',undefined,'drive-auto'),auto=crear('input'),autoText=crear('span');
+ auto.type='checkbox';auto.id='android-drive-auto';autoLabel.htmlFor=auto.id;
+ autoText.append(crear('strong','Sincronización automática'),crear('small','Al abrir, modificar o volver a la aplicación. Recupera partidas compatibles sin confirmar.'));
+ autoLabel.append(auto,autoText);
+ const sync=boton('Sincronizar ahora',()=>sincronizar(true),'primary');
+ const nota=crear('p','Las partidas compatibles se recuperan automáticamente si activas la sincronización. Las divergencias se conservan para revisión.','muted');
+ acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota);
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
- if(desc)desc.textContent='Vincula la misma cuenta de Windows desde Mi cuenta. Puedes recuperar una partida privada previa revisión.';
- let anterior='',lista='',enCurso=false;
+ if(desc)desc.textContent='Vincula la misma cuenta de Windows. Mantén tu progreso actualizado con partidas privadas.';
+ let anterior='',lista='',enCurso=false,estadoNativo=null,syncEnCurso=false,finalizando=false,temporizador,ultimoSerial=0,primerPlano=true;
+ const ultima=$d('drive-last');
  function enviar(a,id=''){
   if(enCurso||busy||document.querySelector('dialog[open]'))return;
   enCurso=true;for(const b of acciones.querySelectorAll('button,select'))b.disabled=true;
@@ -39,14 +45,40 @@
   // Espera a que el hilo de interfaz nativo reciba la acción.
   setTimeout(()=>{enCurso=false;render(true);},350);
  }
+ function programar(){clearTimeout(temporizador);temporizador=setTimeout(()=>sincronizar(false),1500);}
+ function sincronizar(manual){
+  const s=estadoNativo;
+  if(!s||!s.vinculado||s.ocupado||enCurso||syncEnCurso||busy||document.querySelector('dialog[open]'))return;
+  if(!manual&&(!s.auto||!primerPlano||document.hidden||!navigator.onLine))return;
+  syncEnCurso=true;busy=true;enCurso=true;
+  try{n.googleAccion(manual?'sync':'sync-auto','');}
+  catch{syncEnCurso=false;busy=false;}
+  setTimeout(()=>{enCurso=false;render(true);},350);
+ }
+ async function terminarSync(s){
+  if(!syncEnCurso||enCurso||s.ocupado||finalizando)return;
+  finalizando=true;
+  try{
+   if(s.syncSerial!==ultimoSerial&&s.syncAccion==='descarga'){
+    await reload();if(view==='history')await cargarHistorial();
+    notify('Colección actualizada desde Drive.',true);
+   }
+  }catch{notify('Partida recuperada. Vuelve a abrir la aplicación para consultar los datos.');}
+  finally{ultimoSerial=s.syncSerial;syncEnCurso=false;finalizando=false;busy=false;render(true);}
+ }
  function render(force=false){
   let texto=n.googleEstado(),s;try{s=JSON.parse(texto);}catch{return;}
+  estadoNativo=s;
+  if(syncEnCurso&&!s.ocupado&&!enCurso)terminarSync(s);
   if(!force&&anterior===texto)return;anterior=texto;
-  const vinc=!!s.vinculado,ocupado=!!s.ocupado||enCurso;
+  const vinc=!!s.vinculado,ocupado=!!s.ocupado||enCurso||syncEnCurso;
   cuenta.hidden=!vinc;
   cuenta.textContent=vinc?'Cuenta vinculada: '+s.email:'';
   conectar.hidden=vinc;conectar.disabled=ocupado;
-  consultar.hidden=!vinc;
+  consultar.hidden=sync.hidden=autoLabel.hidden=!vinc;
+  auto.checked=!!s.auto;
+  const fecha=new Date(Number(s.ultimaSync));ultima.hidden=!vinc||!s.ultimaSync||Number.isNaN(fecha.getTime());
+  if(!ultima.hidden)ultima.textContent='Última sincronización: '+fecha.toLocaleString('es-MX');
   const a=Array.isArray(s.archivos)?s.archivos:[],hash=JSON.stringify(a);
   if(hash!==lista){
    lista=hash;const previo=select.value;select.replaceChildren();
@@ -59,8 +91,17 @@
   for(const b of acciones.querySelectorAll('button,select'))b.disabled=ocupado;
   descargar.disabled=ocupado||!select.value;
   aviso(s.tono,s.mensaje,s.detalle);resultado.hidden=true;
+  auto.disabled=ocupado;
+  if(!syncEnCurso)ultimoSerial=s.syncSerial;
  }
  select.onchange=()=>{render(true);};
- render(true);setInterval(()=>{if(!$d('profile-view').hidden)render();},350);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)render(true);});
+ auto.onchange=()=>{const activar=auto.checked;enviar(activar?'auto-on':'auto-off');if(activar)programar();};
+ render(true);setInterval(()=>render(),350);
+ setInterval(()=>sincronizar(false),60000);
+ window.addEventListener('skylanders-collection-changed',programar);
+ window.addEventListener('online',programar);
+ window.addEventListener('skylanders-android-resume',()=>{primerPlano=true;render(true);programar();});
+ window.addEventListener('skylanders-android-pause',()=>{primerPlano=false;clearTimeout(temporizador);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){render(true);programar();}});
+ programar();
 })();

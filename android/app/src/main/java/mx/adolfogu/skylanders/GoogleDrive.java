@@ -19,8 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Acceso nativo de lectura. No guarda tokens, no expone credenciales a WebView,
- * no modifica archivos de Drive ni la colección local. */
+/** Acceso nativo a partidas privadas. No guarda tokens ni los expone a WebView.
+ * Las escrituras crean SAV inmutables; las restauraciones pasan por Rust. */
 final class GoogleDrive {
     private static final int AUTORIZAR=812, MAX=16*1024*1024;
     private static final String DRIVE="https://www.googleapis.com/auth/drive.appdata";
@@ -35,6 +35,9 @@ final class GoogleDrive {
     private volatile boolean cerrado;
     // Estos campos se modifican solamente en el hilo de interfaz.
     private boolean ocupado;
+    private boolean auto;
+    private long syncSerial;
+    private String syncAccion="",ultimaSync="";
     private String email,sub,nombre,candidatoNombre="",candidatoEmail="",candidatoSub="",operacion="",elegida="";
     private JSONArray archivos=new JSONArray();
     private String tono="info",mensaje="Google Drive no conectado",detalle="Vincula la misma cuenta que utilizas en Windows.";
@@ -42,6 +45,7 @@ final class GoogleDrive {
     GoogleDrive(Activity a){
         activity=a;prefs=a.getSharedPreferences("skylanders-google-v1",Activity.MODE_PRIVATE);
         email=prefs.getString("email","");sub=prefs.getString("sub","");nombre=prefs.getString("nombre",email);
+        auto=prefs.getBoolean("sync_auto_v1",false);ultimaSync=prefs.getString("sync_last_v1","");
         if(!sub.isEmpty()){mensaje="Cuenta vinculada";detalle="Consulta tus partidas para comprobar el acceso a Drive.";}
         publicar();
     }
@@ -59,6 +63,7 @@ final class GoogleDrive {
             Verificada v=partida.get();
             estado=new JSONObject().put("ocupado",ocupado).put("email",email)
                 .put("vinculado",!sub.isEmpty()).put("nombre",nombre).put("candidato",candidatoEmail)
+                .put("auto",auto).put("syncSerial",syncSerial).put("syncAccion",syncAccion).put("ultimaSync",ultimaSync)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
                 .put("archivos",archivos).put("partida",v!=null).put("partidaId",v==null?"":v.id).toString();
         }catch(JSONException ignored){}
@@ -75,6 +80,14 @@ final class GoogleDrive {
     void accion(String a,String id){
         if(!vivo()||ocupado||a==null)return;
         switch(a){
+            case "auto-on": case "auto-off":
+                if(sub.isEmpty())return;
+                boolean nuevo="auto-on".equals(a);
+                if(!prefs.edit().putBoolean("sync_auto_v1",nuevo).commit()){aviso("error","No se guardó la preferencia","Inténtalo nuevamente.");return;}
+                auto=nuevo;aviso("info",auto?"Sincronización automática activada":"Sincronización automática desactivada","Las partidas y la colección se conservan.");return;
+            case "sync-auto": case "sync":
+                if(sub.isEmpty()||("sync-auto".equals(a)&&!auto))return;
+                break;
             case "confirmar":
                 if(candidatoSub.isEmpty()||candidatoEmail.isEmpty()||!sub.isEmpty())return;
                 if(!prefs.edit().putString("sub",candidatoSub).putString("email",candidatoEmail).putString("nombre",candidatoNombre).commit()){
@@ -86,7 +99,7 @@ final class GoogleDrive {
                 candidatoSub="";candidatoEmail="";candidatoNombre="";aviso("info","Vinculación cancelada","No se modificó tu colección.");return;
             case "desconectar":
                 if(!prefs.edit().clear().commit()){aviso("error","No se pudo desvincular","Inténtalo nuevamente.");return;}
-                email="";sub="";nombre="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
+                email="";sub="";nombre="";auto=false;ultimaSync="";syncAccion="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
                 aviso("info","Google Drive desvinculado","Se retiró la vinculación local; tus partidas permanecen en Drive.");return;
             case "conectar":
                 if(!sub.isEmpty())return;
@@ -111,6 +124,7 @@ final class GoogleDrive {
                     if(!vivo()||!ocupado)return;
                     try{
                         if(r.hasResolution()){
+                            if("sync-auto".equals(operacion)){terminar("warning","Google requiere autorización","Abre Mi perfil y pulsa Sincronizar ahora.");return;}
                             PendingIntent pi=r.getPendingIntent();
                             if(pi==null)throw new IOException();
                             activity.startIntentSenderForResult(pi.getIntentSender(),AUTORIZAR,null,0,0,0);
@@ -155,6 +169,14 @@ final class GoogleDrive {
                 if(!esperado.isEmpty()&&!esperado.equals(uid))throw new CuentaDistinta();
                 if("conectar".equals(accion)){
                     finalizar(()->{candidatoSub=uid;candidatoEmail=correo;candidatoNombre=nombreSeguro;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
+                }else if("sync".equals(accion)||"sync-auto".equals(accion)){
+                    JSONObject resultado=DriveSync.ejecutar(token,uid,()->!cerrado);
+                    finalizar(()->{
+                        syncAccion=resultado.optString("accion");ultimaSync=resultado.optString("fecha");syncSerial++;
+                        prefs.edit().putString("sync_last_v1",ultimaSync).apply();
+                        terminar("success","descarga".equals(syncAccion)?"Colección actualizada":"subida".equals(syncAccion)?"Cambios guardados en Drive":"Colección al día",
+                            "descarga".equals(syncAccion)?"Se conservó una copia local anterior.":"La partida local y la nube se han comprobado.");
+                    });
                 }else if("listar".equals(accion)){
                     JSONArray lista=listar(token);
                     finalizar(()->{archivos=lista;terminar("success","Drive conectado",lista.length()==0?"No se encontraron partidas privadas. Comprueba el proyecto y la cuenta.":lista.length()+" partidas históricas disponibles. Elige una para revisar.");});
@@ -167,7 +189,8 @@ final class GoogleDrive {
                         throw new PartidaInvalida();
                     finalizar(()->{partida.set(new Verificada(id,sav));terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
                 }else throw new IOException("Operación");
-            }catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
+            }catch(DriveSync.Conflicto e){finalizar(()->terminar("warning","Sincronización en pausa","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) antes de revisar las copias desde Windows."));}
+            catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
             catch(PartidaInvalida e){finalizar(()->terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección."));}
             catch(AutorizacionCaducada e){finalizar(()->{
                 Identity.getAuthorizationClient(activity).clearToken(ClearTokenRequest.builder().setToken(token).build());
@@ -179,8 +202,8 @@ final class GoogleDrive {
     private void finalizar(Runnable r){activity.runOnUiThread(()->{if(vivo())r.run();});}
     private static final class CuentaDistinta extends IOException{}
     private static final class PartidaInvalida extends IOException{}
-    private static final class AutorizacionCaducada extends IOException{}
-    private static String leer(String url,String token,int max)throws IOException{
+    static final class AutorizacionCaducada extends IOException{}
+    static String leer(String url,String token,int max)throws IOException{
         HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
         try{
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(20000);c.setReadTimeout(30000);
