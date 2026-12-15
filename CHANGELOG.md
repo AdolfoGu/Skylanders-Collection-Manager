@@ -7,7 +7,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Lectura Android limitada a encabezado de identidad MIFARE Classic 1K, con doble lectura, UID/BCC y CRC. Sin escritura ni lectura de progreso. Manejo de incompatibilidad y cancelación.
 - Reutiliza 43 pares documentados; muestra ficha, foto, elemento, cantidad, coincidencias ambiguas y estados desconocidos. No asigna por UID.
 - Registrar adquisición abre el diálogo de cantidad existente con +1 y confirmación explícita; usa el historial y sincronización existentes. No altera SQLite ni Drive por escanear.
-- Añade pruebas de decodificador puro, interfaz y restricciones de lectura a la compilación. Hardware físico, alcance de diccionario y compilación Android pendientes.
+- Validación local: 9/9 comprobaciones del decodificador Java puro (incluidos CRC independientes), 8/8 escenarios simulados de identificación/adquisición y 7/7 de regresión NFC en Node. Sintaxis JavaScript y 7 sustituciones del empaquetado comprobadas; hashes Git de los seis archivos probados coinciden. Pruebas añadidas al proceso de compilación. Hardware físico, alcance del diccionario, compilación completa Java/Android y pruebas de accesibilidad pendientes.
 
 ## v0.8.2 RC1 — Lectura NFC nativa Android (aceptación funcional aprobada)
 
