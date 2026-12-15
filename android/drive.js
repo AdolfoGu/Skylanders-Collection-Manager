@@ -24,7 +24,7 @@
   if(busy||document.querySelector('dialog[open]')){notify('Cierra la edición antes de recuperar.');return;}
   $d('save-open').click();
   if(!$d('save-dialog').open)return;
-  const texto=n.googlePartida();
+  const texto=n.googlePartida(select.value);
   if(typeof texto!=='string'){$d('save-dialog').close();notify('Vuelve a verificar la partida.');return;}
   window.SkylandersAndroid.recibirTexto(texto);
   render(true);
@@ -53,11 +53,11 @@
   if(hash!==lista){
    lista=hash;const previo=select.value;select.replaceChildren();
    const inicial=crear('option','Selecciona una partida');inicial.value='';select.append(inicial);
-   for(const f of a){const d=new Date(f.fecha);const op=crear('option',(Number.isNaN(d.getTime())?'Fecha desconocida':d.toLocaleString('es-MX'))+' · '+f.name.slice(14,26));op.value=f.id;select.append(op);}
+   for(const f of a){const d=new Date(f.fecha);const op=crear('option',(Number.isNaN(d.getTime())?'Fecha desconocida':d.toLocaleString('es-MX'))+' · '+f.name.slice('skylanders-v1-'.length,'skylanders-v1-'.length+12));op.value=f.id;select.append(op);}
    select.value=a.some(f=>f.id===previo)?previo:'';
   }
   label.hidden=select.hidden=descargar.hidden=!vinc||!a.length;
-  recuperar.hidden=!vinc||!s.partida;
+  recuperar.hidden=!vinc||!s.partida||s.partidaId!==select.value;
   for(const b of acciones.querySelectorAll('button,select'))b.disabled=ocupado;
   descargar.disabled=ocupado||!select.value;
   aviso(s.tono,s.mensaje,s.detalle);resultado.hidden=true;

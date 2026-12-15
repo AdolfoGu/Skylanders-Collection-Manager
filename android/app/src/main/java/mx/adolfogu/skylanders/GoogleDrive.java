@@ -36,6 +36,7 @@ final class GoogleDrive {
     private boolean ocupado;
     private String email,sub,candidatoEmail="",candidatoSub="",operacion="",elegida="";
     private JSONArray archivos=new JSONArray();
+    private String partidaId="";
     private String tono="info",mensaje="Google Drive no conectado",detalle="Vincula la misma cuenta que utilizas en Windows.";
 
     GoogleDrive(Activity a){
@@ -45,14 +46,22 @@ final class GoogleDrive {
         publicar();
     }
     String estado(){return estado;}
-    String tomarPartida(){return partida.getAndSet(null);}
+    String tomarPartida(String id){
+        // El identificador verificado viaja con el archivo, no con la selección actual del navegador.
+        if(id==null)return null;
+        try{if(!id.equals(new JSONObject(estado).optString("partidaId")))return null;}
+        catch(JSONException e){return null;}
+        String texto=partida.getAndSet(null);
+        activity.runOnUiThread(()->{if(vivo())publicar();});
+        return texto;
+    }
     void cerrar(){cerrado=true;partida.set(null);}
     private void publicar(){
         try{
             estado=new JSONObject().put("ocupado",ocupado).put("email",email)
                 .put("vinculado",!sub.isEmpty()).put("candidato",candidatoEmail)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
-                .put("archivos",archivos).put("partida",partida.get()!=null).toString();
+                .put("archivos",archivos).put("partida",partida.get()!=null).put("partidaId",partida.get()!=null?partidaId:"").toString();
         }catch(JSONException ignored){}
     }
     private void aviso(String t,String m,String d){tono=t;mensaje=m;detalle=d;publicar();}
@@ -125,7 +134,7 @@ final class GoogleDrive {
     private void recibir(AuthorizationResult r){
         String token=r.getAccessToken();
         List<String> scopes=r.getGrantedScopes();
-        if(token==null||token.isEmpty()||scopes==null||!scopes.contains(DRIVE)){
+        if(token==null||token.isEmpty()||scopes==null||!(scopes.contains(DRIVE)||scopes.contains("https://www.googleapis.com/auth/drive.appfolder"))){
             terminar("warning","Permiso incompleto","Autoriza únicamente el almacenamiento privado de Skylanders.");return;
         }
         for(String scope:scopes){
@@ -155,7 +164,7 @@ final class GoogleDrive {
                     byte[] respuesta=NativeCore.solicitar("POST","/api/save/verify-drive",solicitud);
                     if(respuesta==null||new JSONObject(new String(respuesta,StandardCharsets.UTF_8)).optInt("status")!=204)
                         throw new PartidaInvalida();
-                    finalizar(()->{partida.set(sav);terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
+                    finalizar(()->{partidaId=id;partida.set(sav);terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
                 }else throw new IOException("Operación");
             }catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
             catch(PartidaInvalida e){finalizar(()->terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección."));}

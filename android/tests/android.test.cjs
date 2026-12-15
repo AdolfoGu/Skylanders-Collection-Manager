@@ -39,3 +39,8 @@ assert.ok(mobile.includes("$d('save-open').click()"));
 assert.doesNotMatch(mobile,/drive\/sync|drive\/backup|save\/restore/);
 assert.ok(fs.readFileSync('scripts/preparar_android.py','utf8').includes('ROOT/"android/drive.js",OUT/"web/drive.js"'));
 console.log('Android Google: identidad, lectura privada, verificación SAV y recuperación explícita');
+
+assert.ok(mobile.includes('s.partidaId!==select.value'));
+assert.ok(mobile.includes('n.googlePartida(select.value)'));
+assert.ok(google.includes('id.equals(new JSONObject(estado).optString("partidaId"))'));
+console.log('Android: recuperación limitada a la partida verificada');

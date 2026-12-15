@@ -107,7 +107,7 @@ public final class MainActivity extends Activity {
     private final class Puente {
         @JavascriptInterface public String googleEstado(){return google.estado();}
         @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
-        @JavascriptInterface public String googlePartida(){return google.tomarPartida();}
+        @JavascriptInterface public String googlePartida(String id){return google.tomarPartida(id);}
         @JavascriptInterface public String request(String method,String path,String body){
             if(method==null||path==null||body==null||body.length()>MAX)return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
             byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";

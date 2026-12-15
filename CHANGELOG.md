@@ -6,6 +6,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 - Autoriza Google de forma nativa y confirma la cuenta antes de vincularla. Tokens de acceso solo durante la operación; sin secreto OAuth de Windows.
 - Consulta snapshots privados históricos y verifica hash SAV antes de permitir revisión y recuperación explícita. No sube ni modifica archivos de Drive.
+- Vincula la recuperación al identificador de la partida verificada y consume el archivo una sola vez; cambiar la selección exige verificar de nuevo.
 - Conserva uso local sin red, añade huella pública SHA-1 y documentación de cliente OAuth Android. Compilación y acceso real pendientes.
 
 ## v0.8.0 RC1 — Base Android autónoma (integrada en main)
