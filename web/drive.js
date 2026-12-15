@@ -90,6 +90,8 @@
   for(const id of ['conflict-close','conflict-cancel'])$d(id).disabled=revisando;
   confirmar.disabled=revisando;
   for(const radio of document.querySelectorAll('input[name="conflict-choice"]'))radio.disabled=revisando;
+  const elegida=eleccion();
+  $d('conflict-apply').textContent=elegida==='local'?'Conservar esta colección':elegida==='remota'?'Recuperar partida de Drive':'Confirmar partida';
   $d('conflict-apply').disabled=revisando||!revisado||!seleccion||!confirmar.checked||!eleccion();
  }
  function errorRevision(e){
@@ -97,13 +99,16 @@
   aviso('conflict-feedback','warning',e.status===412?'Las partidas cambiaron':'No se pudo completar la revisión',e.status===412?'Cierra y vuelve a abrir Revisar partidas. Puede haberse guardado una copia de seguridad; no se borran partidas.':'Comprueba tu conexión y autorización. Puedes cerrar y volver a intentarlo.');
  }
  function pintarComparacion(r){
-  const host=$d('conflict-summary');host.replaceChildren();
-  for(const [titulo,s] of [['Esta colección',r.local],['Partida de Drive',r.remota]]){
-   const panel=el('section',undefined,'conflict-summary-card');panel.append(el('h3',titulo));
-   const dl=el('dl');
-   for(const [label,v] of [['Registros',s.registros],['Adquiridos (incluye accesorios)',s.adquiridos],['Piezas',s.piezas],['Movimientos',s.movimientos]]){
-    const row=el('div');row.append(el('dt',label),el('dd',String(v)));dl.append(row);
-   }panel.append(dl);host.append(panel);
+  // Las tarjetas son radios nativos: selección accesible sin duplicar controles.
+  for(const [id,s] of [['local',r.local],['remota',r.remota]]){
+   const host=$d('conflict-stats-'+id);
+   const total=el('span',String(s.adquiridos),'conflict-total');
+   const caption=el('span','Artículos adquiridos (incluye accesorios)','conflict-total-label');
+   const details=el('span',undefined,'conflict-meta');
+   for(const [label,v] of [['Registros',s.registros],['Piezas físicas',s.piezas],['Movimientos',s.movimientos]]){
+    const row=el('span',undefined,'conflict-meta-row');row.append(el('span',label),el('strong',String(v)));details.append(row);
+   }
+   host.replaceChildren(total,caption,details);
   }
   $d('conflict-count').textContent=r.total===0?'No hay diferencias en los registros; el historial puede ser distinto.':r.total+' registros distintos. Se muestran hasta 100; también pueden diferir notas, clasificación y otros campos.';
   const table=el('table'),thead=el('thead'),head=el('tr');

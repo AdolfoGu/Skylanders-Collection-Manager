@@ -8,3 +8,15 @@ assert.ok(js.includes("api('drive/conflicts/compare'"));
 assert.ok(js.includes("api('drive/conflicts/resolve'"));
 assert.ok(!js.includes('innerHTML'));
 console.log('Conflictos: controles, confirmación y rutas presentes');
+
+const css=fs.readFileSync('web/style.css','utf8');
+for(const id of ['conflict-stats-local','conflict-stats-remota','conflict-label-local','conflict-label-remota'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.equal((html.match(/class="conflict-summary-card"/g)||[]).length,2);
+assert.equal((html.match(/name="conflict-choice"/g)||[]).length,2);
+assert.doesNotMatch(html,/name="conflict-choice"[^>]*\bchecked\b/);
+assert.ok(css.includes('input:checked+.conflict-card-body'));
+assert.ok(css.includes('input:focus-visible+.conflict-card-body'));
+assert.ok(js.includes("confirmar.checked=false;controlesRevision()"));
+assert.ok(js.includes("elegida==='local'?'Conservar esta colección'"));
+for(const t of ['light','dark'])assert.match(html,new RegExp('data-choice="'+t+'" aria-pressed="false"'));
+console.log('Atlas: tarjetas seleccionables, foco, confirmación y temas correctos');

@@ -1,6 +1,6 @@
-# Resolución de conflictos — v0.7.3 RC1
+# Resolución de conflictos — v0.7.3 RC2
 
-Mi perfil > Google Drive > Revisar partidas. Selecciona una partida de Drive, compara registros, cantidades y totales de historial; selecciona Conservar esta colección o Recuperar la partida de Drive, marca la confirmación y aplica. Cancelar no escribe. Se elige una versión completa: no se suman cantidades ni se combinan historias. La tabla muestra hasta 100 diferencias por ID local (las notas y metadatos pueden diferir aunque coincida la cantidad).
+Mi perfil > Google Drive > Revisar partidas. Selecciona una partida de Drive, compara registros, cantidades y totales de historial; selecciona directamente la tarjeta Esta colección o Partida de Drive, marca la confirmación y aplica. Cancelar no escribe. Se elige una versión completa: no se suman cantidades ni se combinan historias. La tabla muestra hasta 100 diferencias por ID local (las notas y metadatos pueden diferir aunque coincida la cantidad).
 
 Antes de confirmar se revalida la huella de la lista remota y la revisión local. Se conserva una copia exacta de la partida local en Drive. Si se elige la remota, se mantienen las secuencias máximas para no reutilizar IDs. La restauración local conserva una copia previa en SQLite. Un nuevo manifiesto JSON privado e inmutable enumera los IDs de las partidas y resoluciones revisadas y selecciona la referencia. No se mueven ni borran archivos previos. La cadena activa comienza en la partida elegida; los respaldos anteriores quedan disponibles para revisión. Si aparecen nuevos archivos sin relación, faltan archivos cubiertos o dos resoluciones no relacionadas, se pausa nuevamente. La descarga habitual prefiere la punta activa cuando es verificable.
 
