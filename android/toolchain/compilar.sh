@@ -2,7 +2,10 @@
 set -euo pipefail
 cd /work
 node --check android/bridge.js
+node --check android/drive.js
+node --check android/login.js
 node android/tests/android.test.cjs
+node android/tests/login.test.cjs
 python3 scripts/preparar_android.py /catalog
 cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o android/app/generated/jniLibs build --release --lib
 gradle --no-daemon -p android :app:assembleDebug

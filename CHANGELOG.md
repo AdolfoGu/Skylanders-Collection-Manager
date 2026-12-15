@@ -2,7 +2,26 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.8.0 RC1 — Base Android autónoma (en desarrollo)
+## v0.8.1 RC2 — Acceso Android ATLAS (aceptación funcional y estructural aprobada)
+
+- 14-dic-2026: 11/11 pruebas físicas reportadas por el usuario, incluyendo identidad, listado de partidas Windows, verificación y comparación SAV, recuperación, cantidades/fotos/historial, cuenta persistente, modo offline, cierre y nuevo login y ambos temas.
+- Validación estructural APK confirmada por el usuario: versión 0.8.1-rc.2 (80102), firma v2 válida, ARM64 y x86_64, SDK mínimo 26, 603 registros y 623 fotografías. SHA-256 del APK: 6CD5EB964E06B7A5988C64F2144A16C1D0C09C804D1A879D94C258FD8B9CF479.
+- Se conserva el código de ejecución de RC2 (commit f1c095a) y se incorpora únicamente el validador corregido para evitar SIGPIPE, más su comprobación estructural y documentación. Los cambios de diagnóstico OAuth de RC3 (6ec7ce0) se conservan en el historial, pero no forman parte de esta integración porque no se probaron físicamente.
+- Regresión web independiente, pruebas exhaustivas de accesibilidad y publicación de producción no confirmadas.
+
+- Reutiliza el login de escritorio como pantalla Android independiente, con autorización nativa, confirmación explícita de cuenta y alternativa local.
+- El perfil Android refleja la identidad nativa; cerrar sesión retira la vinculación local sin borrar SQLite, fotografías ni partidas remotas. El catálogo local no es multiusuario.
+- Conserva lectura de Drive y recuperación SAV verificada; sin subida ni sincronización automática.
+- Empaquetado y pruebas estructurales actualizados; compilación y pruebas físicas de RC2 reportadas como correctas.
+
+## v0.8.1 RC1 — Vinculación Google y lectura de Drive (en validación)
+
+- Autoriza Google de forma nativa y confirma la cuenta antes de vincularla. Tokens de acceso solo durante la operación; sin secreto OAuth de Windows.
+- Consulta snapshots privados históricos y verifica hash SAV antes de permitir revisión y recuperación explícita. No sube ni modifica archivos de Drive.
+- Vincula la recuperación al identificador de la partida verificada y consume el archivo una sola vez; cambiar la selección exige verificar de nuevo.
+- Conserva uso local sin red, añade huella pública SHA-1 y documentación de cliente OAuth Android. Compilación y acceso real pendientes.
+
+## v0.8.0 RC1 — Base Android autónoma (integrada en main)
 
 - Añade aplicación Android con recursos ATLAS y núcleo Rust/SQLite interno mediante JNI, sin servidor ni acceso de red.
 - Empaqueta catálogo base y fotografías locales; importa y exporta SAV mediante selector del sistema. No incorpora progreso ni credenciales al APK.
@@ -10,8 +29,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Separa las dependencias de autenticación de escritorio del núcleo Android y conserva las validaciones de Docker independientes.
 - Automatiza el entorno de compilación con Docker Desktop en Windows, verifica distribuciones, conserva firma debug local y valida la APK antes de exportarla a dist/android.
 - Unifica el icono de lanzamiento Android con el rombo original de Atlas, en lila sobre fondo oscuro, con recurso adaptativo.
-- Corrige el argumento de cargo-ndk 4.1.2 a --platform 26; -p selecciona un paquete Cargo. Conserva la imagen Docker ya instalada. Primera ejecución: SDK, Gradle, NDK y catálogo (603 registros, 623 fotos sin faltantes) preparados correctamente; compilación bloqueada por argumento, reintento pendiente.
-- Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física pendientes.
+- Corrige el argumento de cargo-ndk 4.1.2 a --platform 26; -p selecciona un paquete Cargo. Conserva la imagen Docker ya instalada. Primera ejecución: SDK, Gradle, NDK y catálogo (603 registros, 623 fotos sin faltantes) preparados correctamente; argumento corregido; compilación, instalación física y funcionamiento general aprobados por el usuario. PR #23 fusionado (`09971c2`), árbol idéntico. Regresión web y comprobaciones detalladas no confirmadas por separado.
+- Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física confirmadas por el usuario.
 
 ## v0.7.4 RC2 — Menús desplegables (integrada en main)
 

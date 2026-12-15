@@ -27,9 +27,11 @@ public final class MainActivity extends Activity {
     private volatile boolean exportando, importando;
     private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
+    private GoogleDrive google;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        google=new GoogleDrive(this);
         root=new FrameLayout(this); root.setBackgroundColor(0xff10111b); setContentView(root);
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -60,7 +62,7 @@ public final class MainActivity extends Activity {
     private static boolean local(Uri u){
         return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
     }
-    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p));}
+    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p)||"/login".equals(p));}
     private static WebResourceResponse bloqueado(){
         Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",headers,new ByteArrayInputStream(new byte[0]));
@@ -69,7 +71,7 @@ public final class MainActivity extends Activity {
         if(!local(u))return bloqueado();
         String p=u.getPath(),asset,mime;
         if(p==null)return bloqueado();
-        if(pagina(u)){asset="web/index.html";mime="text/html";}
+        if(pagina(u)){asset="/login".equals(p)?"web/login.html":"web/index.html";mime="text/html";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.js")){asset="web"+p;mime="application/javascript";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.css")){asset="web"+p;mime="text/css";}
         else if(p.matches("/assets/[A-Za-z0-9_-]+\\.svg")){asset="web"+p;mime="image/svg+xml";}
@@ -100,9 +102,12 @@ public final class MainActivity extends Activity {
                 cb.onReceiveValue(null);return true;
             }
         });
-        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
+        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
     }
     private final class Puente {
+        @JavascriptInterface public String googleEstado(){return google.estado();}
+        @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
+        @JavascriptInterface public String googlePartida(String id){return google.tomarPartida(id);}
         @JavascriptInterface public String request(String method,String path,String body){
             if(method==null||path==null||body==null||body.length()>MAX)return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
             byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";
@@ -132,6 +137,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
+        if(google.resultado(req,res,data))return;
         Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
         if(req==ABRIR){
@@ -170,5 +176,5 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
-    @Override protected void onDestroy(){importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

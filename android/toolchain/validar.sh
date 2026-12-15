@@ -4,20 +4,27 @@ apk="$1"
 test -s "$apk"
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c -P 16 4 "$apk"
-aapt dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
-aapt dump badging "$apk" | grep -q "package: name='mx.adolfogu.skylanders'"
+# Consume la salida completa antes de filtrar; grep -q puede cerrar el pipe y causar SIGPIPE.
+badging=$(aapt dump badging "$apk")
+grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" <<< "$badging"
+grep -q "^package: name='mx.adolfogu.skylanders'" <<< "$badging"
 python3 - "$apk" <<'PY'
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     if z.testzip() is not None:
         raise SystemExit("APK corrupta")
     names=set(z.namelist())
-    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
+    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/login.html","assets/web/android-login.js","assets/web/android-login.css","assets/web/drive.js","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
     if not required.issubset(names):
         raise SystemExit("Faltan archivos: "+str(required-names))
     for n in names:
         if n.endswith((".db",".sav",".jks",".keystore")) or n.split("/")[-1].startswith(".env"):
             raise SystemExit("Archivo privado en APK")
+    login=z.read("assets/web/login.html").decode("utf-8")
+    if 'id="android-login-google"' not in login or 'id="android-login-local"' not in login or 'href="/auth/google"' in login:
+        raise SystemExit("Login Android incorrecto")
+    if b'android-account-connect' not in z.read("assets/web/index.html") or b'googleEstado' not in z.read("assets/web/drive.js"):
+        raise SystemExit("Perfil o Drive Android incorrectos")
     rows=json.loads(z.read("assets/catalog/seed.json"))
     if not rows or any(r["quantity"]!=0 or r["notes"] or r["location"] or r["wishlist"] or r["purchase_cents"] or r["value_cents"] for r in rows):
         raise SystemExit("El catalogo contiene progreso personal")

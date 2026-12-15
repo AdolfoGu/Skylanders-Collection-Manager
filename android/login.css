@@ -1,0 +1,9 @@
+/* Extensión Android del login Atlas existente; mismos tokens y tema. */
+.auth-card .android-local{background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);margin-top:12px}
+.auth-card .auth-button[hidden],.auth-card [hidden]{display:none!important}
+.auth-card .auth-button:disabled{opacity:.65;cursor:not-allowed}
+.auth-card .auth-button{white-space:normal;overflow-wrap:anywhere;min-height:48px}
+#android-login-status{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:16px;background:var(--surface-soft);overflow-wrap:anywhere}
+#android-login-status[data-tone="error"],#android-login-status[data-tone="warning"]{border-color:var(--accent)}
+#android-login-email{font-weight:650;overflow-wrap:anywhere}
+.auth-card .auth-theme .theme-toggle{min-height:48px}

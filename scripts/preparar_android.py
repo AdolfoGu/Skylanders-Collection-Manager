@@ -35,10 +35,29 @@ def main():
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(ROOT/"web",OUT/"web")
     shutil.copyfile(ROOT/"android/bridge.js",OUT/"web/android-bridge.js")
+    shutil.copyfile(ROOT/"android/drive.js",OUT/"web/drive.js")
     index=OUT/"web/index.html"
     h=index.read_text(encoding="utf-8")
     h=h.replace("<head>",'<head><script src="/android-bridge.js"></script>',1)
+    # Adaptaciones exclusivas del paquete Android; la versión web permanece intacta.
+    def sustituir(texto, anterior, nuevo):
+        if texto.count(anterior) != 1:
+            raise SystemExit("El componente Atlas cambió: " + anterior[:80])
+        return texto.replace(anterior, nuevo, 1)
+    h=sustituir(h,'<button id="profile-logout"', '<button id="android-account-connect" class="primary" type="button" hidden>Vincular cuenta de Google</button><button id="profile-logout"')
+    h=sustituir(h,'El tema se guarda en este navegador.', 'El tema se guarda en este dispositivo.')
+    h=sustituir(h,'Sincronización y partidas en la nube','Consulta y recuperación de partidas')
+    h=sustituir(h,'Tu colección permanecerá guardada. La autorización de Drive se conserva en esta instalación; puedes retirarla desde Desconectar Drive. Para volver a consultar la colección, inicia sesión con Google.', 'Tu colección permanece en este dispositivo. Se retira la vinculación local de Google y se vuelve a la pantalla de acceso. Tus partidas de Drive no se eliminan.')
     index.write_text(h,encoding="utf-8")
+    login=OUT/"web/login.html"
+    l=login.read_text(encoding="utf-8")
+    l=sustituir(l,'<a class="auth-button" href="/auth/google">','<button id="android-login-google" class="auth-button" type="button">')
+    l=sustituir(l,'Iniciar sesión con Google</a>','Iniciar sesión con Google</button><p id="android-login-email" hidden></p><button id="android-login-confirm" class="auth-button" type="button" hidden>Confirmar esta cuenta</button><button id="android-login-cancel" class="auth-button android-local" type="button" hidden>Cancelar vinculación</button><button id="android-login-local" class="auth-button android-local" type="button">Continuar en modo local</button><p id="android-login-status" role="status" aria-live="polite">Preparando acceso…</p>')
+    l=sustituir(l,'Solo solicitamos identidad, correo y nombre. No pedimos tu contraseña ni acceso a Gmail o Drive.', 'Google permite comprobar tu identidad y consultar partidas privadas de Skylanders. No solicitamos tu contraseña ni acceso a Gmail o a otros archivos de Drive. El modo local no requiere internet.')
+    l=sustituir(l,'</head>','<link rel="stylesheet" href="/android-login.css"><script defer src="/android-login.js"></script></head>')
+    login.write_text(l,encoding="utf-8")
+    shutil.copyfile(ROOT/"android/login.js",OUT/"web/android-login.js")
+    shutil.copyfile(ROOT/"android/login.css",OUT/"web/android-login.css")
     photos=OUT/"catalog/images";photos.mkdir(parents=True)
     (OUT/"catalog/seed.json").write_text(json.dumps(clean,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     # Solo imágenes asociadas al catálogo base o portales de referencia.
