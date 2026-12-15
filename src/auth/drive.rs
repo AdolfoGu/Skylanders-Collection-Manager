@@ -3,6 +3,7 @@ use super::*;
 use crate::save::{self,Guardado};
 use std::{collections::{HashMap,HashSet,BTreeSet},time::Instant};
 pub(crate) mod conflictos;
+mod credencial;
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";
 const CARPETA:&str="Partidas";
@@ -25,11 +26,11 @@ impl Estado {
  fn limpiar(&mut self){let ahora=Instant::now();self.pendientes.retain(|_,p|p.vence>ahora);self.accesos.retain(|_,p|p.vence>ahora);}
 }
 #[derive(Serialize)]
-pub(crate) struct EstadoPublico{habilitado:bool,conectado:bool}
+pub(crate) struct EstadoPublico{habilitado:bool,conectado:bool,persistente:bool}
 #[derive(Serialize)]
 pub(crate) struct Enlace{url:String}
 #[derive(Deserialize)]
-struct RespuestaToken{access_token:String,id_token:String,expires_in:u64,scope:String,token_type:String}
+struct RespuestaToken{access_token:String,id_token:String,expires_in:u64,scope:String,token_type:String,refresh_token:Option<String>}
 #[derive(Deserialize)]
 #[derive(Clone)]
 struct Archivo{id:String,name:String,#[serde(default,rename="createdTime")] fecha:String,#[serde(default,rename="appProperties")] propiedades:HashMap<String,String>}
@@ -54,9 +55,29 @@ fn nombre_valido(n:&str)->bool{
 }
 fn id_valido(id:&str)->bool{!id.is_empty()&&id.len()<=200&&id.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'_'||b==b'-')}
 fn nombre(g:&Guardado)->Result<String,ApiError>{Ok(format!("{PREFIJO}{}.sav",save::revision(g)?))}
-fn tomar_token(a:&Auth,h:&HeaderMap)->Result<(String,String),ApiError>{
- let k=sesion(a,h)?;let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
- let t=d.accesos.get(&k).ok_or(SIN_DRIVE)?.token.clone();Ok((k,t))
+async fn tomar_token(a:&Auth,h:&HeaderMap)->Result<(String,String),ApiError>{
+ let _guardia=a.drive_credencial.lock().await;
+ let k=sesion(a,h)?;
+ {let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
+  if let Some(t)=d.accesos.get(&k){return Ok((k,t.token.clone()));}}
+ let conf=a.config.as_ref().ok_or(PROHIBIDO)?;
+ let (sub,refresh)={let c=a.db.lock().map_err(|_|INTERNAL)?;credencial::leer(&c,conf)?.ok_or(SIN_DRIVE)?};
+ let t=match credencial::renovar(conf,&refresh).await{
+  Ok(t)=>t,
+  Err(e) if e==SIN_DRIVE=>{
+   let c=a.db.lock().map_err(|_|INTERNAL)?;credencial::borrar(&c)?;
+   a.drive.lock().map_err(|_|INTERNAL)?.accesos.clear();return Err(e);
+  },Err(e)=>return Err(e)
+ };
+ if sesion(a,h)?!=k{return Err(NO_AUTORIZADO);}
+ if let Some(nuevo)=t.refresh_token.as_deref(){
+  let c=a.db.lock().map_err(|_|INTERNAL)?;credencial::guardar(&c,conf,&sub,nuevo)?;
+ }
+ let token=t.access_token;
+ let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
+ if d.accesos.len()>=MAX_SESIONES&&!d.accesos.contains_key(&k){return Err((StatusCode::TOO_MANY_REQUESTS,"Demasiadas sesiones de Drive."));}
+ d.accesos.insert(k.clone(),Acceso{token:token.clone(),vence:Instant::now()+Duration::from_secs(t.expires_in.min(3600)-60)});
+ Ok((k,token))
 }
 fn comprobar(a:&Auth,k:&str,r:reqwest::Response)->Result<reqwest::Response,ApiError>{
  if r.status()==reqwest::StatusCode::UNAUTHORIZED{
@@ -65,9 +86,11 @@ fn comprobar(a:&Auth,k:&str,r:reqwest::Response)->Result<reqwest::Response,ApiEr
  r.error_for_status().map_err(|_|FALLO)
 }
 pub(crate) async fn estado(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<EstadoPublico>,ApiError>{
- if a.config.is_none(){return Ok(Json(EstadoPublico{habilitado:false,conectado:false}));}
- let k=sesion(&a,&h)?;let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
- Ok(Json(EstadoPublico{habilitado:true,conectado:d.accesos.contains_key(&k)}))
+ if a.config.is_none(){return Ok(Json(EstadoPublico{habilitado:false,conectado:false,persistente:false}));}
+ sesion(&a,&h)?;
+ let conectado=match tomar_token(&a,&h).await{Ok(_)=>true,Err(e) if e==SIN_DRIVE=>false,Err(e)=>return Err(e)};
+ let persistente={let c=a.db.lock().map_err(|_|INTERNAL)?;credencial::existe(&c,a.config.as_ref().ok_or(PROHIBIDO)?)?};
+ Ok(Json(EstadoPublico{habilitado:true,conectado,persistente}))
 }
 pub(crate) async fn conectar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Enlace>,ApiError>{
  let k=sesion(&a,&h)?;let conf=a.config.as_ref().ok_or(PROHIBIDO)?;
@@ -77,13 +100,15 @@ pub(crate) async fn conectar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Res
  .append_pair("response_type","code").append_pair("scope",&format!("openid email {SCOPE}"))
  .append_pair("state",&state).append_pair("nonce",&nonce).append_pair("code_challenge",&hash(&verifier))
  .append_pair("code_challenge_method","S256").append_pair("prompt","consent select_account")
- .append_pair("access_type","online").append_pair("login_hint",&conf.email);
+ .append_pair("access_type","offline").append_pair("login_hint",&conf.email);
  let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
  if d.pendientes.len()>=MAX_SESIONES&&!d.pendientes.contains_key(&k){return Err((StatusCode::TOO_MANY_REQUESTS,"Demasiadas conexiones pendientes."));}
  d.pendientes.insert(k,Pendiente{state:hash(&state),verifier,nonce,vence:Instant::now()+Duration::from_secs(600)});
  Ok(Json(Enlace{url:url.to_string()}))
 }
 async fn autorizar(a:&Auth,h:&HeaderMap,q:Callback)->Result<(),ApiError>{
+ let _operacion=a.drive_operacion.lock().await;
+ let _credencial=a.drive_credencial.lock().await;
  let k=sesion(a,h)?;let conf=a.config.as_ref().ok_or(PROHIBIDO)?;
  let s=q.state.filter(|v|token_valido(v)).ok_or(INVALIDO)?;
  let p={let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
@@ -107,7 +132,11 @@ async fn autorizar(a:&Auth,h:&HeaderMap,q:Callback)->Result<(),ApiError>{
  }
  // No conservar credenciales de Drive si la sesión local se cerró durante OAuth.
  if sesion(a,h)?!=k{return Err(NO_AUTORIZADO);}
- let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();
+ {let db=a.db.lock().map_err(|_|INTERNAL)?;
+  if let Some(refresh)=t.refresh_token.as_deref(){credencial::guardar(&db,conf,&identidad.sub,refresh)?;}
+  else if credencial::leer(&db,conf)?.is_none(){return Err(SIN_DRIVE);}
+ }
+ let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.limpiar();d.accesos.clear();
  if d.accesos.len()>=MAX_SESIONES&&!d.accesos.contains_key(&k){return Err((StatusCode::TOO_MANY_REQUESTS,"Demasiadas sesiones de Drive."));}
  d.accesos.insert(k,Acceso{token:t.access_token,vence:Instant::now()+Duration::from_secs(t.expires_in.min(3600)-60)});
  Ok(())
@@ -117,7 +146,10 @@ pub(crate) async fn callback(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Query
  Redirect::to(destino).into_response()
 }
 pub(crate) async fn desconectar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<StatusCode,ApiError>{
- let k=sesion(&a,&h)?;a.drive.lock().map_err(|_|INTERNAL)?.quitar(&k);Ok(StatusCode::NO_CONTENT)
+ let _operacion=a.drive_operacion.lock().await;let _credencial=a.drive_credencial.lock().await;
+ sesion(&a,&h)?;
+ {let c=a.db.lock().map_err(|_|INTERNAL)?;credencial::borrar(&c)?;}
+ let mut d=a.drive.lock().map_err(|_|INTERNAL)?;d.accesos.clear();d.pendientes.clear();Ok(StatusCode::NO_CONTENT)
 }
 // No se envían nombres de archivo arbitrarios ni se accede al espacio general de Drive.
 async fn buscar_tipo(a:&Auth,k:&str,t:&str,filtro:&str,orden:&str,aceptar:impl Fn(&Archivo)->bool)->Result<Option<Archivo>,ApiError>{
@@ -259,7 +291,7 @@ fn local_actual(c:&Connection,n:&str)->Result<(),ApiError>{
 // Tanto la acción manual como la automática respetan el mismo control de versiones.
 async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,ApiError>{
  let _guardia=a.drive_operacion.lock().await;
- let (k,t)=tomar_token(a,h)?;
+ let (k,t)=tomar_token(a,h).await?;
  let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
  let originales=listar(a,&k,&t).await?;let archivos=conflictos::activas(a,&k,&t,&originales).await?;let c=cadena(&archivos)?;
  let punta=c.punta.as_ref();
@@ -270,7 +302,7 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
    let f=punta.ok_or(DIVERGENCIA)?;
    // No se marca como conocido un nombre sin verificar contenido.
    descargar(a,&k,&t,f).await?;
-   tomar_token(a,h)?;
+   tomar_token(a,h).await?;
    let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;recordar(&db,&n)?;
    Ok(Sincronizacion{accion:"igual",fecha:f.fecha.clone()})
   }
@@ -282,13 +314,13 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
    let nueva_lista=listar(a,&k,&t).await?;
    let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|f|f.name.as_str()).unwrap_or(RAIZ)!=padre{return Err(DIVERGENCIA);}
-   tomar_token(a,h)?;
+   tomar_token(a,h).await?;
    {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;}
    let f=crear_copia(a,&k,&t,&n,bytes,padre).await?;
    let nueva_lista=listar(a,&k,&t).await?;
    let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|f|f.name.as_str())!=Some(n.as_str()){return Err(DIVERGENCIA);}
-   tomar_token(a,h)?;
+   tomar_token(a,h).await?;
    {let db=a.db.lock().map_err(|_|INTERNAL)?;recordar(&db,&n)?;}
    Ok(Sincronizacion{accion:"subida",fecha:f.fecha})
   }
@@ -298,7 +330,7 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
    let nueva_lista=listar(a,&k,&t).await?;
    let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|x|x.name.as_str())!=Some(f.name.as_str()){return Err(DIVERGENCIA);}
-   tomar_token(a,h)?;
+   tomar_token(a,h).await?;
    let mut db=a.db.lock().map_err(|_|INTERNAL)?;
    local_actual(&db,&n)?;
    save::recibir_drive(&mut db,g,revision_nombre(&n)?,revision_nombre(&f.name)?,MARCADOR,&f.name)
@@ -317,7 +349,7 @@ pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<
  Ok(Json(sincronizar(&a,&h,true).await?))
 }
 pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
- let (k,t)=tomar_token(&a,&h)?;
+ let (k,t)=tomar_token(&a,&h).await?;
  // Descarga explícita del respaldo más reciente, incluso si hay ramas divergentes.
  let lista=listar(&a,&k,&t).await?;
  let f=match conflictos::activas(&a,&k,&t,&lista).await.and_then(|v|cadena(&v)){

@@ -71,7 +71,7 @@ fn seleccionar<'a>(v:&'a [Archivo],s:&Seleccion)->Result<&'a Archivo,ApiError>{
  v.iter().find(|f|f.id==s.id&&nombre_valido(&f.name)).ok_or(INVALIDO)
 }
 pub(crate) async fn opciones(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Opciones>,ApiError>{
- let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h)?;
+ let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h).await?;
  let v=listar(&a,&k,&t).await?;let huella=huella(&v)?;
  let mut vistos=HashSet::new();
  let partidas=v.iter().filter(|f|nombre_valido(&f.name)&&vistos.insert(f.name.clone())).map(|f|Opcion{id:f.id.clone(),revision:f.name.clone(),fecha:f.fecha.clone()}).collect();
@@ -79,7 +79,7 @@ pub(crate) async fn opciones(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Res
  Ok(Json(Opciones{local:save::resumen(&g),revision_local:nombre(&g)?,huella,partidas}))
 }
 pub(crate) async fn comparar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(s):Json<Seleccion>)->Result<Json<Comparacion>,ApiError>{
- let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h)?;
+ let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h).await?;
  let v=listar(&a,&k,&t).await?;let f=seleccionar(&v,&s)?;let remoto=descargar(&a,&k,&t,f).await?;
  let db=a.db.lock().map_err(|_|INTERNAL)?;let local=save::capturar(&db)?;local_actual(&db,&s.revision_local)?;
  let (total,diferencias)=save::diferencias(&local,&remoto);
@@ -94,11 +94,11 @@ async fn preservar(a:&Auth,k:&str,t:&str,v:&mut Vec<Archivo>,g:&Guardado)->Resul
 }
 pub(crate) async fn resolver(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(q):Json<Confirmacion>)->Result<Json<Sincronizacion>,ApiError>{
  if !q.confirmado||!matches!(q.conservar.as_str(),"local"|"remota"){return Err(INVALIDO);}
- let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h)?;
+ let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h).await?;
  let mut v=listar(&a,&k,&t).await?;let f=seleccionar(&v,&q.seleccion)?.clone();
  let mut remoto=descargar(&a,&k,&t,&f).await?;
  let local={let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;let g=save::capturar(&db)?;save::validar(&g)?;g};
- tomar_token(&a,&h)?;
+ tomar_token(&a,&h).await?;
  let local_f=preservar(&a,&k,&t,&mut v,&local).await?;
  let elegida=if q.conservar=="local"{local_f}else{
   save::conservar_secuencias(&mut remoto,&local);
@@ -107,7 +107,7 @@ pub(crate) async fn resolver(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(
  let nueva=listar(&a,&k,&t).await?;
  if huella(&nueva)?!=huella(&v)?{return Err(DIVERGENCIA);}
  {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;}
- tomar_token(&a,&h)?;
+ tomar_token(&a,&h).await?;
  if nueva.len()>=MAX{return Err(DIVERGENCIA);}
  let r=Resolucion{version:1,elegida:elegida.id.clone(),cubiertas:nueva.iter().map(|f|f.id.clone()).collect()};
  let m=publicar(&a,&k,&t,&r).await?;
@@ -116,7 +116,7 @@ pub(crate) async fn resolver(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(
  if huella(&final_v)?!=huella(&esperado)?{return Err(DIVERGENCIA);}
  let activas=activas(&a,&k,&t,&final_v).await?;
  if cadena(&activas)?.punta.as_ref().map(|f|f.name.as_str())!=Some(elegida.name.as_str()){return Err(DIVERGENCIA);}
- tomar_token(&a,&h)?;
+ tomar_token(&a,&h).await?;
  let mut db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;
  if q.conservar=="remota"{
   save::recibir_drive(&mut db,remoto,revision_nombre(&q.seleccion.revision_local)?,revision_nombre(&elegida.name)?,MARCADOR,&elegida.name)
