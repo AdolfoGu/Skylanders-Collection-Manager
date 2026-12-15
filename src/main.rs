@@ -2,6 +2,8 @@ mod save;
 #[cfg(not(target_os = "android"))]
 mod auth;
 mod catalog;
+#[cfg(any(target_os = "android",test))]
+mod drive_sync;
 use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};

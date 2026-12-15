@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.1 RC4 — Sincronización automática Android (en validación)
+
+- Activación explícita una vez; consulta al abrir, tras cambios, al volver, recuperar red y cada minuto en primer plano.
+- Publica partidas inmutables con skyParent en Partidas. Recupera descendientes compatibles sin diálogo; valida hash y conserva copia local previa de forma atómica. Divergencias se conservan.
+- Usa marcadores por cuenta, autorización nativa sin tokens en WebView y no abre consentimiento durante tareas automáticas.
+- Implementación y pruebas de regresión añadidas; compilación y validación real Windows/Android pendientes. NFC y consolidación v0.9.0 conservan su lugar en el roadmap.
+
 ## v0.8.1 RC2 — Acceso Android ATLAS (aceptación funcional y estructural aprobada)
 
 - 14-dic-2026: 11/11 pruebas físicas reportadas por el usuario, incluyendo identidad, listado de partidas Windows, verificación y comparación SAV, recuperación, cantidades/fotos/historial, cuenta persistente, modo offline, cierre y nuevo login y ambos temas.

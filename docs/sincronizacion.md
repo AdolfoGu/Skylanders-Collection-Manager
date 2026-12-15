@@ -22,3 +22,7 @@ Mi perfil > Google Drive > Sincronizar ahora. Activar Sincronización automátic
 Ejecutar scripts/validar.ps1. Pruebas unitarias: cadena lineal, ramas, copias antiguas, raíz, duplicados, padre ausente, secuencias, restauración atómica y no duplicación. Probar también con dos instalaciones aisladas que compartan cuenta (directorios data y puertos separados, URI OAuth adicional si cambia el puerto); no usar el inventario real como único respaldo. El soporte Android y el acceso compartido desde su cliente OAuth siguen pendientes.
 
 Referencias: https://developers.google.com/workspace/drive/api/guides/properties y https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list.
+
+## Android RC4 (en validación)
+
+Se implementa el mismo protocolo de skyParent, resoluciones de Windows, hash SAV y restauración atómica en el núcleo Rust. Ver [Android Google](android-google.md). La integración real y las pruebas entre dispositivos todavía están pendientes.

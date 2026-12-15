@@ -46,7 +46,6 @@ def main():
         return texto.replace(anterior, nuevo, 1)
     h=sustituir(h,'<button id="profile-logout"', '<button id="android-account-connect" class="primary" type="button" hidden>Vincular cuenta de Google</button><button id="profile-logout"')
     h=sustituir(h,'El tema se guarda en este navegador.', 'El tema se guarda en este dispositivo.')
-    h=sustituir(h,'Sincronización y partidas en la nube','Consulta y recuperación de partidas')
     h=sustituir(h,'Tu colección permanecerá guardada. La autorización de Drive se conserva en esta instalación; puedes retirarla desde Desconectar Drive. Para volver a consultar la colección, inicia sesión con Google.', 'Tu colección permanece en este dispositivo. Se retira la vinculación local de Google y se vuelve a la pantalla de acceso. Tus partidas de Drive no se eliminan.')
     index.write_text(h,encoding="utf-8")
     login=OUT/"web/login.html"
