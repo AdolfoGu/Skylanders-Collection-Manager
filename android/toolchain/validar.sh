@@ -22,6 +22,8 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     for n in names:
         if n.endswith((".db",".sav",".jks",".keystore")) or n.split("/")[-1].startswith(".env"):
             raise SystemExit("Archivo privado en APK")
+    if "assets/web/theme.js" not in names or b"native.tema(tema)" not in z.read("assets/web/theme.js"):
+        raise SystemExit("Sincronizacion de tema nativo ausente")
     login=z.read("assets/web/login.html").decode("utf-8")
     if 'id="android-login-google"' not in login or 'id="android-login-local"' not in login or 'href="/auth/google"' in login:
         raise SystemExit("Login Android incorrecto")

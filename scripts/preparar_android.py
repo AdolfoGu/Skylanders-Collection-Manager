@@ -34,6 +34,10 @@ def main():
         clean.append(item)
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(ROOT/"web",OUT/"web")
+    # Login y catálogo ya cargan theme.js; solo Android recibe el enlace nativo.
+    with (OUT/"web/theme.js").open("a",encoding="utf-8") as tema:
+        tema.write("\n"+(ROOT/"android/theme.js").read_text(encoding="utf-8"))
+
     # Objetivo táctil Android de Atlas, sin cambiar la hoja de estilo de escritorio.
     with (OUT/"web/style.css").open("a",encoding="utf-8") as css:
         css.write("\n#drive-accordion .drive-actions button,#drive-accordion .drive-auto,#drive-accordion select{min-height:48px}\n")

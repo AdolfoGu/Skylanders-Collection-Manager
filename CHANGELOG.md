@@ -2,6 +2,14 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.3 RC4 — ATLAS y barras nativas de Android (aceptación aprobada)
+
+- 15-dic-2026: el usuario reportó 7/7 pruebas satisfactorias: barra superior adaptada al tema claro, iconos oscuros en tema claro, cambio de color de barra inferior, tema oscuro correcto, persistencia al cerrar y reabrir, teclado y navegación sin problemas, colección y funcionalidades previas conservadas. Aceptación funcional de la compilación RC4 53df667. No se aportaron salida independiente del validador APK ni SHA-256; la validación corresponde al dispositivo del usuario.
+
+- Corrige el fondo oscuro fijo de la actividad: la barra de estado y la de navegación siguen el tema ATLAS (claro #F4F3FA, oscuro #10111B), con iconos de contraste apropiado. Mantiene insets, área del teclado y navegación por gestos/botones; usa WindowInsetsController en API 30+ y flags en API 26–29.
+- El paquete Android conecta el selector web ya existente con la actividad mediante un puente restringido a light/dark. Guarda solo el último tema resuelto para la pantalla de inicio; reaplica al recuperar foco y en reanudación. No cambia la página web de Windows, NFC, SQLite, inventario, Drive ni Google Login.
+- Seis escenarios de tema ejecutados en entorno JavaScript simulado; comprobaciones de empaquetado y compilación anticipada del helper Android añadidas. Verificación física aprobada por el usuario; sin salida independiente del validador APK aportada.
+
 ## v0.8.3 RC3 — Adquisición SWAP Force y persistencia del resultado (aceptación aprobada)
 
 - El usuario autorizó el cierre de v0.8.3 RC3 y la integración en main: adquisición SWAP Force, persistencia del resultado escaneado, auditoría de cobertura del catálogo y homologación visual ATLAS aceptadas. Se conserva el diccionario de 644 pares y la advertencia de verificar ambas mitades. No se recibió el archivo cobertura-nfc.json, por lo que no se certifica un porcentaje de cobertura ni se afirma identificación universal. No se aportaron el checklist RC3 desglosado, la salida independiente del validador APK o su SHA-256. Se acepta el alcance funcional conforme a la confirmación del usuario.

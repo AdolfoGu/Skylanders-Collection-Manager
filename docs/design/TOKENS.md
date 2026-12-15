@@ -63,3 +63,7 @@ Para componentes nuevos usa 14–15 px en texto general, 14 px en acciones, peso
 | Iconos | SVG con caja de 24, trazo 1.7–1.8 y tamaño visible habitual 18–20 px |
 
 Si se añade movimiento, limitarlo a cambios breves de estado de 150–250 ms. Respetar `prefers-reduced-motion`. Evitar que una animación retrase el uso de las acciones.
+
+### Barras nativas Android (RC4)
+
+Las áreas de estado y navegación usan `--bg` (#F4F3FA / #10111B) con iconos oscuros en claro y claros en oscuro. La preferencia se transmite desde theme.js empaquetado, sin modificar el tema del sistema ni el layout web. Mantener los insets existentes, gestos, tres botones y teclado. Comprobar en dispositivo ambos temas, inicio y reanudación.

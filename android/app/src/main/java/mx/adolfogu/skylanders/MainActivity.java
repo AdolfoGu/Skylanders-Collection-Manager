@@ -2,6 +2,8 @@ package mx.adolfogu.skylanders;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -29,12 +31,18 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private GoogleDrive google;
     private NfcReader nfc;
+    private SharedPreferences apariencia;
+    private boolean temaOscuro;
+    private TextView mensajeInicio;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         google=new GoogleDrive(this);
         nfc=new NfcReader(this);
-        root=new FrameLayout(this); root.setBackgroundColor(0xff10111b); setContentView(root);
+        apariencia=getSharedPreferences("atlas_apariencia",MODE_PRIVATE);
+        boolean sistemaOscuro=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        temaOscuro=apariencia.getBoolean("oscuro",sistemaOscuro);
+        root=new FrameLayout(this);setContentView(root);
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v,w)->{
@@ -43,6 +51,7 @@ public final class MainActivity extends Activity {
             });
             root.requestApplyInsets();
         }
+        aplicarTemaNativo();
         mensaje("Preparando colección…");
         new Thread(()->{
             boolean ok=false;
@@ -54,8 +63,25 @@ public final class MainActivity extends Activity {
         },"skylanders-inicio").start();
     }
     private void mensaje(String s){
-        root.removeAllViews();TextView t=new TextView(this);t.setText(s);t.setTextColor(0xfffaf9ff);t.setTextSize(18);t.setGravity(android.view.Gravity.CENTER);t.setPadding(24,24,24,24);
+        root.removeAllViews();TextView t=new TextView(this);mensajeInicio=t;t.setText(s);t.setTextColor(SystemBarsTheme.texto(temaOscuro));t.setTextSize(18);t.setGravity(android.view.Gravity.CENTER);t.setPadding(24,24,24,24);
         root.addView(t,new FrameLayout.LayoutParams(-1,-1));
+    }
+    private void aplicarTemaNativo(){
+        if(root==null)return;
+        SystemBarsTheme.aplicar(getWindow(),root,temaOscuro);
+        if(web!=null)web.setBackgroundColor(SystemBarsTheme.fondo(temaOscuro));
+        if(mensajeInicio!=null)mensajeInicio.setTextColor(SystemBarsTheme.texto(temaOscuro));
+    }
+    private void recibirTema(String tema){
+        if(isFinishing()||isDestroyed()||(!"dark".equals(tema)&&!"light".equals(tema)))return;
+        temaOscuro="dark".equals(tema);
+        if(!apariencia.contains("oscuro")||apariencia.getBoolean("oscuro",false)!=temaOscuro)
+            apariencia.edit().putBoolean("oscuro",temaOscuro).apply();
+        aplicarTemaNativo();
+    }
+    @Override public void onWindowFocusChanged(boolean tieneFoco){
+        super.onWindowFocusChanged(tieneFoco);
+        if(tieneFoco&&!isDestroyed())aplicarTemaNativo();
     }
     private static byte[] leer(InputStream in,int max)throws IOException{
         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;
@@ -87,7 +113,7 @@ public final class MainActivity extends Activity {
         }catch(IOException e){return bloqueado();}
     }
     private void mostrar(){
-        web=new WebView(this);
+        web=new WebView(this);web.setBackgroundColor(SystemBarsTheme.fondo(temaOscuro));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
@@ -105,9 +131,14 @@ public final class MainActivity extends Activity {
                 cb.onReceiveValue(null);return true;
             }
         });
-        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
+        root.removeAllViews();mensajeInicio=null;root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
     }
     private final class Puente {
+        // Solo acepta los dos temas de Atlas; no expone colores arbitrarios ni datos.
+        @JavascriptInterface public void tema(String valor){
+            if(!"dark".equals(valor)&&!"light".equals(valor))return;
+            runOnUiThread(()->recibirTema(valor));
+        }
         @JavascriptInterface public String nfcEstado(){return nfc.estado();}
         @JavascriptInterface public void nfcAccion(String accion){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())nfc.accion(accion);});}
         @JavascriptInterface public String googleEstado(){return google.estado();}
@@ -181,7 +212,7 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
-    @Override protected void onResume(){super.onResume();nfc.reanudar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
+    @Override protected void onResume(){super.onResume();aplicarTemaNativo();nfc.reanudar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
     @Override protected void onPause(){nfc.pausar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-pause'))",null);super.onPause();}
     @Override protected void onDestroy(){nfc.cerrar();google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }
