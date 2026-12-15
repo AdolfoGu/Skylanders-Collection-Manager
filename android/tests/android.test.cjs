@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80201/);
-assert.match(gradle,/versionName '0\.8\.2-rc\.1'/);
+assert.match(gradle,/versionCode 80301/);
+assert.match(gradle,/versionName '0\.8\.3-rc\.1'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -85,7 +85,13 @@ const reader=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/N
 assert.match(manifest,/android.permission.NFC/);
 assert.match(manifest,/android:name="android.hardware.nfc" android:required="false"/);
 for(const s of ['enableReaderMode','disableReaderMode','tag.getId()','tag.getTechList()','ticket!=sesion','TIMEOUT=25000','NfcA.get(tag)','MifareClassic.get(tag)'])assert.ok(reader.includes(s),s);
-assert.doesNotMatch(reader,/\.connect\(|\.transceive\(|\.authenticateSector|\.writeBlock\(|NativeCore|https?:\/\//);
+assert.doesNotMatch(reader,/\.transceive\(|\.writeBlock\(|\.increment\(|\.decrement\(|\.transfer\(|NativeCore|https?:\/\//);
+assert.deepEqual([...reader.matchAll(/\.readBlock\((\d+)\)/g)].map(m=>m[1]),['0','1','0','1']);
+assert.deepEqual([...reader.matchAll(/\.authenticateSectorWithKeyA\((\d+),/g)].map(m=>m[1]),['0']);
+assert.ok(reader.includes('NfcIdentity.leer(uid,a,b,a2,b2)'));
+const nfc=fs.readFileSync('android/nfc.js','utf8');
+assert.ok(nfc.includes('abrirCantidad(x)')&&nfc.includes("$n('quantity-plus').click()"));
+assert.doesNotMatch(nfc,/fetch\(|\.request\(|\/api\/items|cambiarCantidad\(/);
 for(const s of ['nfc.pausar()','nfc.reanudar()','nfc.cerrar()','nfc.salir()','nfcEstado()','nfcAccion(String accion)'])assert.ok(java.includes(s),s);
 assert.ok(pack.includes('ROOT/"android/nfc.js",OUT/"web/android-nfc.js"'));
 console.log('Android NFC: hardware opcional, lectura única de metadatos y ciclo de vida');

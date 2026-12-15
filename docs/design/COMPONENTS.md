@@ -77,3 +77,7 @@ Los avisos de guardado utilizan `.atlas-feedback`, con icono, título, explicaci
 ## Lector NFC nativo Android (v0.8.2 RC1)
 
 Reutilizar Escanear, `.progress-panel`, `.atlas-feedback`, botones principales/secundarios y tokens existentes. Estado listo, hardware ausente, desactivado, lectura, detectado, cancelación, tiempo agotado y error. Mostrar UID y tecnologías como texto, no como identificación de personaje. Controles de 48 px CSS como objetivo táctil, no pedir escritura ni modificar inventario. Detener al abandonar la vista o la actividad. Mantener alternativa JSON del portal y ambas paletas; pruebas reales de TalkBack y hardware pendientes.
+
+### Identificación y adquisición NFC (v0.8.3 RC1)
+
+Muestra identidad comprobada, referencia desconocida, coincidencia exacta o varias alternativas. Reutiliza foto y ficha, cantidad actual y botón Registrar adquisición; abre el diálogo existente con +1 preparado. Nunca escribe por leer. No asocia por UID, no presupone autenticidad, no asigna desconocidos ni adquiere referencias no coleccionables. Mantiene metadatos y alternativa de portal.

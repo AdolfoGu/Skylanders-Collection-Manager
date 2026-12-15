@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.3 RC1 — Identificación y adquisición NFC (en validación)
+
+- Lectura Android limitada a encabezado de identidad MIFARE Classic 1K, con doble lectura, UID/BCC y CRC. Sin escritura ni lectura de progreso. Manejo de incompatibilidad y cancelación.
+- Reutiliza 43 pares documentados; muestra ficha, foto, elemento, cantidad, coincidencias ambiguas y estados desconocidos. No asigna por UID.
+- Registrar adquisición abre el diálogo de cantidad existente con +1 y confirmación explícita; usa el historial y sincronización existentes. No altera SQLite ni Drive por escanear.
+- Añade pruebas de decodificador puro, interfaz y restricciones de lectura a la compilación. Hardware físico, alcance de diccionario y compilación Android pendientes.
+
 ## v0.8.2 RC1 — Lectura NFC nativa Android (aceptación funcional aprobada)
 
 - 14-dic-2026: el usuario reportó 19/19 pruebas físicas satisfactorias en APK 0.8.2-rc.1: versión, cuenta y colección conservadas, sincronización automática, vista Escanear, detección de NFC desactivado/activado y ajustes, lectura de dos figuras, UID y tecnologías, prevención de duplicados, cancelación, límite de 25 s, detención al salir de vista/app, uso offline, cantidades e historial intactos y temas claro/oscuro. No se aportó salida independiente del validador ni SHA-256 de RC1, captura de metadatos de etiquetas ni pruebas específicas de TalkBack o regresión del portal USB de Windows.

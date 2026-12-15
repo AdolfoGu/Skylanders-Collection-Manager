@@ -12,7 +12,7 @@ function harness(initial='listo'){
  const data={estado:initial,titulo:initial,detalle:'Prueba',disponible:initial!=='sin-nfc',habilitado:!['sin-nfc','desactivado'].includes(initial),resultado:null};
  get('nfc-view').hidden=true;get('profile-view').hidden=true;
  const doc={hidden:false,getElementById:get,querySelector:()=>dialog?{}:null,querySelectorAll:()=>[],addEventListener:(e,f)=>docEvents.set(e,f)};
- const context={window:{SkylandersNative:{nfcEstado:()=>JSON.stringify(data),nfcAccion:a=>{calls.push(a);if(a==='iniciar')data.estado='leyendo';if(a==='salir'||a==='cancelar'){data.estado=data.habilitado?'listo':initial;data.resultado=null;}}},addEventListener:(e,f)=>events.set(e,f)},document:doc,el:(t,v)=>new Node(t,v),icono:()=>new Node('svg'),MutationObserver:class{constructor(fn){observer=fn;}observe(){}},setInterval:(f,ms)=>ticks.set(ms,f),setTimeout:f=>timeouts.push(f)};
+ const context={items:[],window:{SkylandersNative:{nfcEstado:()=>JSON.stringify(data),nfcAccion:a=>{calls.push(a);if(a==='iniciar')data.estado='leyendo';if(a==='salir'||a==='cancelar'){data.estado=data.habilitado?'listo':initial;data.resultado=null;}}},addEventListener:(e,f)=>events.set(e,f)},document:doc,el:(t,v)=>new Node(t,v),icono:()=>new Node('svg'),MutationObserver:class{constructor(fn){observer=fn;}observe(){}},setInterval:(f,ms)=>ticks.set(ms,f),setTimeout:f=>timeouts.push(f)};
  vm.runInNewContext(source,context);
  return {get,data,calls,doc,open:()=>{get('nfc-view').hidden=false;observer();},leave:()=>{get('nfc-view').hidden=true;observer();},profile:()=>{get('profile-view').hidden=false;observer();},dialog:()=>{dialog=true;observer();},event:e=>events.get(e)(),tick:()=>ticks.get(250)(),flush:()=>{while(timeouts.length)timeouts.shift()();}};
 }

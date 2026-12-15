@@ -9,3 +9,11 @@
 #android-nfc-data dt{font-size:12px;color:var(--muted)}
 #android-nfc-data dd{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
 #android-nfc-portal summary{cursor:pointer;padding:12px 0;min-height:48px;color:var(--accent);font-weight:600}
+
+#android-nfc-identity{display:grid;gap:12px}
+.nfc-identity-result{display:grid;gap:12px}
+.nfc-identity-result h3{margin:0}
+.nfc-identified-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface-soft)}
+.nfc-identified-card img{width:88px;height:100px;object-fit:contain;background:white;border-radius:12px}
+.nfc-identified-body{min-width:0;display:grid;align-content:center;gap:4px;overflow-wrap:anywhere}
+.nfc-identified-card .nfc-actions{grid-column:1/-1}

@@ -149,3 +149,7 @@ Proyecto independiente, no oficial ni afiliado a los titulares de Skylanders.
 ## v0.8.2 RC1 — Lector NFC nativo Android
 
 Lectura de UID, tecnologías y metadatos públicos desde Escanear, sin modificar etiquetas ni inventario. [Alcance y pruebas](docs/nfc.md). Identificación automática y adquisición corresponden a v0.8.3. En validación.
+
+## v0.8.3 RC1 — Identificación y adquisición mediante NFC
+
+Lectura de encabezado de identidad comprobado en Android compatible y coincidencias con 43 pares de referencia. Ficha y adquisición mediante diálogo de cantidad existente, sin escritura de etiquetas. [Alcance y pruebas](docs/nfc.md). En validación.

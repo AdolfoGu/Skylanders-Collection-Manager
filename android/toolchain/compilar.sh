@@ -9,6 +9,10 @@ node android/tests/android.test.cjs
 node android/tests/login.test.cjs
 node android/tests/sync.test.cjs
 node android/tests/nfc.test.cjs
+node android/tests/identity.test.cjs
+mkdir -p /tmp/skylanders-nfc-test
+javac -d /tmp/skylanders-nfc-test android/app/src/main/java/mx/adolfogu/skylanders/NfcIdentity.java android/tests/NfcIdentityTest.java
+java -cp /tmp/skylanders-nfc-test mx.adolfogu.skylanders.NfcIdentityTest
 python3 scripts/preparar_android.py /catalog
 cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o android/app/generated/jniLibs build --release --lib
 gradle --no-daemon -p android :app:assembleDebug

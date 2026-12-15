@@ -5,8 +5,8 @@
  const panel=$n('android-nfc-panel');
  if(!panel||!n)return;
  const estado=$n('android-nfc-status'),datos=$n('android-nfc-data'),iniciar=$n('android-nfc-start'),cancelar=$n('android-nfc-stop'),ajustes=$n('android-nfc-settings');
- const vista=$n('nfc-view'),perfil=$n('profile-view'),coleccion=$n('collection-views');
- let abierta=false,primerPlano=true,anterior='',pendiente=false;
+ const vista=$n('nfc-view'),perfil=$n('profile-view'),coleccion=$n('collection-views'),identidad=$n('android-nfc-identity');
+ let abierta=false,primerPlano=true,anterior='',pendiente=false,revisionCatalogo=null;
  const enviar=a=>{try{n.nfcAccion(a);}catch{pintar({estado:'error',titulo:'Lector no disponible',detalle:'Comprueba la instalación de Android.',disponible:false,habilitado:false});}};
  function pintar(s){
   const leyendo=s.estado==='leyendo';
@@ -20,7 +20,9 @@
   ajustes.hidden=!s.disponible||s.habilitado;
   const r=s.estado==='detectado'?s.resultado:null;
   datos.hidden=!r;datos.replaceChildren();
+  identidad.hidden=!r;identidad.replaceChildren();
   if(!r)return;
+  mostrarIdentidad(r);
   const dl=el('dl');
   const fila=(k,v)=>{const d=el('div');d.append(el('dt',k),el('dd',String(v)));dl.append(d);};
   fila('UID',r.uid||'No disponible');
@@ -32,11 +34,48 @@
   if(Number.isInteger(r.sectores))fila('Sectores',r.sectores);
   if(Number.isInteger(r.bloques))fila('Bloques',r.bloques);
   if(Number.isInteger(r.ultralight))fila('Tipo MIFARE Ultralight (Android)',r.ultralight);
-  datos.append(dl,el('p','No se leyeron sectores protegidos ni se modificó tu colección.','muted'));
+  datos.append(dl,el('p','Solo se consultó la identidad. No se escribieron etiquetas ni se modificó tu colección por escanear.','muted'));
+ }
+ function mostrarIdentidad(r){
+  const bloque=el('div',undefined,'nfc-identity-result');
+  identidad.append(bloque);
+  if(r.identidadEstado!=='leida'){
+   const mensajes={'no-compatible':'El teléfono no expone MIFARE Classic 1K compatible. Puedes usar el JSON del portal USB.','sin-acceso':'No se pudo acceder al encabezado. Intenta otra vez o usa el portal USB.','retirada':'La figura se retiró antes de completar la lectura. Vuelve a escanear.','invalida':'El encabezado no superó las comprobaciones de integridad. No se asignará ninguna figura.'};
+   bloque.append(el('h3','Identidad no comprobada'),el('p',mensajes[r.identidadEstado]||'No se dispone de una identidad digital verificada.','muted'));return;
+  }
+  let d,resultado;
+  try{d=leerIdentidadNfc(JSON.stringify(r.identidad));resultado=identificarNfc(d,items);}
+  catch{bloque.append(el('h3','Identidad no válida'),el('p','No se asignó ninguna figura.','muted'));return;}
+  bloque.append(el('p','Personaje: '+d.personaje+' · Variante: '+d.variante,'muted'));
+  if(!resultado.referencia){bloque.append(el('h3','Identidad aún no catalogada'),el('p','No se buscarán coincidencias por aproximación. Conserva estos dos códigos para ampliar el diccionario.','muted'));return;}
+  bloque.append(el('h3',resultado.referencia));
+  if(!resultado.coincidencias.length){bloque.append(el('p','La referencia no tiene una coincidencia exacta en el catálogo.','muted'));return;}
+  bloque.append(el('p',resultado.coincidencias.length>1?'Hay varias coincidencias. Compara la edición física y elige el registro correcto.':'Comprueba la figura y su edición. El código digital no demuestra autenticidad.','muted'));
+  for(const i of resultado.coincidencias){
+   const tarjeta=el('div',undefined,'nfc-identified-card');
+   const cuerpo=el('div',undefined,'nfc-identified-body');
+   cuerpo.append(el('strong',i.name),el('p',i.series+' · '+elementoDe(i),'muted'),el('p',i.quantity+' en colección','muted'));
+   const acciones=el('div',undefined,'nfc-actions');
+   function actual(){
+    if(!abierta||busy||document.querySelector('dialog[open]'))return null;
+    return items.find(x=>x.id===i.id&&x.name===i.name&&x.series===i.series)||null;
+   }
+   acciones.append(button('Ver ficha',()=>{const x=actual();if(x)abrirFicha(x);else notify('Espera a que termine la operación o vuelve a escanear.');},'secondary','juego'));
+   if(collectible(i)){
+    const agregar=button('Registrar adquisición',()=>{
+     const x=actual();if(!x||!collectible(x)||x.quantity>=10000){notify('No se puede registrar ahora. Comprueba la cantidad o vuelve a escanear.');return;}
+     // Reutiliza el diálogo y el POST de movimiento existentes. No escribe por escanear.
+     abrirCantidad(x);
+     if($n('quantity-dialog').open)$n('quantity-plus').click();
+    },'primary','cantidad');
+    acciones.append(agregar);
+   }
+   tarjeta.append(picture(i),cuerpo,acciones);bloque.append(tarjeta);
+  }
  }
  function render(force=false){
   if(!abierta)return;
-  try{const raw=n.nfcEstado();if(force||raw!==anterior){anterior=raw;pintar(JSON.parse(raw));}}
+  try{const raw=n.nfcEstado();if(force||raw!==anterior||revisionCatalogo!==items){anterior=raw;revisionCatalogo=items;pintar(JSON.parse(raw));}}
   catch{pintar({estado:'error',titulo:'Lector no disponible',detalle:'Comprueba la instalación.',disponible:false,habilitado:false});}
  }
  function revisar(){
@@ -44,7 +83,7 @@
   if(actual===abierta)return;
   abierta=actual;anterior='';
   if(abierta){enviar('estado');render(true);}
-  else{pendiente=false;enviar('salir');}
+  else{pendiente=false;identidad.hidden=true;identidad.replaceChildren();datos.hidden=true;datos.replaceChildren();enviar('salir');}
  }
  iniciar.onclick=()=>{if(!abierta||pendiente||iniciar.hidden)return;pendiente=true;iniciar.disabled=true;enviar('iniciar');setTimeout(()=>{pendiente=false;render(true);},350);};
  cancelar.onclick=()=>{if(abierta){enviar('cancelar');}};
