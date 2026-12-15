@@ -35,6 +35,7 @@ Copia las comprobaciones relevantes a la PR. Marca cada una como aprobada, falli
 - [ ] Probar cantidad 0 → 1 → 3 → 0 con datos de prueba. Verificar dos extras al llegar a tres, registro conservado al retirar todas las piezas y movimientos sin duplicarse. Cancelar un cambio y comprobar que nada se escribió.
 - [ ] Revisar deseos, faltantes, prioridades, duplicados y avance. Portales e históricos no alteran el porcentaje.
 - [ ] Verificar permisos de sesión, privacidad del perfil, cierre cancelado, respaldo JSON y CSV si se modificaron esos flujos.
+- [ ] Abrir y cerrar Google Drive y Datos y respaldo por separado con puntero y teclado. Verificar avisos visibles con el menú cerrado, sincronización sin interrupción y acciones intactas en ambos temas y móvil.
 - [ ] Simular error, respuesta vacía, demora, imagen ausente e identidad NFC desconocida. Confirmar que la consulta al lector no escribe.
 
 ## Accesibilidad

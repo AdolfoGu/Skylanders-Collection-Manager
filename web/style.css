@@ -372,3 +372,28 @@ body:has(dialog[open]) {overflow:hidden}
 .theme-option-label>span{flex:1}.theme-option-label>.ui-icon{width:18px;height:18px;flex:none}
 @media(max-width:480px){.conflict-summary{grid-template-columns:1fr}.conflict-card-body{gap:8px;padding:12px}.conflict-total{font-size:26px}}
 @media(max-width:355px){.theme-options{gap:6px}:root[data-theme] .theme-options button{padding:8px}.theme-option-label{gap:4px}.theme-option-label>.ui-icon{width:15px;height:15px}}
+
+/* Atlas: desplegables nativos del perfil; los avisos nunca quedan ocultos. */
+#profile-view .profile-disclosure{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;padding:20px 24px}
+.profile-disclosure>details{min-width:0}
+.profile-disclosure-heading{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;list-style:none;border-radius:12px;color:var(--ink)}
+.profile-disclosure-heading::-webkit-details-marker{display:none}
+.profile-disclosure-heading::marker{content:""}
+.profile-disclosure-heading:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.profile-disclosure-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:var(--tint);color:var(--accent)}
+.profile-disclosure-icon .ui-icon{width:21px;height:21px}
+.profile-disclosure-text{display:grid;gap:4px;min-width:0;flex:1}
+.profile-disclosure-title{font-size:20px;font-weight:750;line-height:1.25}
+.profile-disclosure-subtitle{font-size:13px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.profile-disclosure-chevron{flex:none;width:20px;height:20px;color:var(--muted);transition:transform 180ms ease}
+.profile-disclosure>details[open] .profile-disclosure-chevron{transform:rotate(180deg)}
+.profile-disclosure-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start;padding-top:16px;margin-top:14px;border-top:1px solid var(--line)}
+#profile-view .profile-disclosure-body .muted{margin:0;max-width:62ch}
+.profile-disclosure .save-actions{width:100%}
+.profile-disclosure #save-status{margin:0}
+#profile-view .profile-disclosure #drive-last{margin:0;font-size:12px}
+.profile-disclosure>details:not([open])~.atlas-feedback[data-tone="success"]{padding:8px 12px;align-items:center}
+.profile-disclosure>details:not([open])~.atlas-feedback[data-tone="success"] p{display:none}
+@media(max-width:880px){#profile-view .profile-disclosure{padding:16px;gap:10px}.profile-disclosure-body{grid-template-columns:minmax(0,1fr);gap:14px}.profile-disclosure-heading{gap:10px}}
+@media(max-width:355px){.profile-disclosure-title{font-size:18px}.profile-disclosure-icon{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.profile-disclosure-chevron{transition:none}}

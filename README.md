@@ -29,9 +29,9 @@ Sincronización de partidas de origen comprobado, con control de divergencia y r
 
 Compara partidas en Mi perfil, elige la versión principal y conserva respaldos anteriores. [Uso y límites](docs/conflictos.md). No fusiona cantidades ni movimientos automáticamente.
 
-## v0.7.4 RC1 — Autorización persistente de Drive
+## v0.7.4 RC2 — Autorización persistente y perfil compacto
 
-Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se renueva bajo sesión válida, incluso tras reiniciar Docker. Desconectar elimina el permiso local sin borrar partidas. [Configuración, seguridad y límites](docs/drive.md). En modo OAuth Testing la autorización puede caducar a los siete días.
+Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se renueva bajo sesión válida, incluso tras reiniciar Docker. Desconectar elimina el permiso local sin borrar partidas. [Configuración, seguridad y límites](docs/drive.md). En modo OAuth Testing la autorización puede caducar a los siete días. Google Drive y Datos y respaldo se pueden expandir desde sus encabezados; los avisos permanecen visibles.
 
 ## Iniciar
 

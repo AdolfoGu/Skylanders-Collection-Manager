@@ -2,10 +2,16 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.7.4 RC1 — Autorización persistente (en desarrollo)
+## v0.7.4 RC2 — Menús desplegables (en validación)
+
+- Convierte Google Drive y Datos y respaldo en desplegables independientes, cerrados inicialmente; mantiene los avisos fuera de los menús para que los errores no se oculten.
+- Conserva las acciones y sus identificadores, sin modificar la lógica de sincronización ni de recuperación. Añade pruebas estructurales y documenta el patrón Atlas.
+
+## v0.7.4 RC1 — Autorización persistente (integrada en main)
 
 - Solicita acceso offline de Drive y renueva tokens cuando es necesario.
-- Cifra el refresh token con AES-256-GCM y vincula la credencial al propietario y cliente OAuth. - Distingue errores de red y permisos caducados en ATLAS, documenta cierre de sesión y desconexión. Pruebas técnicas y OAuth real pendientes.
+- Cifra el refresh token con AES-256-GCM y vincula la credencial al propietario y cliente OAuth.
+- Distingue errores de red y permisos caducados en ATLAS, documenta cierre de sesión y desconexión. Validación automatizada local aprobada por el usuario; conexión observada. PR #21 fusionado (`412354e`), árbol idéntico. Renovación prolongada y persistencia real tras reinicio pendientes de confirmación específica.
 
 ## v0.7.3 RC2 — Pulido visual (integrada en main)
 
