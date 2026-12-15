@@ -2,6 +2,33 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.3 RC3 — Adquisición SWAP Force y persistencia del resultado (aceptación aprobada)
+
+- El usuario autorizó el cierre de v0.8.3 RC3 y la integración en main: adquisición SWAP Force, persistencia del resultado escaneado, auditoría de cobertura del catálogo y homologación visual ATLAS aceptadas. Se conserva el diccionario de 644 pares y la advertencia de verificar ambas mitades. No se recibió el archivo cobertura-nfc.json, por lo que no se certifica un porcentaje de cobertura ni se afirma identificación universal. No se aportaron el checklist RC3 desglosado, la salida independiente del validador APK o su SHA-256. Se acepta el alcance funcional conforme a la confirmación del usuario.
+
+- Permite adquirir figuras SWAP Force con coincidencia de catálogo a partir de una mitad, con advertencia visible también en el diálogo de cantidad. El usuario verifica ambas mitades y edición antes de guardar. Variantes no SWAP dudosas y registros no coleccionables siguen sin adquisición NFC.
+- Abrir/cerrar ficha o cantidad conserva el resultado de la lectura finalizada; tras guardar, se actualiza cantidad al recargar el catálogo. No hay adquisición automática ni repetición del movimiento por cerrar un diálogo.
+- Abrir un diálogo durante una búsqueda activa sigue cancelando el lector. Cambiar de sección, dejar la aplicación o iniciar otro escaneo limpia el resultado.
+- Amplía pruebas de identidad y flujo de diálogos; conserva diccionario de 644 pares, núcleo Java NFC, API de movimientos, SQLite y Drive. Aceptación del usuario registrada; sin resultados independientes de compilación y validación estructural RC3 aportados.
+
+## v0.8.3 RC2 — Diccionario NFC y Escanear ATLAS (en validación)
+
+- 644 pares únicos, 501 en ambas fuentes, 60 mitades y 9 dudas. Diccionario offline compartido, sin aprendizaje manual.
+- Pruebas del algoritmo ejecutadas en entorno JS: seis identidades de muestra, separación por juego, par único, desconocido, mitad y auditoría. Pruebas Node y cobertura del seed real pendientes.
+
+- Vista de lectura centrada, detalles técnicos desplegables y aviso de mitades SWAP o variantes dudosas sin habilitar adquisición NFC. Informe `dist/android/cobertura-nfc.json` generado durante la compilación, sin cantidades ni progreso. Sin cambios en Java NFC, Drive, SQLite o inventario. Compilación completa y pruebas visuales/físicas pendientes.
+
+## v0.8.3 RC1 — Identificación y adquisición NFC (en validación)
+
+- Segundo ajuste de compilación: el registro del usuario confirma 37/37 comprobaciones (6 login, 7 sync, 7 NFC, 8 identidad, 9 Java) antes de fallar la nueva comprobación javac con US-ASCII. Se fija UTF-8 en las dos invocaciones javac y en las tareas JavaCompile de Gradle. Reproducción local aislada con fuente sintética en español: ASCII rechazado, UTF-8 con --release 17 correcto y contenido Unicode preservado. No se modifican fuentes NFC, Dockerfile, datos ni versión. Compilación Android completa y pruebas físicas pendientes.
+
+- Corrección de compilación reportada por el usuario: se renombra la variable local NFC-A para evitar colisión con el bloque de identidad dentro de la lambda. Se añade compilación anticipada del lector con el SDK Android 35, antes de Rust y Gradle. No cambia el protocolo ni la interfaz; recompilación completa y pruebas físicas pendientes.
+
+- Lectura Android limitada a encabezado de identidad MIFARE Classic 1K, con doble lectura, UID/BCC y CRC. Sin escritura ni lectura de progreso. Manejo de incompatibilidad y cancelación.
+- Reutiliza 43 pares documentados; muestra ficha, foto, elemento, cantidad, coincidencias ambiguas y estados desconocidos. No asigna por UID.
+- Registrar adquisición abre el diálogo de cantidad existente con +1 y confirmación explícita; usa el historial y sincronización existentes. No altera SQLite ni Drive por escanear.
+- Validación local: 9/9 comprobaciones del decodificador Java puro (incluidos CRC independientes), 8/8 escenarios simulados de identificación/adquisición y 7/7 de regresión NFC en Node. Sintaxis JavaScript y 7 sustituciones del empaquetado comprobadas; hashes Git de los seis archivos probados coinciden. Pruebas añadidas al proceso de compilación. Hardware físico, alcance del diccionario, compilación completa Java/Android y pruebas de accesibilidad pendientes.
+
 ## v0.8.2 RC1 — Lectura NFC nativa Android (aceptación funcional aprobada)
 
 - 14-dic-2026: el usuario reportó 19/19 pruebas físicas satisfactorias en APK 0.8.2-rc.1: versión, cuenta y colección conservadas, sincronización automática, vista Escanear, detección de NFC desactivado/activado y ajustes, lectura de dos figuras, UID y tecnologías, prevención de duplicados, cancelación, límite de 25 s, detención al salir de vista/app, uso offline, cantidades e historial intactos y temas claro/oscuro. No se aportó salida independiente del validador ni SHA-256 de RC1, captura de metadatos de etiquetas ni pruebas específicas de TalkBack o regresión del portal USB de Windows.

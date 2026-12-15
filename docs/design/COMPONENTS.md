@@ -77,3 +77,15 @@ Los avisos de guardado utilizan `.atlas-feedback`, con icono, título, explicaci
 ## Lector NFC nativo Android (v0.8.2 RC1)
 
 Reutilizar Escanear, `.progress-panel`, `.atlas-feedback`, botones principales/secundarios y tokens existentes. Estado listo, hardware ausente, desactivado, lectura, detectado, cancelación, tiempo agotado y error. Mostrar UID y tecnologías como texto, no como identificación de personaje. Controles de 48 px CSS como objetivo táctil, no pedir escritura ni modificar inventario. Detener al abandonar la vista o la actividad. Mantener alternativa JSON del portal y ambas paletas; pruebas reales de TalkBack y hardware pendientes.
+
+### Identificación y adquisición NFC (v0.8.3 RC1)
+
+Muestra identidad comprobada, referencia desconocida, coincidencia exacta o varias alternativas. Reutiliza foto y ficha, cantidad actual y botón Registrar adquisición; abre el diálogo existente con +1 preparado. Nunca escribe por leer. No asocia por UID, no presupone autenticidad, no asigna desconocidos ni adquiere referencias no coleccionables. Mantiene metadatos y alternativa de portal.
+
+### Escanear Android RC2
+
+Estado inicial centrado, icono NFC local, título y ayuda, acción principal real (no simulación). Metadatos técnicos en details/summary; identificación y cantidades como prioridad, ambas paletas. Mitades y variantes dudosas: aviso, sin adquisición NFC. No registrar asociaciones manuales ni almacenar UID.
+
+### Escanear RC3
+
+La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.

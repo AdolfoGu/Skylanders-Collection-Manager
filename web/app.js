@@ -100,10 +100,12 @@ function resumenMovimiento(){
  $('quantity-preview').textContent=!valido?'Introduce una cantidad entre 0 y 10000.':n===i.quantity?'Sin cambios.':(n>i.quantity?'Entrada: +':'Salida: ')+(n-i.quantity)+' pieza(s).';
  $('quantity-save').disabled=busy||!valido||n===i.quantity;
 }
-async function abrirCantidad(i){if(busy)return;
- if(busy)return;
+async function abrirCantidad(i,avisoNfc=''){if(busy)return;
  articuloMovimiento=i;$('quantity-title').textContent=i.name;
  $('quantity-current').textContent='Cantidad actual: '+i.quantity+' · Duplicados: '+Math.max(0,i.quantity-1);
+ const aviso=$('quantity-nfc-warning');
+ aviso.hidden=!avisoNfc;aviso.replaceChildren();
+ if(avisoNfc)aviso.append(icono('aviso'),el('div',avisoNfc));
  $('quantity-target').value=i.quantity;
  $('quantity-error').textContent='';
  $('quantity-history').replaceChildren(el('p','Cargando movimientos…','muted'));
@@ -218,6 +220,7 @@ $('nfc-form').addEventListener('submit',e=>{
    host.append(el('p','Personaje: '+datos.personaje+' · Variante: '+datos.variante,'muted'));
    if(!r.referencia){host.append(el('p','Identidad aún no incluida en la tabla de referencia. No se asignó ninguna figura.'));return;}
    host.append(el('h3',r.referencia));
+   if(r.parcial||r.dudosa)host.append(el('p',r.parcial?'Se detectó una mitad SWAP Force; no confirma la figura completa.':'La variante requiere comprobación adicional.','muted'));
    if(!r.coincidencias.length){host.append(el('p','Referencia conocida, pero sin coincidencia exacta en el inventario.'));return;}
    host.append(el('p','Coincidencia digital; verifica el aspecto físico y la edición. Algunas variantes comparten identidad.','muted'));
    for(const i of r.coincidencias){const d=el('div',undefined,'nfc-match');d.append(picture(i),el('strong',i.name+' · '+i.quantity+' en colección'),button('Ver ficha',()=>abrirFicha(i),'secondary','juego'));host.append(d);}

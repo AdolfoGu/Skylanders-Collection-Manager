@@ -15,9 +15,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONException;
 import java.util.Locale;
+import java.io.IOException;
+import android.nfc.TagLostException;
 
-/** Una lectura por acción explícita; únicamente metadatos de descubrimiento.
- * No abre conexiones de etiqueta, no autentica sectores ni modifica datos. */
+/** Una lectura por acción explícita; metadatos y encabezado de identidad.
+ * Solo consulta los bloques 0 y 1 del sector 0. No escribe ni lee progreso. */
 final class NfcReader {
     private static final long TIMEOUT=25000;
     private final Activity activity;
@@ -26,7 +28,8 @@ final class NfcReader {
     private volatile String estado="{}";
     // Campos de sesión exclusivos del hilo principal.
     private boolean visible,activo,cerrado;
-    private long sesion;
+    private volatile long sesion;
+    private boolean consultando,ioPendiente;
     private Runnable vencimiento;
     private JSONObject resultado;
     private String estadoActual="";
@@ -53,7 +56,7 @@ final class NfcReader {
     private void detener(){
         sesion++;
         if(vencimiento!=null){main.removeCallbacks(vencimiento);vencimiento=null;}
-        boolean antes=activo;activo=false;
+        boolean antes=activo;activo=false;consultando=false;
         if(antes&&adapter!=null){try{adapter.disableReaderMode(activity);}catch(RuntimeException ignored){}}
     }
     private void refrescar(){
@@ -85,6 +88,7 @@ final class NfcReader {
     }
     private void iniciar(){
         if(!visible||activo||cerrado)return;
+        if(ioPendiente){publicar("error","Finalizando lectura anterior","Retira la figura y vuelve a intentar en unos segundos.");return;}
         resultado=null;estadoActual="";refrescar();
         if(adapter==null||!habilitado())return;
         final long ticket=++sesion;
@@ -104,9 +108,9 @@ final class NfcReader {
         }catch(RuntimeException e){detener();publicar("error","No se pudo iniciar NFC","Comprueba los ajustes y vuelve a intentarlo.");}
     }
     private void recibir(long ticket,Tag tag){
-        if(cerrado||!visible||!activo||ticket!=sesion)return;
-        // Invalidar la sesión antes de procesar: callbacks repetidos quedan descartados.
-        detener();
+        if(cerrado||!visible||!activo||consultando||ticket!=sesion)return;
+        // Solo el primer callback de la sesión puede iniciar una lectura.
+        consultando=true;
         try{
             JSONObject r=new JSONObject();
             byte[] uid=tag.getId();
@@ -114,15 +118,52 @@ final class NfcReader {
             JSONArray tecnologias=new JSONArray();
             for(String t:tag.getTechList()){int i=t.lastIndexOf('.');tecnologias.put(t.substring(i+1));}
             r.put("tecnologias",tecnologias);
-            NfcA a=NfcA.get(tag);
-            if(a!=null){r.put("atqa",hex(a.getAtqa()));r.put("sak",String.format(Locale.ROOT,"%02X",a.getSak()&0xff));}
+            NfcA nfcA=NfcA.get(tag);
+            if(nfcA!=null){r.put("atqa",hex(nfcA.getAtqa()));r.put("sak",String.format(Locale.ROOT,"%02X",nfcA.getSak()&0xff));}
             MifareClassic mc=MifareClassic.get(tag);
             if(mc!=null){r.put("capacidad",mc.getSize());r.put("sectores",mc.getSectorCount());r.put("bloques",mc.getBlockCount());}
             MifareUltralight mu=MifareUltralight.get(tag);
             if(mu!=null)r.put("ultralight",mu.getType());
+            if(mc==null||mc.getSize()!=1024||uid==null||uid.length!=4){
+                finalizarIdentidad(ticket,r,"no-compatible",null);return;
+            }
+            publicar("leyendo","Leyendo identidad","Mantén la figura quieta mientras se verifica su identidad.");
+            ioPendiente=true;
+            new Thread(()->{
+                NfcIdentity identidad=null;String motivo="sin-acceso";
+                try{
+                    if(ticket!=sesion)return;
+                    mc.connect();mc.setTimeout(1200);
+                    // Constante de interoperabilidad del sector de identidad de Skylanders.
+                    byte[] clave={0x4b,0x0b,0x20,0x10,0x7c,(byte)0xcb};
+                    if(ticket==sesion&&mc.authenticateSectorWithKeyA(0,clave)){
+                        if(ticket!=sesion)return;
+                        byte[] a=mc.readBlock(0);if(ticket!=sesion)return;
+                        byte[] b=mc.readBlock(1);if(ticket!=sesion)return;
+                        byte[] a2=mc.readBlock(0);if(ticket!=sesion)return;
+                        byte[] b2=mc.readBlock(1);
+                        identidad=NfcIdentity.leer(uid,a,b,a2,b2);
+                        motivo=identidad==null?"invalida":"leida";
+                    }
+                }catch(TagLostException e){motivo="retirada";}
+                catch(IOException|RuntimeException e){motivo="sin-acceso";}
+                finally{
+                    try{mc.close();}catch(IOException|RuntimeException ignored){}
+                    final NfcIdentity i=identidad;final String m=motivo;
+                    main.post(()->{ioPendiente=false;finalizarIdentidad(ticket,r,m,i);});
+                }
+            },"skylanders-nfc-identidad").start();
+        }catch(RuntimeException|JSONException e){detener();resultado=null;publicar("error","No se pudo leer la etiqueta","Retira la figura y vuelve a escanear.");}
+    }
+    private void finalizarIdentidad(long ticket,JSONObject r,String motivo,NfcIdentity i){
+        if(cerrado||!visible||!activo||ticket!=sesion)return;
+        detener();
+        try{
+            r.put("identidadEstado",motivo);
+            if(i!=null)r.put("identidad",new JSONObject().put("personaje",i.personaje).put("variante",i.variante));
             resultado=r;
-            publicar("detectado","Etiqueta detectada","UID y tecnologías disponibles. La identidad del personaje todavía no se ha verificado.");
-        }catch(RuntimeException|JSONException e){resultado=null;publicar("error","No se pudo leer la etiqueta","Retira la figura y vuelve a escanear.");}
+            publicar("detectado","Etiqueta detectada",i!=null?"Identidad digital comprobada. Verifica la edición física antes de registrar una pieza.":"No se pudo comprobar la identidad; se conservan los metadatos disponibles.");
+        }catch(JSONException e){resultado=null;publicar("error","No se pudo leer la identidad","Vuelve a escanear.");}
     }
     private static String hex(byte[] datos){
         if(datos==null)return "";
