@@ -11,7 +11,7 @@ function harness({stored=null,dark=false,bridge=true,throws=false}={}){
  const window={matchMedia:()=>media,addEventListener:(name,fn)=>events.set(name,fn)};
  if(bridge)window.SkylandersNative={tema:v=>{if(throws)throw Error('native');calls.push(v);}};
  const document={documentElement:root,querySelectorAll:()=>[toggle],addEventListener:(name,fn)=>docEvents.set(name,fn)};
- const context={window,document,localStorage:{getItem:()=>storedValue,setItem:(_,v)=>storedValue=v},MutationObserver:class{constructor(fn){this.fn=fn;}observe(target,opt){assert.equal(target,root);assert.deepEqual(opt.attributeFilter,['data-theme']);observers.push(this.fn);}}};
+ const context={window,document,localStorage:{getItem:()=>storedValue,setItem:(_,v)=>storedValue=v},MutationObserver:class{constructor(fn){this.fn=fn;}observe(target,opt){assert.equal(target,root);assert.equal(opt.attributeFilter.join(','),'data-theme');observers.push(this.fn);}}};
  vm.runInNewContext(web+'\n'+android,context);
  docEvents.get('DOMContentLoaded')();
  return {calls,root,media,click:()=>buttons.get('click')(),change:()=>mediaEvents.get('change')(),resume:()=>events.get('skylanders-android-resume')(),stored:()=>storedValue};
