@@ -7,7 +7,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Reutiliza el login de escritorio como pantalla Android independiente, con autorización nativa, confirmación explícita de cuenta y alternativa local.
 - El perfil Android refleja la identidad nativa; cerrar sesión retira la vinculación local sin borrar SQLite, fotografías ni partidas remotas. El catálogo local no es multiusuario.
 - Conserva lectura de Drive y recuperación SAV verificada; sin subida ni sincronización automática.
-- Empaquetado y pruebas estructurales actualizados; compilación, accesibilidad y pruebas físicas pendientes.
+- Empaquetado y pruebas estructurales actualizados; seis escenarios simulados del login aprobados localmente (sin Google real). Compilación, accesibilidad y pruebas físicas pendientes.
 
 ## v0.8.1 RC1 — Vinculación Google y lectura de Drive (en validación)
 

@@ -62,3 +62,5 @@ assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
 assert.match(gradle,/versionCode 80102/);
 assert.match(gradle,/versionName '0\.8\.1-rc\.2'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
+
+assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.

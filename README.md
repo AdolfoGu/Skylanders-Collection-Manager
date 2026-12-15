@@ -37,9 +37,9 @@ Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se
 
 Proyecto Android con ATLAS y núcleo Rust/SQLite empaquetado. Compila la APK en Windows con el script automatizado y Docker Desktop como entorno aislado; no requiere Docker en el teléfono. Consulta [instalación, preparación y límites](docs/android.md). Google Login, Drive y NFC nativo quedan pendientes.
 
-## v0.8.1 RC1 — Google y Drive en Android
+## v0.8.1 RC2 — Acceso ATLAS, Google y Drive en Android
 
-Vinculación nativa de cuenta y consulta/recuperación manual de partidas privadas. [Configurar cliente OAuth Android y huella SHA-1](docs/android-google.md). Escritura y sincronización automática móvil pendientes.
+Login ATLAS inicial, acceso local explícito, identidad nativa en Mi perfil y consulta/recuperación manual de partidas privadas. [Configurar cliente OAuth Android y huella SHA-1](docs/android-google.md). Escritura y sincronización automática móvil pendientes.
 
 ## Iniciar
 

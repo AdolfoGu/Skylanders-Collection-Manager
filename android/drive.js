@@ -42,10 +42,10 @@
  function render(force=false){
   let texto=n.googleEstado(),s;try{s=JSON.parse(texto);}catch{return;}
   if(!force&&anterior===texto)return;anterior=texto;
-  const vinc=!!s.vinculado,candidato=!!s.candidato,ocupado=!!s.ocupado||enCurso;
+  const vinc=!!s.vinculado,ocupado=!!s.ocupado||enCurso;
   cuenta.hidden=!vinc;
   cuenta.textContent=vinc?'Cuenta vinculada: '+s.email:'';
-  conectar.hidden=vinc;conectar.disabled=ocupado||candidato;
+  conectar.hidden=vinc;conectar.disabled=ocupado;
   consultar.hidden=!vinc;
   const a=Array.isArray(s.archivos)?s.archivos:[],hash=JSON.stringify(a);
   if(hash!==lista){
