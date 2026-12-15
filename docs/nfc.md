@@ -40,3 +40,9 @@ Se reutiliza el diccionario de 43 pares ya documentados, no una cobertura de tod
 Referencias de interoperabilidad: https://nfc.toys/interop-sky.html ; https://gist.github.com/skylandersNFC/5c9fb3debc11c1ea194ed6ddc9fb8faf ; https://github.com/RPCS3/rpcs3/blob/master/rpcs3/Emu/Io/Skylander.cpp ; https://developer.android.com/reference/android/nfc/tech/MifareClassic .
 
 La lectura real de identidad, CRC en juguetes físicos, variaciones por hardware, accesibilidad y sincronización del movimiento NFC requieren validación. Pruebas de decodificador con encabezados sintéticos y simulación de UI se incorporan al proceso de compilación.
+
+## v0.8.3 RC2 — Diccionario compartido (en validación)
+
+644 pares únicos, 501 aparecen en ambas referencias, 60 son mitades SWAP Force, 9 tienen nomenclatura dudosa. Se excluyeron 74 filas de pruebas, plantillas y personajes/vehículos digitales de Texthead. Se normalizan hechos (IDs y nombres), no se incorpora código, documentación literal, imágenes, volcados ni datos de escritura de terceros. Texthead1 no declara licencia; no se presupone licencia de su código o textos. Fuentes: [Texthead1/Skylander-IDs](https://github.com/Texthead1/Skylander-IDs/blob/main/README.md), blob c1ef44a2ae88568dcd15976896ca692d6bd6e21a; [Dolphin](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/Core/IOS/USB/Emulated/Skylanders/Skylander.cpp), blob 06338f21384ba54d66e84916df199958ad96e1e9, archivo GPL-2.0-or-later. No se copia código GPL. Coincidencias entre fuentes no son validaciones físicas independientes.
+
+Cruce estricto por colección y nombre, normalización de acentos, orden de términos y S2/S3/S4, alias de nombres comerciales. No se usa similitud difusa ni UID. El código de una mitad no confirma una figura completa. Variantes físicas con identidad compartida pueden ser indistinguibles. El seed local no está versionado; la cobertura real debe calcularse en el equipo. No se afirma 100%.

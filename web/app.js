@@ -218,6 +218,7 @@ $('nfc-form').addEventListener('submit',e=>{
    host.append(el('p','Personaje: '+datos.personaje+' · Variante: '+datos.variante,'muted'));
    if(!r.referencia){host.append(el('p','Identidad aún no incluida en la tabla de referencia. No se asignó ninguna figura.'));return;}
    host.append(el('h3',r.referencia));
+   if(r.parcial||r.dudosa)host.append(el('p',r.parcial?'Se detectó una mitad SWAP Force; no confirma la figura completa.':'La variante requiere comprobación adicional.','muted'));
    if(!r.coincidencias.length){host.append(el('p','Referencia conocida, pero sin coincidencia exacta en el inventario.'));return;}
    host.append(el('p','Coincidencia digital; verifica el aspecto físico y la edición. Algunas variantes comparten identidad.','muted'));
    for(const i of r.coincidencias){const d=el('div',undefined,'nfc-match');d.append(picture(i),el('strong',i.name+' · '+i.quantity+' en colección'),button('Ver ficha',()=>abrirFicha(i),'secondary','juego'));host.append(d);}

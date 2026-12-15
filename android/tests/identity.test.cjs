@@ -19,7 +19,7 @@ function harness(records,identidad={personaje:4,variante:0},motivo='leida'){
  function buttons(n=get('android-nfc-identity')){return n.children.flatMap(x=>[...(x.tag==='button'?[x]:[]),...buttons(x)]);}
  return {get,context,buttons,dialogs,fichas,actions,notices,plus:()=>plus,tick:()=>timers.get(250)(),observer:()=>observer()};
 }
-assert.equal(identidadesNfc.length,43);
+assert.ok(identidadesNfc.length>600);
 {
  const h=harness([bash]);assert.deepEqual(h.buttons().map(b=>b.textContent),['Ver ficha','Registrar adquisición']);assert.deepEqual(h.dialogs,[]);
  h.buttons()[0].onclick();assert.deepEqual(h.fichas,[4]);h.buttons()[1].onclick();assert.deepEqual(h.dialogs,[2]);assert.equal(h.plus(),1);assert.equal(bash.quantity,2);

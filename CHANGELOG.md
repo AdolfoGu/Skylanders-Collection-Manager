@@ -2,6 +2,11 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.3 RC2 — Diccionario NFC y Escanear ATLAS (en desarrollo)
+
+- 644 pares únicos, 501 en ambas fuentes, 60 mitades y 9 dudas. Diccionario offline compartido, sin aprendizaje manual.
+- Pruebas del algoritmo ejecutadas en entorno JS: seis identidades de muestra, separación por juego, par único, desconocido, mitad y auditoría. Pruebas Node y cobertura del seed real pendientes.
+
 ## v0.8.3 RC1 — Identificación y adquisición NFC (en validación)
 
 - Segundo ajuste de compilación: el registro del usuario confirma 37/37 comprobaciones (6 login, 7 sync, 7 NFC, 8 identidad, 9 Java) antes de fallar la nueva comprobación javac con US-ASCII. Se fija UTF-8 en las dos invocaciones javac y en las tareas JavaCompile de Gradle. Reproducción local aislada con fuente sintética en español: ASCII rechazado, UTF-8 con --release 17 correcto y contenido Unicode preservado. No se modifican fuentes NFC, Dockerfile, datos ni versión. Compilación Android completa y pruebas físicas pendientes.
