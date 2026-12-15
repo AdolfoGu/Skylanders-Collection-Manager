@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## v0.8.3 RC1 — Identificación y adquisición NFC (en validación)
 
+- Segundo ajuste de compilación: el registro del usuario confirma 37/37 comprobaciones (6 login, 7 sync, 7 NFC, 8 identidad, 9 Java) antes de fallar la nueva comprobación javac con US-ASCII. Se fija UTF-8 en las dos invocaciones javac y en las tareas JavaCompile de Gradle. Reproducción local aislada con fuente sintética en español: ASCII rechazado, UTF-8 con --release 17 correcto y contenido Unicode preservado. No se modifican fuentes NFC, Dockerfile, datos ni versión. Compilación Android completa y pruebas físicas pendientes.
+
 - Corrección de compilación reportada por el usuario: se renombra la variable local NFC-A para evitar colisión con el bloque de identidad dentro de la lambda. Se añade compilación anticipada del lector con el SDK Android 35, antes de Rust y Gradle. No cambia el protocolo ni la interfaz; recompilación completa y pruebas físicas pendientes.
 
 - Lectura Android limitada a encabezado de identidad MIFARE Classic 1K, con doble lectura, UID/BCC y CRC. Sin escritura ni lectura de progreso. Manejo de incompatibilidad y cancelación.

@@ -23,6 +23,10 @@ android {
         }
     }
 }
+// Los mensajes en español deben conservarse independientemente del locale del contenedor.
+tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
 tasks.named('preBuild').configure {
     doFirst {
         if (!file('generated/assets/catalog/seed.json').isFile() || !file('generated/assets/web/index.html').isFile())
