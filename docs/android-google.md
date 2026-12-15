@@ -1,4 +1,4 @@
-# Android — Google y Drive v0.8.1 RC3
+# Android — Google y Drive v0.8.1 RC2
 
 Primera puerta de integración. Autorización nativa de Google Play Services mediante AuthorizationClient, identidad comprobada por userinfo HTTPS y confirmación del correo antes de vincular. No es un bloqueo obligatorio de acceso local: la colección permanece utilizable sin cuenta o red. No se solicita código offline, refresh token ni secreto OAuth. Los tokens de acceso permanecen en memoria durante la operación y se solicitan a Google Play Services cuando se necesitan. Se conserva exclusivamente sub, email y nombre de presentación en preferencias privadas de la instalación. Desvincular borra esas preferencias y la lista; no revoca globalmente permisos ni borra datos de Drive.
 
@@ -11,10 +11,7 @@ Primera puerta de integración. Autorización nativa de Google Play Services med
 
 ## Si Google no completa la autorización
 
-- Comprobar cliente OAuth de tipo Android en el mismo proyecto que Windows, paquete exacto y SHA-1 del certificado del APK realmente instalado (no la huella de clave pública).
-- Comprobar audiencia y usuario de prueba si la aplicación está en pruebas, Drive API y Servicios de Google Play.
-- Si aparece un código Google en ATLAS, anotarlo. Google 10 orienta a configuración; Google 7 a red. Un resultado sin Intent no permite distinguir cancelación voluntaria de otras causas. No compartir tokens, secretos ni almacén de firma.
-- Cambiar únicamente la configuración del cliente en Cloud no requiere recompilar el APK firmado con el mismo certificado. RC3 mejora el diagnóstico; no sustituye la configuración ni garantiza autorización real.
+Comprueba que el cliente OAuth Android esté en el mismo proyecto que Windows, que el paquete y SHA-1 correspondan al APK instalado y que la cuenta esté autorizada como usuario de prueba si aplica. En RC2 un resultado no exitoso puede mostrarse como autorización cancelada aunque exista otro problema de configuración. No compartas tokens, secretos ni el almacén de firma.
 
 ## Pruebas
 

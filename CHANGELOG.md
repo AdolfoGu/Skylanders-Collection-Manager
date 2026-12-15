@@ -2,21 +2,17 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.8.1 RC3 — Diagnóstico de autorización Android (en validación)
+## v0.8.1 RC2 — Acceso Android ATLAS (aceptación funcional y estructural aprobada)
 
-- 14-dic-2026: el usuario confirmó 11/11 pruebas físicas de v0.8.1: identidad, listado Drive de Windows, verificación y comparación SAV, recuperación, cantidades/fotos/historial, persistencia de cuenta, uso offline, cierre y nuevo login, ambos temas. Versión RC instalada y salida final del validador corregido aún no confirmadas; no atribuir estas pruebas a un binario RC específico ni dar por aprobada la regresión de escritorio.
-
-- RC2 instalada con login ATLAS visible; Google no completó la autorización. No se confirma aún la causa del fallo OAuth.
-- Distingue resultados de autorización y códigos ApiException; nunca acepta una autorización cuyo resultado no sea RESULT_OK. No registra tokens, Intent ni mensajes internos.
-- Evita SIGPIPE en la validación APK capturando la salida completa de aapt antes de filtrarla. El validador corregido también sirve para la RC2.
-- No cambia permisos, almacenamiento, sincronización, diseño ni lógica SAV. Compilación y autenticación física pendientes.
-
-## v0.8.1 RC2 — Acceso Android ATLAS (en validación)
+- 14-dic-2026: 11/11 pruebas físicas reportadas por el usuario, incluyendo identidad, listado de partidas Windows, verificación y comparación SAV, recuperación, cantidades/fotos/historial, cuenta persistente, modo offline, cierre y nuevo login y ambos temas.
+- Validación estructural APK confirmada por el usuario: versión 0.8.1-rc.2 (80102), firma v2 válida, ARM64 y x86_64, SDK mínimo 26, 603 registros y 623 fotografías. SHA-256 del APK: 6CD5EB964E06B7A5988C64F2144A16C1D0C09C804D1A879D94C258FD8B9CF479.
+- Se conserva el código de ejecución de RC2 (commit f1c095a) y se incorpora únicamente el validador corregido para evitar SIGPIPE, más su comprobación estructural y documentación. Los cambios de diagnóstico OAuth de RC3 (6ec7ce0) se conservan en el historial, pero no forman parte de esta integración porque no se probaron físicamente.
+- Regresión web independiente, pruebas exhaustivas de accesibilidad y publicación de producción no confirmadas.
 
 - Reutiliza el login de escritorio como pantalla Android independiente, con autorización nativa, confirmación explícita de cuenta y alternativa local.
 - El perfil Android refleja la identidad nativa; cerrar sesión retira la vinculación local sin borrar SQLite, fotografías ni partidas remotas. El catálogo local no es multiusuario.
 - Conserva lectura de Drive y recuperación SAV verificada; sin subida ni sincronización automática.
-- Empaquetado y pruebas estructurales actualizados; seis escenarios simulados del login aprobados localmente (sin Google real). Compilación, accesibilidad y pruebas físicas pendientes.
+- Empaquetado y pruebas estructurales actualizados; compilación y pruebas físicas de RC2 reportadas como correctas.
 
 ## v0.8.1 RC1 — Vinculación Google y lectura de Drive (en validación)
 
