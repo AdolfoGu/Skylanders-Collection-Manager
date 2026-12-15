@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const $d=id=>document.getElementById(id);
- let ocupado=false,habilitado=false,conectado=false,auto=false,conflicto=false,temporizador;
+ let ocupado=false,habilitado=false,conectado=false,auto=false,conflicto=false,temporizador,estadoPendiente=false;
  // Activación explícita: la antigua preferencia de respaldo no autoriza recuperar datos.
  const clave='skylanders-drive-sync-v1';
  try{auto=localStorage.getItem(clave)==='1';}catch{}
@@ -19,9 +19,10 @@
   $d('drive-auto').disabled=ocupado||!conectado;$d('drive-auto').checked=auto;
  }
  async function consultar(){
-  const s=await api('drive/status');habilitado=s.habilitado;conectado=s.conectado;
+  estadoPendiente=true;
+  const s=await api('drive/status');habilitado=s.habilitado;conectado=s.conectado;estadoPendiente=false;
   if(!habilitado)aviso('drive-status','info','Inicia sesión con Google','El modo local no permite conectar Drive.');
-  else if(conectado)aviso('drive-status','success','Drive conectado','Almacenamiento privado · Partidas.');
+  else if(conectado)aviso('drive-status','success','Drive conectado',s.persistente?'Autorización guardada · renovación automática · Partidas privadas.':'Almacenamiento privado · Partidas.');
   else aviso('drive-status','info','Drive no conectado','Autoriza únicamente el almacenamiento privado de Skylanders.');
   acciones();
  }
@@ -29,6 +30,7 @@
   if(ocupado)return;ocupado=true;acciones();$d('drive-result').hidden=true;
   try{await fn();}
   catch(e){
+   if(estadoPendiente){conectado=false;aviso('drive-status','warning','No se pudo comprobar Drive','La autorización guardada no se elimina por errores de conexión. Reintenta cuando tengas internet.');}
    if(e.status===412){conflicto=true;aviso('drive-result','warning','Sincronización en pausa','Hay cambios distintos o una partida sin origen verificable. Abre Revisar partidas para comparar y elegir qué versión conservar.');return;}
    if(e.status===409){conectado=false;aviso('drive-status','info','Drive no conectado','Vuelve a autorizar el acceso.');}
    aviso('drive-result',e.status===404?'info':'error',e.status===404?'Aún no hay copias':e.status===409?'Conexión caducada':'No se pudo completar la operación',e.status===404?'Guarda primero una copia en Drive.':e.status===409?'Conecta Drive nuevamente.':'Revisa la conexión. Los cambios locales se conservan.');
@@ -60,7 +62,7 @@
  function programar(){clearTimeout(temporizador);temporizador=setTimeout(()=>sincronizar(),1500);}
  $d('drive-retry').onclick=()=>ejecutar(async()=>{await consultar();if(auto&&conectado&&!conflicto)programar();});
  $d('drive-connect').onclick=()=>ejecutar(async()=>{const r=await api('drive/connect',{method:'POST'});const u=new URL(r.url);if(u.origin!=='https://accounts.google.com')throw Error();location.assign(u.href);});
- $d('drive-disconnect').onclick=()=>ejecutar(async()=>{await api('drive/disconnect',{method:'POST'});preferencia(false);conflicto=false;$d('drive-last').hidden=true;await consultar();aviso('drive-result','info','Drive desconectado','Las copias guardadas permanecen en tu cuenta.');});
+ $d('drive-disconnect').onclick=()=>ejecutar(async()=>{await api('drive/disconnect',{method:'POST'});preferencia(false);conflicto=false;$d('drive-last').hidden=true;await consultar();aviso('drive-result','info','Drive desconectado','Se retiró la autorización de esta instalación. Las partidas siguen en tu cuenta.');});
  $d('drive-sync').onclick=()=>sincronizar(true);
  $d('drive-backup').onclick=()=>ejecutar(async()=>{
   aviso('drive-result','info','Guardando copia…','Se comprueba el origen de la partida.');
@@ -163,11 +165,16 @@
  };
  $d('drive-auto').onchange=()=>{preferencia($d('drive-auto').checked);if(auto){conflicto=false;programar();}};
  window.addEventListener('skylanders-collection-changed',programar);
- window.addEventListener('online',programar);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)programar();});
- setInterval(()=>sincronizar(),60000);
+ async function revisarConexion(){
+  if(ocupado||document.hidden||!navigator.onLine||!libre())return;
+  if(estadoPendiente){await ejecutar(async()=>{await consultar();if(auto&&conectado&&!conflicto)programar();});}
+  else if(conectado)programar();
+ }
+ window.addEventListener('online',revisarConexion);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarConexion();});
+ setInterval(()=>{if(estadoPendiente)revisarConexion();else sincronizar();},60000);
  const params=new URLSearchParams(location.search),resultado=params.get('drive');
- ejecutar(async()=>{await consultar();if(conectado&&auto)programar();if(resultado==='error')aviso('drive-result','error','No se autorizó Drive','Verifica el consentimiento, la cuenta y la URI de redirección.');else if(resultado==='connected'&&conectado)aviso('drive-result','success','Google Drive autorizado','Puedes sincronizar o guardar una copia privada.');});
+ ejecutar(async()=>{await consultar();if(conectado&&auto)programar();if(resultado==='error')aviso('drive-result','error','No se autorizó Drive','Verifica el consentimiento, la cuenta y la URI de redirección.');else if(resultado==='connected'&&conectado)aviso('drive-result','success','Google Drive autorizado','La autorización se conserva en esta instalación. Puedes sincronizar tus partidas.');});
  if(resultado){params.delete('drive');const q=params.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);}
  for(const a of document.querySelectorAll('.profile-link'))a.addEventListener('click',()=>ejecutar(async()=>{await consultar();if(auto&&conectado&&!conflicto)programar();}));
 })();

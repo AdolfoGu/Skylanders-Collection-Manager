@@ -18,7 +18,7 @@ const SEGUNDOS_SESION:i64=7*24*60*60;
 
 #[derive(Clone)]
 struct Config {id:String,secreto:String,origen:String,email:String,seguro:bool}
-pub(super) struct Auth {db:Db,config:Option<Config>,drive:std::sync::Mutex<drive::Estado>,drive_operacion:tokio::sync::Mutex<()>}
+pub(super) struct Auth {db:Db,config:Option<Config>,drive:std::sync::Mutex<drive::Estado>,drive_operacion:tokio::sync::Mutex<()>,drive_credencial:tokio::sync::Mutex<()>}
 #[derive(Clone,Debug,Serialize)]
 pub(super) struct Perfil {modo:&'static str,nombre:String,email:String}
 #[derive(Deserialize)]
@@ -38,7 +38,8 @@ fn esquema(c:&Connection)->rusqlite::Result<()>{
        CREATE TABLE IF NOT EXISTS auth_pending (
        token_hash TEXT PRIMARY KEY,verifier TEXT NOT NULL,nonce TEXT NOT NULL,expires INTEGER NOT NULL);
        CREATE TABLE IF NOT EXISTS auth_sessions (
-       token_hash TEXT PRIMARY KEY,sub TEXT NOT NULL,expires INTEGER NOT NULL);")
+       token_hash TEXT PRIMARY KEY,sub TEXT NOT NULL,expires INTEGER NOT NULL);
+       CREATE TABLE IF NOT EXISTS auth_drive (singleton INTEGER PRIMARY KEY CHECK(singleton=1),sub TEXT NOT NULL,cliente TEXT NOT NULL,cifrado TEXT NOT NULL);")
 }
 fn aleatorio()->String{let mut b=[0u8;32];OsRng.fill_bytes(&mut b);URL_SAFE_NO_PAD.encode(b)}
 fn hash(s:&str)->String{URL_SAFE_NO_PAD.encode(Sha256::digest(s.as_bytes()))}
@@ -80,7 +81,7 @@ impl Auth {
                 c.execute("INSERT OR IGNORE INTO metadata(key,value) VALUES('google_required','1')",[])?;
             }
         }
-        Ok(Arc::new(Self{db,config,drive:Default::default(),drive_operacion:Default::default()}))
+        Ok(Arc::new(Self{db,config,drive:Default::default(),drive_operacion:Default::default(),drive_credencial:Default::default()}))
     }
     fn sesion(&self,h:&HeaderMap)->Result<Option<Perfil>,ApiError>{
         let Some(conf)=&self.config else{return Ok(Some(Perfil{modo:"local",nombre:"Colección local".into(),email:String::new()}));};
@@ -225,7 +226,7 @@ pub(super) async fn callback(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Query
 }
 pub(super) async fn cerrar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Response,ApiError>{
     let Some(conf)=&a.config else{return Ok(StatusCode::NO_CONTENT.into_response());};
-    if let Some(t)=cookie(&h,SESION){let clave=hash(&t);{let c=a.db.lock().map_err(|_|INTERNAL)?;c.execute("DELETE FROM auth_sessions WHERE token_hash=?1",[&clave]).map_err(|_|INTERNAL)?;}a.drive.lock().map_err(|_|INTERNAL)?.quitar(&clave);}
+    if let Some(t)=cookie(&h,SESION){let _credencial=a.drive_credencial.lock().await;let clave=hash(&t);{let c=a.db.lock().map_err(|_|INTERNAL)?;c.execute("DELETE FROM auth_sessions WHERE token_hash=?1",[&clave]).map_err(|_|INTERNAL)?;}a.drive.lock().map_err(|_|INTERNAL)?.quitar(&clave);}
     let mut r=StatusCode::NO_CONTENT.into_response();poner_cookie(&mut r,SESION,"",conf.seguro,0);Ok(r)
 }
 #[cfg(test)]
@@ -254,7 +255,7 @@ mod pruebas{
     use axum::{Router,routing::get,body::Body,middleware};use tower::ServiceExt;
     let c=Connection::open_in_memory().unwrap();esquema(&c).unwrap();let conf=conf();vincular(&c,&claims(),&conf).unwrap();
     let t=aleatorio();c.execute("INSERT INTO auth_sessions VALUES(?1,'google-sub',unixepoch()+60)",[hash(&t)]).unwrap();
-    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default(),drive_operacion:Default::default()});
+    let a=Arc::new(Auth{db:Arc::new(std::sync::Mutex::new(c)),config:Some(conf),drive:Default::default(),drive_operacion:Default::default(),drive_credencial:Default::default()});
     let app=Router::new().route("/api/items",get(||async{"privado"}).post(||async{"guardado"}))
       .route("/api/backup",get(||async{"privado"})).route("/api/save",get(||async{"privado"})).route("/api/save/preview",axum::routing::post(||async{"privado"})).route("/api/save/restore",axum::routing::post(||async{"privado"})).route("/api/drive/sync",axum::routing::post(||async{"privado"})).route("/api/drive/conflicts",get(||async{"privado"})).route("/api/drive/conflicts/compare",axum::routing::post(||async{"privado"})).route("/api/drive/conflicts/resolve",axum::routing::post(||async{"privado"})).route("/api/save/previous",get(||async{"privado"})).route("/images/{id}",get(||async{"privado"}))
       .route("/",get(||async{"privado"})).layer(middleware::from_fn_with_state(a,guardia));

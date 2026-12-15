@@ -2,11 +2,16 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.7.3 RC2 — Pulido visual (en validación)
+## v0.7.4 RC1 — Autorización persistente (en desarrollo)
+
+- Solicita acceso offline de Drive y renueva tokens cuando es necesario.
+- Cifra el refresh token con AES-256-GCM y vincula la credencial al propietario y cliente OAuth. - Distingue errores de red y permisos caducados en ATLAS, documenta cierre de sesión y desconexión. Pruebas técnicas y OAuth real pendientes.
+
+## v0.7.3 RC2 — Pulido visual (integrada en main)
 
 - Integra la selección de partida directamente en las tarjetas de comparación, con iconos locales, foco visible y confirmación obligatoria.
 - Unifica los estados seleccionados del perfil y del diálogo. Conserva la lógica de Drive y SQLite.
-- RC1: 10/10 pruebas funcionales confirmadas por el usuario. Validación técnica y RC2 pendientes.
+- RC1: 10/10 pruebas funcionales confirmadas por el usuario. RC2: 7/7 pruebas visuales y validación técnica local aprobadas por el usuario. PR #20 fusionado (`1938ccc`); árbol idéntico. Prueba multidispositivo pendiente.
 
 ## v0.7.3 RC1 — Resolución de conflictos
 

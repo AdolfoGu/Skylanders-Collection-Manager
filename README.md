@@ -29,6 +29,10 @@ Sincronización de partidas de origen comprobado, con control de divergencia y r
 
 Compara partidas en Mi perfil, elige la versión principal y conserva respaldos anteriores. [Uso y límites](docs/conflictos.md). No fusiona cantidades ni movimientos automáticamente.
 
+## v0.7.4 RC1 — Autorización persistente de Drive
+
+Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se renueva bajo sesión válida, incluso tras reiniciar Docker. Desconectar elimina el permiso local sin borrar partidas. [Configuración, seguridad y límites](docs/drive.md). En modo OAuth Testing la autorización puede caducar a los siete días.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:
