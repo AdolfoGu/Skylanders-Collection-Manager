@@ -4,8 +4,10 @@ apk="$1"
 test -s "$apk"
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c -P 16 4 "$apk"
-aapt dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
-aapt dump badging "$apk" | grep -q "package: name='mx.adolfogu.skylanders'"
+# Consume la salida completa antes de filtrar; grep -q puede cerrar el pipe y causar SIGPIPE.
+badging=$(aapt dump badging "$apk")
+grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" <<< "$badging"
+grep -q "^package: name='mx.adolfogu.skylanders'" <<< "$badging"
 python3 - "$apk" <<'PY'
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:

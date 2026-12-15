@@ -1,4 +1,4 @@
-# Android — Google y Drive v0.8.1 RC2
+# Android — Google y Drive v0.8.1 RC3
 
 Primera puerta de integración. Autorización nativa de Google Play Services mediante AuthorizationClient, identidad comprobada por userinfo HTTPS y confirmación del correo antes de vincular. No es un bloqueo obligatorio de acceso local: la colección permanece utilizable sin cuenta o red. No se solicita código offline, refresh token ni secreto OAuth. Los tokens de acceso permanecen en memoria durante la operación y se solicitan a Google Play Services cuando se necesitan. Se conserva exclusivamente sub, email y nombre de presentación en preferencias privadas de la instalación. Desvincular borra esas preferencias y la lista; no revoca globalmente permisos ni borra datos de Drive.
 
@@ -8,6 +8,13 @@ Primera puerta de integración. Autorización nativa de Google Play Services med
 2. En el **mismo proyecto de Google Cloud de la aplicación Windows**, Google Auth Platform > Clientes > Crear cliente > Android. Nombre: Skylanders Android. Nombre de paquete: mx.adolfogu.skylanders. Huella SHA-1: la obtenida del APK. Conservar el cliente Web existente. Drive API ya debe estar habilitada y la cuenta de prueba autorizada.
 3. Se solicitan openid, userinfo.email, userinfo.profile y drive.appdata. No se solicitan otros permisos de Drive, Gmail ni acceso a Mi unidad. El cliente Android se identifica por paquete y firma; no copiar client_secret o .env a Android.
 4. Actualizar la APK con el mismo certificado debug persistente, sin desinstalar la versión anterior. Se necesita un dispositivo con Servicios de Google Play disponibles.
+
+## Si Google no completa la autorización
+
+- Comprobar cliente OAuth de tipo Android en el mismo proyecto que Windows, paquete exacto y SHA-1 del certificado del APK realmente instalado (no la huella de clave pública).
+- Comprobar audiencia y usuario de prueba si la aplicación está en pruebas, Drive API y Servicios de Google Play.
+- Si aparece un código Google en ATLAS, anotarlo. Google 10 orienta a configuración; Google 7 a red. Un resultado sin Intent no permite distinguir cancelación voluntaria de otras causas. No compartir tokens, secretos ni almacén de firma.
+- Cambiar únicamente la configuración del cliente en Cloud no requiere recompilar el APK firmado con el mismo certificado. RC3 mejora el diagnóstico; no sustituye la configuración ni garantiza autorización real.
 
 ## Pruebas
 

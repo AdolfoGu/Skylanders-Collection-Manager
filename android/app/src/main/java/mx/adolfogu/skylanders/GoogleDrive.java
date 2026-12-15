@@ -11,6 +11,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.common.api.ApiException;
 import org.json.*;
 import java.io.*;
 import java.net.URL;
@@ -117,18 +118,43 @@ final class GoogleDrive {
                         }else recibir(r);
                     }catch(Exception e){terminar("error","No se pudo abrir Google","Comprueba los Servicios de Google Play.");}
                 })
-                .addOnFailureListener(activity,e->{if(vivo())terminar("error","No se pudo autorizar Google","Revisa internet, Servicios de Google Play y el cliente OAuth Android.");});
+                .addOnFailureListener(activity,e->{if(vivo())errorGoogle(e);});
         }catch(Exception e){terminar("error","Google no disponible","Puedes continuar con tu colección local.");}
     }
     boolean resultado(int req,int res,Intent data){
         if(req!=AUTORIZAR)return false;
         if(!vivo()||!ocupado)return true;
-        if(res!=Activity.RESULT_OK||data==null){
-            terminar("info","Autorización cancelada","No se modificó tu colección.");return true;
+        if(data==null){
+            terminar("warning","Google no completó la autorización","Si no cancelaste, revisa el cliente OAuth Android, la firma y la cuenta de prueba. No se modificó tu colección.");return true;
         }
-        try{recibir(Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data));}
-        catch(Exception e){terminar("error","No se autorizó Google","Revisa la cuenta y el cliente OAuth Android.");}
+        try{
+            AuthorizationResult r=Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data);
+            if(res!=Activity.RESULT_OK){
+                terminar("warning","Google no completó la autorización","Inténtalo nuevamente. No se modificó tu colección.");return true;
+            }
+            recibir(r);
+        }catch(Exception e){errorGoogle(e);}
         return true;
+    }
+    // No se registra el Intent, mensajes internos de SDK, tokens ni datos personales.
+    private void errorGoogle(Exception e){
+        if(!(e instanceof ApiException)){
+            terminar("error","No se pudo autorizar Google","Revisa internet, Servicios de Google Play y el cliente OAuth Android.");return;
+        }
+        int codigo=((ApiException)e).getStatusCode();
+        String sufijo=" (Google "+codigo+").";
+        switch(codigo){
+            case 10:
+                terminar("error","Configuración de Google incorrecta","Comprueba el cliente OAuth Android, nombre de paquete y SHA-1"+sufijo);break;
+            case 7:
+                terminar("warning","Google no tiene conexión","Revisa internet e inténtalo nuevamente"+sufijo);break;
+            case 16: case 12501:
+                terminar("info","Autorización cancelada","Si no cancelaste, revisa el consentimiento y la cuenta de prueba"+sufijo);break;
+            case 4:
+                terminar("warning","Se requiere una cuenta de Google","Comprueba que haya una cuenta de Google disponible en Android"+sufijo);break;
+            default:
+                terminar("error","No se pudo autorizar Google","Comprueba Servicios de Google Play, cliente OAuth y usuario de prueba"+sufijo);
+        }
     }
     private void recibir(AuthorizationResult r){
         String token=r.getAccessToken();

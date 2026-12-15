@@ -59,8 +59,17 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80102/);
-assert.match(gradle,/versionName '0\.8\.1-rc\.2'/);
+assert.match(gradle,/versionCode 80103/);
+assert.match(gradle,/versionName '0\.8\.1-rc\.3'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
+
+assert.ok(google.includes('getAuthorizationResultFromIntent(data)'));
+assert.ok(google.includes('((ApiException)e).getStatusCode()'));
+assert.ok(google.indexOf('getAuthorizationResultFromIntent(data)')<google.indexOf('if(res!=Activity.RESULT_OK)'));
+assert.ok(google.indexOf('if(res!=Activity.RESULT_OK)')<google.indexOf('recibir(r);',google.indexOf('if(res!=Activity.RESULT_OK)')));
+const validator=fs.readFileSync('android/toolchain/validar.sh','utf8');
+assert.ok(validator.includes('badging=$(aapt dump badging "$apk")'));
+assert.doesNotMatch(validator,/aapt dump badging[^\n]*\|\s*grep/);
+console.log('Android: diagnósticos OAuth y validación sin SIGPIPE');

@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.1 RC3 — Diagnóstico de autorización Android (en validación)
+
+- RC2 instalada con login ATLAS visible; Google no completó la autorización. No se confirma aún la causa del fallo OAuth.
+- Distingue resultados de autorización y códigos ApiException; nunca acepta una autorización cuyo resultado no sea RESULT_OK. No registra tokens, Intent ni mensajes internos.
+- Evita SIGPIPE en la validación APK capturando la salida completa de aapt antes de filtrarla. El validador corregido también sirve para la RC2.
+- No cambia permisos, almacenamiento, sincronización, diseño ni lógica SAV. Compilación y autenticación física pendientes.
+
 ## v0.8.1 RC2 — Acceso Android ATLAS (en validación)
 
 - Reutiliza el login de escritorio como pantalla Android independiente, con autorización nativa, confirmación explícita de cuenta y alternativa local.
