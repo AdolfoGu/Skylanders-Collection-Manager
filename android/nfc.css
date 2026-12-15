@@ -17,3 +17,13 @@
 .nfc-identified-card img{width:88px;height:100px;object-fit:contain;background:white;border-radius:12px}
 .nfc-identified-body{min-width:0;display:grid;align-content:center;gap:4px;overflow-wrap:anywhere}
 .nfc-identified-card .nfc-actions{grid-column:1/-1}
+
+/* Pantalla de escaneo centrada, como la referencia ATLAS; no simula lectura. */
+#android-nfc-panel{gap:16px;padding:16px;border-radius:16px;box-shadow:none;background:var(--surface)}
+#android-nfc-status[data-mode=listo],#android-nfc-status[data-mode=leyendo]{display:grid;justify-items:center;text-align:center;gap:12px;background:transparent;border:0;padding:24px 12px;color:var(--ink)}
+#android-nfc-status[data-mode=listo]>.ui-icon,#android-nfc-status[data-mode=leyendo]>.ui-icon{width:36px;height:36px;margin:0;color:var(--accent)}
+#android-nfc-status[data-mode=listo] strong,#android-nfc-status[data-mode=leyendo] strong{font-size:17px}
+#android-nfc-status[data-mode=listo] p,#android-nfc-status[data-mode=leyendo] p{color:var(--muted);font-size:14px;line-height:1.6;margin-top:12px}
+#android-nfc-panel .nfc-actions button{width:100%;border-radius:12px}
+#android-nfc-details summary{cursor:pointer;min-height:48px;padding:12px 0;color:var(--muted);font-weight:600}
+#android-nfc-details #android-nfc-data{margin-top:4px}

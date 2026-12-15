@@ -10,6 +10,7 @@ node android/tests/login.test.cjs
 node android/tests/sync.test.cjs
 node android/tests/nfc.test.cjs
 node android/tests/identity.test.cjs
+node android/tests/catalog-coverage.cjs /catalog/seed.json /output/cobertura-nfc.json
 mkdir -p /tmp/skylanders-nfc-test
 javac -encoding UTF-8 --release 17 -d /tmp/skylanders-nfc-test android/app/src/main/java/mx/adolfogu/skylanders/NfcIdentity.java android/tests/NfcIdentityTest.java
 java -cp /tmp/skylanders-nfc-test mx.adolfogu.skylanders.NfcIdentityTest

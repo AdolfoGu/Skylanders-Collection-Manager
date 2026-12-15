@@ -12,14 +12,14 @@
   const leyendo=s.estado==='leyendo';
   const tono=s.estado==='detectado'?'success':s.estado==='error'?'error':['sin-nfc','desactivado','tiempo','pausado'].includes(s.estado)?'warning':'info';
   const c=el('div');c.append(el('strong',String(s.titulo||'Lector NFC')),el('p',String(s.detalle||'')));
-  estado.dataset.tone=tono;estado.replaceChildren(icono({success:'exito',error:'error',warning:'aviso',info:'info'}[tono]),c);
+  estado.dataset.tone=tono;estado.dataset.mode=s.estado;estado.replaceChildren(icono(['listo','leyendo'].includes(s.estado)?'nfc':{success:'exito',error:'error',warning:'aviso',info:'info'}[tono]),c);
   iniciar.hidden=!s.disponible||!s.habilitado||leyendo;
   iniciar.disabled=pendiente;
-  iniciar.textContent=s.estado==='detectado'?'Escanear otra etiqueta':'Iniciar lectura';
+  iniciar.textContent=s.estado==='detectado'?'Escanear otra etiqueta':'Iniciar lectura NFC';
   cancelar.hidden=!leyendo;
   ajustes.hidden=!s.disponible||s.habilitado;
   const r=s.estado==='detectado'?s.resultado:null;
-  datos.hidden=!r;datos.replaceChildren();
+  datos.hidden=!r;datos.replaceChildren();$n('android-nfc-details').hidden=!r;
   identidad.hidden=!r;identidad.replaceChildren();
   if(!r)return;
   mostrarIdentidad(r);
@@ -47,9 +47,10 @@
   try{d=leerIdentidadNfc(JSON.stringify(r.identidad));resultado=identificarNfc(d,items);}
   catch{bloque.append(el('h3','Identidad no válida'),el('p','No se asignó ninguna figura.','muted'));return;}
   bloque.append(el('p','Personaje: '+d.personaje+' · Variante: '+d.variante,'muted'));
-  if(!resultado.referencia){bloque.append(el('h3','Identidad aún no catalogada'),el('p','No se buscarán coincidencias por aproximación. Conserva estos dos códigos para ampliar el diccionario.','muted'));return;}
+  if(!resultado.referencia){bloque.append(el('h3','Identidad aún no catalogada'),el('p','La identidad digital se leyó correctamente, pero el diccionario no contiene este par. No se asignará una figura incorrecta.','muted'));return;}
   bloque.append(el('h3',resultado.referencia));
   if(!resultado.coincidencias.length){bloque.append(el('p','La referencia no tiene una coincidencia exacta en el catálogo.','muted'));return;}
+  if(resultado.parcial||resultado.dudosa)bloque.append(el('p',resultado.parcial?'Mitad SWAP Force: el código no confirma la figura completa. Consulta la ficha; registra la figura completa desde el catálogo.':'Variante documentada con dudas. Consulta la ficha, pero no se habilita adquisición NFC.','muted'));
   bloque.append(el('p',resultado.coincidencias.length>1?'Hay varias coincidencias. Compara la edición física y elige el registro correcto.':'Comprueba la figura y su edición. El código digital no demuestra autenticidad.','muted'));
   for(const i of resultado.coincidencias){
    const tarjeta=el('div',undefined,'nfc-identified-card');
@@ -61,7 +62,7 @@
     return items.find(x=>x.id===i.id&&x.name===i.name&&x.series===i.series)||null;
    }
    acciones.append(button('Ver ficha',()=>{const x=actual();if(x)abrirFicha(x);else notify('Espera a que termine la operación o vuelve a escanear.');},'secondary','juego'));
-   if(collectible(i)){
+   if(collectible(i)&&!resultado.parcial&&!resultado.dudosa){
     const agregar=button('Registrar adquisición',()=>{
      const x=actual();if(!x||!collectible(x)||x.quantity>=10000){notify('No se puede registrar ahora. Comprueba la cantidad o vuelve a escanear.');return;}
      // Reutiliza el diálogo y el POST de movimiento existentes. No escribe por escanear.
@@ -83,7 +84,7 @@
   if(actual===abierta)return;
   abierta=actual;anterior='';
   if(abierta){enviar('estado');render(true);}
-  else{pendiente=false;identidad.hidden=true;identidad.replaceChildren();datos.hidden=true;datos.replaceChildren();enviar('salir');}
+  else{pendiente=false;identidad.hidden=true;identidad.replaceChildren();datos.hidden=true;datos.replaceChildren();$n('android-nfc-details').hidden=true;enviar('salir');}
  }
  iniciar.onclick=()=>{if(!abierta||pendiente||iniciar.hidden)return;pendiente=true;iniciar.disabled=true;enviar('iniciar');setTimeout(()=>{pendiente=false;render(true);},350);};
  cancelar.onclick=()=>{if(abierta){enviar('cancelar');}};

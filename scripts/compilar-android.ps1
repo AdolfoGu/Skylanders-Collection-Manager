@@ -34,11 +34,11 @@ try {
       '--env',"SKYLANDERS_COMMIT=$commit",$AndroidImage,
       'bash','-ec','tar -xf /input/fuente.tar -C /work; bash /work/android/toolchain/compilar.sh')
     Invoke-AndroidDocker -Argumentos $argsDocker
-    foreach ($nombre in @('Skylanders.apk','Skylanders.apk.sha256','validacion.txt')) {
+    foreach ($nombre in @('Skylanders.apk','Skylanders.apk.sha256','validacion.txt','cobertura-nfc.json')) {
         $origen = Join-Path (Join-Path $temporal 'salida') $nombre
         if (-not (Test-Path -LiteralPath $origen -PathType Leaf)) { throw "Falta el resultado $nombre." }
     }
-    foreach ($nombre in @('Skylanders.apk','Skylanders.apk.sha256','validacion.txt')) {
+    foreach ($nombre in @('Skylanders.apk','Skylanders.apk.sha256','validacion.txt','cobertura-nfc.json')) {
         Copy-Item -LiteralPath (Join-Path (Join-Path $temporal 'salida') $nombre) -Destination (Join-Path $AndroidOutput $nombre) -Force
     }
     Write-Host "APK VALIDADA: $(Join-Path $AndroidOutput 'Skylanders.apk')" -ForegroundColor Green

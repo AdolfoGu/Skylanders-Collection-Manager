@@ -1,4 +1,4 @@
-# Android — v0.8.3 RC1
+# Android — v0.8.3 RC2
 
 Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni servidor remoto; desde v0.8.1 RC1 se permite internet para autorización y lectura nativas de Google Drive. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
 
@@ -33,3 +33,5 @@ Desde v0.8.1 RC1 permite [vinculación de cuenta Google y recuperación manual d
 La APK es debug, no una publicación de Play Store. La validación web mediante Docker sigue aislada de Android; el compilador Android ejecuta las comprobaciones estructurales con Node incluido. Compilación Android, instalación real, selector de documentos, imágenes, recuperación SAV y regresión desktop deben validarse. Las pruebas Linux no prueban JNI ni Android. No se debe anunciar un binario listo hasta generarlo y verificarlo.
 
 Desde v0.8.3 RC1, Escanear intenta leer exclusivamente el encabezado de identidad MIFARE Classic 1K y permite revisar una adquisición mediante el diálogo de cantidad existente. Cobertura inicial limitada a 43 pares; sin escritura de etiqueta. Ver [NFC](nfc.md).
+
+RC2 integra 644 pares NFC y genera `cobertura-nfc.json` en `dist/android` durante la compilación. El informe excluye cantidades, notas y progreso. Ver [NFC](nfc.md).

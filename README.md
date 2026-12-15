@@ -153,3 +153,7 @@ Lectura de UID, tecnologías y metadatos públicos desde Escanear, sin modificar
 ## v0.8.3 RC1 — Identificación y adquisición mediante NFC
 
 Lectura de encabezado de identidad comprobado en Android compatible y coincidencias con 43 pares de referencia. Ficha y adquisición mediante diálogo de cantidad existente, sin escritura de etiquetas. [Alcance y pruebas](docs/nfc.md). En validación.
+
+## v0.8.3 RC2 — Diccionario NFC integrado
+
+644 pares de identidad, disponibles offline en Windows y Android. Auditoría de correspondencia del catálogo en `dist/android/cobertura-nfc.json` al compilar. [Fuentes y límites](docs/nfc.md). No se promete cobertura física total ni se aprende por UID. En validación.

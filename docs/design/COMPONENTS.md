@@ -81,3 +81,7 @@ Reutilizar Escanear, `.progress-panel`, `.atlas-feedback`, botones principales/s
 ### Identificación y adquisición NFC (v0.8.3 RC1)
 
 Muestra identidad comprobada, referencia desconocida, coincidencia exacta o varias alternativas. Reutiliza foto y ficha, cantidad actual y botón Registrar adquisición; abre el diálogo existente con +1 preparado. Nunca escribe por leer. No asocia por UID, no presupone autenticidad, no asigna desconocidos ni adquiere referencias no coleccionables. Mantiene metadatos y alternativa de portal.
+
+### Escanear Android RC2
+
+Estado inicial centrado, icono NFC local, título y ayuda, acción principal real (no simulación). Metadatos técnicos en details/summary; identificación y cantidades como prioridad, ambas paletas. Mitades y variantes dudosas: aviso, sin adquisición NFC. No registrar asociaciones manuales ni almacenar UID.
