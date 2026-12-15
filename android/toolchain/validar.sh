@@ -29,7 +29,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         raise SystemExit("Perfil o Drive Android incorrectos")
     if not {"assets/web/android-nfc.js","assets/web/android-nfc.css"}.issubset(names):
         raise SystemExit("Faltan recursos NFC Android")
-    if b'id="android-nfc-start"' not in z.read("assets/web/index.html") or b'nfcEstado' not in z.read("assets/web/android-nfc.js"):
+    if b'id="android-nfc-start"' not in z.read("assets/web/index.html") or b'id="android-nfc-identity"' not in z.read("assets/web/index.html") or b'nfcEstado' not in z.read("assets/web/android-nfc.js") or b'mostrarIdentidad' not in z.read("assets/web/android-nfc.js"):
         raise SystemExit("Lector NFC Android incorrecto")
     rows=json.loads(z.read("assets/catalog/seed.json"))
     if not rows or any(r["quantity"]!=0 or r["notes"] or r["location"] or r["wishlist"] or r["purchase_cents"] or r["value_cents"] for r in rows):
