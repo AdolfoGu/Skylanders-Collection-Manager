@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80303/);
-assert.match(gradle,/versionName '0\.8\.3-rc\.3'/);
+assert.match(gradle,/versionCode 80304/);
+assert.match(gradle,/versionName '0\.8\.3-rc\.4'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -99,3 +99,13 @@ console.log('Android NFC: hardware opcional, lectura única de metadatos y ciclo
 assert.ok(app.includes("async function abrirCantidad(i,avisoNfc='')"));
 assert.ok(app.includes('aviso.hidden=!avisoNfc;aviso.replaceChildren();'));
 assert.ok(fs.readFileSync('web/index.html','utf8').includes('id="quantity-nfc-warning"'));
+
+// El tema nativo no modifica dimensiones, navegación ni rutas de datos.
+const barras=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/SystemBarsTheme.java','utf8');
+for(const s of ['0xff10111b','0xfff4f3fa','APPEARANCE_LIGHT_STATUS_BARS','APPEARANCE_LIGHT_NAVIGATION_BARS','SYSTEM_UI_FLAG_LIGHT_STATUS_BAR','SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR','setNavigationBarContrastEnforced(false)'])assert.ok(barras.includes(s),s);
+assert.ok(java.includes('public void tema(String valor)'));
+assert.ok(java.includes('getSharedPreferences("atlas_apariencia",MODE_PRIVATE)'));
+assert.ok(java.includes('SystemBarsTheme.aplicar(getWindow(),root,temaOscuro)'));
+assert.ok(pack.includes('ROOT/"android/theme.js"'));
+assert.ok(validator.includes('native.tema(tema)'));
+console.log('Android ATLAS: tema de barras nativas, tokens e integración correctos');

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd /work
+node --check android/theme.js
+node android/tests/theme.test.cjs
 node --check android/bridge.js
 node --check android/drive.js
 node --check android/login.js
@@ -17,6 +19,8 @@ java -cp /tmp/skylanders-nfc-test mx.adolfogu.skylanders.NfcIdentityTest
 # Comprueba también el lector Android antes de compilar Rust y ejecutar Gradle.
 javac -encoding UTF-8 --release 17 -cp "$ANDROID_HOME/platforms/android-35/android.jar:/tmp/skylanders-nfc-test" -d /tmp/skylanders-nfc-test android/app/src/main/java/mx/adolfogu/skylanders/NfcReader.java
 echo 'NFC: compilación Java del lector correcta'
+javac -encoding UTF-8 --release 17 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d /tmp/skylanders-nfc-test android/app/src/main/java/mx/adolfogu/skylanders/SystemBarsTheme.java
+echo 'ATLAS: compilación Java de barras del sistema correcta'
 python3 scripts/preparar_android.py /catalog
 cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o android/app/generated/jniLibs build --release --lib
 gradle --no-daemon -p android :app:assembleDebug
