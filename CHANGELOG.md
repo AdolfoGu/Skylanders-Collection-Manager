@@ -7,7 +7,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Integra lector de metadatos NFC en Escanear de Atlas; hardware opcional, estado desactivado, ajustes, lectura única, cancelación, tiempo límite y cierre por ciclo de vida.
 - UID, tecnologías y propiedades públicas NFC-A/MIFARE cuando estén disponibles. Sin lectura de sectores protegidos, escritura, identificación automática ni movimientos de inventario.
 - Mantiene portal USB, JSON manual, Google Login, Drive y SQLite. Sin cambios en lógica de sincronización.
-- Añade pruebas estructurales y simulación de interfaz; compilación y lectura física pendientes.
+- Node --check correcto y 7/7 escenarios de interfaz simulados localmente, con fuente NFC comprobada por hash Git. Pruebas estructurales añadidas al proceso de compilación; compilación Java/Android, accesibilidad y lectura física pendientes.
 
 ## v0.8.1 RC4 — Sincronización automática Android (aceptación funcional aprobada)
 

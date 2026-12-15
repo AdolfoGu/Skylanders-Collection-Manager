@@ -29,6 +29,7 @@ final class NfcReader {
     private long sesion;
     private Runnable vencimiento;
     private JSONObject resultado;
+    private String estadoActual="";
 
     NfcReader(Activity a){
         activity=a;
@@ -42,6 +43,7 @@ final class NfcReader {
         try{return adapter!=null&&adapter.isEnabled();}catch(RuntimeException e){return false;}
     }
     private void publicar(String estadoActual,String titulo,String detalle){
+        this.estadoActual=estadoActual;
         try{
             estado=new JSONObject().put("estado",estadoActual).put("titulo",titulo).put("detalle",detalle)
                 .put("disponible",adapter!=null).put("habilitado",habilitado())
@@ -58,19 +60,19 @@ final class NfcReader {
         if(cerrado)return;
         if(adapter==null){detener();resultado=null;publicar("sin-nfc","NFC no disponible","Este teléfono no dispone de un lector NFC compatible.");return;}
         if(!habilitado()){detener();resultado=null;publicar("desactivado","NFC desactivado","Activa NFC en los ajustes del teléfono para escanear.");return;}
-        if(activo||resultado!=null)return;
+        if(activo||resultado!=null||"tiempo".equals(estadoActual)||"error".equals(estadoActual)||"pausado".equals(estadoActual))return;
         publicar("listo","Listo para escanear","Acerca una figura a la parte trasera del teléfono después de iniciar.");
     }
     void reanudar(){if(!cerrado){visible=true;refrescar();}}
     void pausar(){visible=false;if(activo){detener();resultado=null;publicar("pausado","Lectura detenida","Vuelve a iniciar cuando regreses a Escanear.");}}
-    void salir(){detener();resultado=null;refrescar();}
+    void salir(){detener();resultado=null;estadoActual="";refrescar();}
     void cerrar(){cerrado=true;visible=false;detener();resultado=null;main.removeCallbacksAndMessages(null);}
     void accion(String a){
         if(cerrado||a==null)return;
         switch(a){
             case "estado":refrescar();break;
             case "salir":salir();break;
-            case "cancelar":detener();resultado=null;refrescar();break;
+            case "cancelar":salir();break;
             case "ajustes":
                 if(visible&&adapter!=null&&!habilitado()){
                     try{activity.startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));}
@@ -83,7 +85,7 @@ final class NfcReader {
     }
     private void iniciar(){
         if(!visible||activo||cerrado)return;
-        resultado=null;refrescar();
+        resultado=null;estadoActual="";refrescar();
         if(adapter==null||!habilitado())return;
         final long ticket=++sesion;
         activo=true;
