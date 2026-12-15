@@ -2,12 +2,14 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.8.3 RC3 — Adquisición SWAP Force y persistencia del resultado (en validación)
+## v0.8.3 RC3 — Adquisición SWAP Force y persistencia del resultado (aceptación aprobada)
+
+- El usuario autorizó el cierre de v0.8.3 RC3 y la integración en main: adquisición SWAP Force, persistencia del resultado escaneado, auditoría de cobertura del catálogo y homologación visual ATLAS aceptadas. Se conserva el diccionario de 644 pares y la advertencia de verificar ambas mitades. No se recibió el archivo cobertura-nfc.json, por lo que no se certifica un porcentaje de cobertura ni se afirma identificación universal. No se aportaron el checklist RC3 desglosado, la salida independiente del validador APK o su SHA-256. Se acepta el alcance funcional conforme a la confirmación del usuario.
 
 - Permite adquirir figuras SWAP Force con coincidencia de catálogo a partir de una mitad, con advertencia visible también en el diálogo de cantidad. El usuario verifica ambas mitades y edición antes de guardar. Variantes no SWAP dudosas y registros no coleccionables siguen sin adquisición NFC.
 - Abrir/cerrar ficha o cantidad conserva el resultado de la lectura finalizada; tras guardar, se actualiza cantidad al recargar el catálogo. No hay adquisición automática ni repetición del movimiento por cerrar un diálogo.
 - Abrir un diálogo durante una búsqueda activa sigue cancelando el lector. Cambiar de sección, dejar la aplicación o iniciar otro escaneo limpia el resultado.
-- Amplía pruebas de identidad y flujo de diálogos; conserva diccionario de 644 pares, núcleo Java NFC, API de movimientos, SQLite y Drive. Compilación y pruebas físicas RC3 pendientes.
+- Amplía pruebas de identidad y flujo de diálogos; conserva diccionario de 644 pares, núcleo Java NFC, API de movimientos, SQLite y Drive. Aceptación del usuario registrada; sin resultados independientes de compilación y validación estructural RC3 aportados.
 
 ## v0.8.3 RC2 — Diccionario NFC y Escanear ATLAS (en validación)
 
