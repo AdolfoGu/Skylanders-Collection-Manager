@@ -73,3 +73,7 @@ Los avisos de guardado utilizan `.atlas-feedback`, con icono, título, explicaci
 | Error | Explicación persistente, entrada conservada y recuperación posible |
 | Acción irreversible | Nombrar el artículo, explicar consecuencias y permitir cancelar |
 | Lector experimental | Validar el JSON con [nfc.js](../../web/nfc.js), presentar coincidencias y pedir revisión física. Una consulta no modifica la colección |
+
+## Lector NFC nativo Android (v0.8.2 RC1)
+
+Reutilizar Escanear, `.progress-panel`, `.atlas-feedback`, botones principales/secundarios y tokens existentes. Estado listo, hardware ausente, desactivado, lectura, detectado, cancelación, tiempo agotado y error. Mostrar UID y tecnologías como texto, no como identificación de personaje. Controles de 48 px CSS como objetivo táctil, no pedir escritura ni modificar inventario. Detener al abandonar la vista o la actividad. Mantener alternativa JSON del portal y ambas paletas; pruebas reales de TalkBack y hardware pendientes.
