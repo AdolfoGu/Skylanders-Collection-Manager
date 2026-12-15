@@ -1,0 +1,31 @@
+# Android — v0.8.0 RC1
+
+Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni permiso INTERNET. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
+
+## Compilar en Windows
+
+Usa Docker Desktop con contenedores Linux únicamente como entorno de compilación. No se instala Android Studio, Java, Gradle ni Rust en Windows y no se instala Docker en Android.
+
+Desde la raíz de la misma instalación, cambia a la rama Android y ejecuta:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
+```
+
+El script prepara la imagen automáticamente si falta y solicita aceptar las licencias del SDK. Descarga las herramientas oficiales, verifica SHA-256 de las distribuciones de Gradle y command-line tools, instala SDK 35, NDK 28.2 y cargo-ndk 4.1.2. Reutiliza cachés locales de Docker. La primera preparación necesita internet y varios GB disponibles. La imagen es para Linux amd64; ARM64 y x86_64 son las arquitecturas del APK.
+
+Opcionalmente ejecutar preparar-android.ps1 por separado. El código se obtiene de git archive del commit actual; el script rechaza cambios rastreados sin confirmar. Solo monta seed.json e images en lectura, no .env, ni SQLite, ni SAV. La firma debug se conserva en %LOCALAPPDATA%\Skylanders-Collection-Manager\android-firma; respáldala en privado, no la borres ni publiques. No es firma de producción.
+
+La APK aparece en dist/android/Skylanders.apk junto a su SHA-256 y validacion.txt tras verificar la firma, alineación, contenido, arquitecturas y catálogo sin progreso personal. Si falla, no se publica el resultado de esa ejecución; un APK previo puede seguir en la carpeta. Para repetir la comprobación sin red, ejecutar scripts/validar-android.ps1. No se instala automáticamente en el teléfono.
+
+Referencias: https://developer.android.com/studio, https://developer.android.com/tools/sdkmanager, https://gradle.org/release-checksums/, https://developer.android.com/build/releases/agp-8-10-0-release-notes.
+
+## Primer uso
+
+Se inicia con el catálogo base y las cantidades a cero, para no distribuir el progreso personal. Desde Windows exporta un SAV y transfiérelo al teléfono. En Mi perfil > Datos y respaldo > Recuperar colección, selecciona el archivo, revisa y confirma. Los registros, cantidades e historial se conservan en SQLite privado; las fotografías empaquetadas se consultan por nombre. Las fotos que no estén en la APK no se recuperan mediante SAV. Exportar e importar usan el selector de documentos del sistema. La lectura del archivo se limita a 16 MB y la URI del proveedor no se entrega a WebView; el SAV llega al mismo flujo de validación y confirmación que en Windows. Al desinstalar se elimina la base local; exporta un SAV antes.
+
+## Alcance y límites
+
+No incluye Google Login, Drive ni NFC físico todavía. Los controles de Drive se deshabilitan y se anuncia la fase pendiente. Se reutiliza el flujo de identificación JSON experimental, no se escribe una etiqueta. La aplicación no se comunica con la versión web. No copiar secretos OAuth de escritorio a Android. La fase siguiente requiere OAuth nativo y almacenamiento seguro de credenciales. No se garantiza disponibilidad del catálogo completo si faltan archivos originales en el equipo de compilación.
+
+La APK es debug, no una publicación de Play Store. La validación web mediante Docker sigue aislada de Android; el compilador Android ejecuta las comprobaciones estructurales con Node incluido. Compilación Android, instalación real, selector de documentos, imágenes, recuperación SAV y regresión desktop deben validarse. Las pruebas Linux no prueban JNI ni Android. No se debe anunciar un binario listo hasta generarlo y verificarlo.

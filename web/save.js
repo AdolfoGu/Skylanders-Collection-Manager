@@ -38,7 +38,7 @@ else (()=>{
    if(descargando)return;descargando=true;
    for(const id of ['save-download','save-previous'])$s(id).disabled=true;
    estado('info','Preparando archivo','Se está generando una copia de tu colección.');
-   try{const g=await api(ruta);saveFile(nombre,JSON.stringify(g,null,2),'application/json');estado('success','Archivo preparado','Revisa las descargas de tu navegador. Guárdalo en un lugar privado.');}
+   try{const g=await api(ruta);saveFile(nombre,JSON.stringify(g,null,2),'application/json');estado('success','Archivo preparado',window.SkylandersAndroid?'Elige el destino en el selector de Android.':'Revisa las descargas de tu navegador. Guárdalo en un lugar privado.');}
    catch(e){estado(e.status===404?'info':'error',...mensajeGuardado(e,ruta==='save/previous'?'previous':'download'));}
    finally{descargando=false;for(const id of ['save-download','save-previous'])$s(id).disabled=false;}
  }

@@ -1,0 +1,35 @@
+
+plugins { id 'com.android.application' }
+android {
+    namespace 'mx.adolfogu.skylanders'
+    compileSdk 35
+    ndkVersion '28.2.13676358'
+    defaultConfig {
+        applicationId 'mx.adolfogu.skylanders'
+        minSdk 26
+        targetSdk 35
+        versionCode 80001
+        versionName '0.8.0-rc.1'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main {
+            assets.srcDirs = ['generated/assets']
+            jniLibs.srcDirs = ['generated/jniLibs']
+        }
+    }
+}
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!file('generated/assets/catalog/seed.json').isFile() || !file('generated/assets/web/index.html').isFile())
+            throw new GradleException('Ejecuta scripts/compilar-android.ps1 desde la raíz.')
+        ['arm64-v8a','x86_64'].each { abi ->
+            if (!file("generated/jniLibs/${abi}/libskylanders_collection_manager.so").isFile())
+                throw new GradleException("Falta el núcleo Rust para ${abi}.")
+        }
+    }
+}

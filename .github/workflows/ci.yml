@@ -27,6 +27,9 @@ jobs:
       - run: node tests/conflictos.test.cjs
       - run: node tests/autorizacion-drive.test.cjs
       - run: node tests/acordeones.test.cjs
+      - run: node --check android/bridge.js
+      - run: node android/tests/android.test.cjs
+      - run: python3 -m py_compile scripts/preparar_android.py
       - run: node tests/avisos.test.cjs
       - run: node --check web/theme.js
       - run: node tests/temas.test.cjs

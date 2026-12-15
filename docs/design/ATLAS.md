@@ -44,7 +44,7 @@ Al proponer una acción nueva, identifica primero si ya existe un acceso equival
 
 | Disponible | Pendiente de implementación o validación |
 |---|---|
-| Web adaptable, perfil, temas, SQLite y respaldo JSON | APK, operación local sin red en el teléfono y sincronización SAV/JSON con Drive |
+| Web adaptable, perfil, temas, SQLite y respaldo JSON; código base APK autónoma | Compilación e instalación Android, OAuth nativo, sincronización SAV/JSON entre plataformas |
 | Consulta experimental del JSON del lector auxiliar USB | Lectura NFC nativa y pruebas físicas por dispositivo |
 
 Para una futura lectura NFC, contempla lector ausente, lectura, resultado desconocido, coincidencia, revisión y confirmación. Nunca escribas etiquetas ni agregues piezas automáticamente. Para Drive, contempla conexión, pendientes, progreso, error, reintento, conflicto por dispositivo y copia previa a restaurar. Mantén separado el consentimiento de Drive del inicio de sesión con Google.

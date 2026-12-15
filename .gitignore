@@ -13,3 +13,15 @@ __pycache__/
 !.env.example
 
 *.sav
+
+/android/.gradle/
+/android/local.properties
+/android/build/
+/android/app/build/
+/android/app/generated/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+/dist/android/

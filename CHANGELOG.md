@@ -2,10 +2,21 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.7.4 RC2 — Menús desplegables (en validación)
+## v0.8.0 RC1 — Base Android autónoma (en desarrollo)
+
+- Añade aplicación Android con recursos ATLAS y núcleo Rust/SQLite interno mediante JNI, sin servidor ni acceso de red.
+- Empaqueta catálogo base y fotografías locales; importa y exporta SAV mediante selector del sistema. No incorpora progreso ni credenciales al APK.
+- Limita el acceso a documentos al selector de Android; el puente no recibe URI de proveedores ni permite navegar a sitios externos.
+- Separa las dependencias de autenticación de escritorio del núcleo Android y conserva las validaciones de Docker independientes.
+- Automatiza el entorno de compilación con Docker Desktop en Windows, verifica distribuciones, conserva firma debug local y valida la APK antes de exportarla a dist/android.
+- Unifica el icono de lanzamiento Android con el rombo original de Atlas, en lila sobre fondo oscuro, con recurso adaptativo.
+- Corrige el argumento de cargo-ndk 4.1.2 a --platform 26; -p selecciona un paquete Cargo. Conserva la imagen Docker ya instalada. Primera ejecución: SDK, Gradle, NDK y catálogo (603 registros, 623 fotos sin faltantes) preparados correctamente; compilación bloqueada por argumento, reintento pendiente.
+- Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física pendientes.
+
+## v0.7.4 RC2 — Menús desplegables (integrada en main)
 
 - Convierte Google Drive y Datos y respaldo en desplegables independientes, cerrados inicialmente; mantiene los avisos fuera de los menús para que los errores no se oculten.
-- Conserva las acciones y sus identificadores, sin modificar la lógica de sincronización ni de recuperación. Añade pruebas estructurales y documenta el patrón Atlas.
+- Conserva las acciones y sus identificadores, sin modificar la lógica de sincronización ni de recuperación. Añade pruebas estructurales y documenta el patrón Atlas. Ocho comprobaciones funcionales aprobadas; PR #22 fusionado (`93920c7`) con árbol idéntico. Validación automatizada específica de RC2 no confirmada.
 
 ## v0.7.4 RC1 — Autorización persistente (integrada en main)
 

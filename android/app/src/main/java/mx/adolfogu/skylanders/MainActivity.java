@@ -1,0 +1,174 @@
+package mx.adolfogu.skylanders;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Build;
+import android.graphics.Insets;
+import android.view.WindowInsets;
+import android.view.View;
+import android.webkit.*;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.Locale;
+
+public final class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String ORIGIN = "https://" + HOST;
+    private static final int ABRIR=810, GUARDAR=811, MAX=16*1024*1024;
+    private static final String CSP="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; connect-src 'self'";
+    private WebView web;
+    private volatile byte[] pendiente;
+    private volatile boolean exportando, importando;
+    private final AtomicReference<String> importacion=new AtomicReference<>();
+    private FrameLayout root;
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        root=new FrameLayout(this); root.setBackgroundColor(0xff10111b); setContentView(root);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,w)->{
+                Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(i.left,i.top,i.right,i.bottom);return w;
+            });
+            root.requestApplyInsets();
+        }
+        mensaje("Preparando colección…");
+        new Thread(()->{
+            boolean ok=false;
+            try(InputStream in=getAssets().open("catalog/seed.json")){
+                ok=NativeCore.iniciar(getFilesDir().getAbsolutePath(),leer(in,MAX));
+            }catch(Exception|LinkageError ignored){}
+            final boolean listo=ok;
+            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;if(listo)mostrar();else mensaje("No se pudo abrir la colección. Reinstala una compilación válida sin borrar los datos existentes.");});
+        },"skylanders-inicio").start();
+    }
+    private void mensaje(String s){
+        root.removeAllViews();TextView t=new TextView(this);t.setText(s);t.setTextColor(0xfffaf9ff);t.setTextSize(18);t.setGravity(android.view.Gravity.CENTER);t.setPadding(24,24,24,24);
+        root.addView(t,new FrameLayout.LayoutParams(-1,-1));
+    }
+    private static byte[] leer(InputStream in,int max)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;
+        while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("Archivo grande");out.write(b,0,n);}return out.toByteArray();
+    }
+    private static boolean local(Uri u){
+        return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
+    }
+    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p));}
+    private static WebResourceResponse bloqueado(){
+        Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");
+        return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",headers,new ByteArrayInputStream(new byte[0]));
+    }
+    private WebResourceResponse recurso(Uri u){
+        if(!local(u))return bloqueado();
+        String p=u.getPath(),asset,mime;
+        if(p==null)return bloqueado();
+        if(pagina(u)){asset="web/index.html";mime="text/html";}
+        else if(p.matches("/[A-Za-z0-9_-]+\\.js")){asset="web"+p;mime="application/javascript";}
+        else if(p.matches("/[A-Za-z0-9_-]+\\.css")){asset="web"+p;mime="text/css";}
+        else if(p.matches("/assets/[A-Za-z0-9_-]+\\.svg")){asset="web"+p;mime="image/svg+xml";}
+        else if(p.matches("/images/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,199}")){
+            asset="catalog"+p;String ext=p.toLowerCase(Locale.ROOT);
+            mime=ext.endsWith(".png")?"image/png":ext.endsWith(".webp")?"image/webp":ext.endsWith(".gif")?"image/gif":"image/jpeg";
+        }else return bloqueado();
+        try{
+            Map<String,String> headers=new HashMap<>();headers.put("Content-Security-Policy",CSP);headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");
+            return new WebResourceResponse(mime,mime.startsWith("image/")?null:"UTF-8",200,"OK",headers,getAssets().open(asset));
+        }catch(IOException e){return bloqueado();}
+    }
+    private void mostrar(){
+        web=new WebView(this);
+        WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
+        WebView.setWebContentsDebuggingEnabled(false);
+        web.addJavascriptInterface(new Puente(),"SkylandersNative");
+        web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return "GET".equals(r.getMethod())?recurso(r.getUrl()):bloqueado();}
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.isForMainFrame()||!pagina(r.getUrl());}
+        });
+        // Ninguna URI del proveedor de documentos se entrega al contenido web.
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
+                cb.onReceiveValue(null);return true;
+            }
+        });
+        root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
+    }
+    private final class Puente {
+        @JavascriptInterface public String request(String method,String path,String body){
+            if(method==null||path==null||body==null||body.length()>MAX)return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
+            byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";
+            try{byte[] r=NativeCore.solicitar(method,path,b);return r==null?"{\"status\":500,\"body\":\"Error interno.\"}":new String(r,StandardCharsets.UTF_8);}
+            catch(RuntimeException|LinkageError e){return "{\"status\":500,\"body\":\"Error interno.\"}";}
+        }
+        @JavascriptInterface public synchronized boolean abrir(){
+            if(importando||exportando)return false;importando=true;
+            importacion.set(null);
+            runOnUiThread(()->{
+                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,ABRIR);}
+                catch(Exception e){importando=false;aviso("No se pudo abrir el selector.");}
+            });return true;
+        }
+        @JavascriptInterface public String tomarPartida(){return importacion.getAndSet(null);}
+        @JavascriptInterface public synchronized boolean guardar(String nombre,String contenido,String tipo){
+            if(nombre==null||contenido==null||tipo==null||!nombre.matches("skylanders[A-Za-z0-9_.-]{0,90}\\.(sav|json|csv)")||contenido.length()>MAX*2)return false;
+            if(!tipo.equals("application/json")&&!tipo.equals("text/csv;charset=utf-8"))return false;
+            if(exportando||importando)return false;
+            byte[] bytes=contenido.getBytes(StandardCharsets.UTF_8);if(bytes.length>MAX*2)return false;
+            exportando=true;pendiente=bytes;
+            runOnUiThread(()->{
+                try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(tipo.startsWith("text/csv")?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,nombre);startActivityForResult(i,GUARDAR);}
+                catch(Exception e){pendiente=null;exportando=false;aviso("No se pudo abrir el destino de guardado.");}
+            });return true;
+        }
+    }
+    @Override protected void onActivityResult(int req,int res,Intent data){
+        super.onActivityResult(req,res,data);
+        Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
+        if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
+        if(req==ABRIR){
+            if(uri==null){importando=false;return;}
+            final Uri origen=uri;
+            new Thread(()->{
+                String texto=null;
+                try(InputStream in=getContentResolver().openInputStream(origen)){
+                    if(in!=null)texto=new String(leer(in,MAX),StandardCharsets.UTF_8);
+                }catch(IOException|SecurityException ignored){}
+                final String listo=texto;
+                runOnUiThread(()->{
+                    importando=false;
+                    if(isDestroyed()||web==null)return;
+                    if(listo==null){aviso("No se pudo leer el archivo o excede 16 MB.");return;}
+                    importacion.set(listo);
+                    web.evaluateJavascript("window.SkylandersAndroid.recibir()",null);
+                });
+            },"skylanders-importar").start();return;
+        }
+        if(req!=GUARDAR)return;
+        byte[] bytes=pendiente;pendiente=null;
+        if(uri==null||bytes==null){exportando=false;aviso("Guardado cancelado.");return;}
+        final Uri destino=uri;
+        new Thread(()->{
+            boolean ok=false;
+            try(OutputStream out=getContentResolver().openOutputStream(destino,"wt")){
+                if(out!=null){out.write(bytes);out.flush();ok=true;}
+            }catch(IOException|SecurityException ignored){}
+            final boolean listo=ok;
+            runOnUiThread(()->{exportando=false;aviso(listo?"Archivo guardado.":"No se pudo guardar el archivo.");});
+        },"skylanders-exportar").start();
+    }
+    private void aviso(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    @Override public void onBackPressed(){
+        if(web==null){super.onBackPressed();return;}
+        web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
+    }
+    @Override protected void onDestroy(){importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+}
