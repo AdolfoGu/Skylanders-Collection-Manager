@@ -1,6 +1,6 @@
 [package]
 name = "skylanders-collection-manager"
-version = "0.7.4-rc.2"
+version = "0.8.0-rc.1"
 edition = "2021"
 
 [dependencies]
@@ -20,4 +20,12 @@ aes-gcm = "0.10"
 hkdf = "0.12"
 
 [dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
 tower = { version = "0.5", features = ["util"] }

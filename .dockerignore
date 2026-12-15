@@ -11,3 +11,9 @@ __pycache__
 /tools/portal-reader/target
 
 *.sav
+
+android/
+*.apk
+*.aab
+*.jks
+*.keystore

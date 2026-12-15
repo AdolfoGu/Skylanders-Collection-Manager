@@ -33,6 +33,10 @@ Compara partidas en Mi perfil, elige la versión principal y conserva respaldos 
 
 Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se renueva bajo sesión válida, incluso tras reiniciar Docker. Desconectar elimina el permiso local sin borrar partidas. [Configuración, seguridad y límites](docs/drive.md). En modo OAuth Testing la autorización puede caducar a los siete días. Google Drive y Datos y respaldo se pueden expandir desde sus encabezados; los avisos permanecen visibles.
 
+## v0.8.0 RC1 — Android autónomo
+
+Proyecto Android con ATLAS y núcleo Rust/SQLite empaquetado. Compila la APK en Windows sin requerir Docker en el teléfono. Consulta [instalación, preparación y límites](docs/android.md). Google Login, Drive y NFC nativo quedan pendientes.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:

@@ -204,7 +204,7 @@ $('delete-accept').onclick=async()=>{
  finally{busy=false;$('delete-accept').disabled=false;$('delete-cancel').disabled=false;$('close').disabled=false;}
 };
 $('editor').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-function saveFile(name,content,type){let url=URL.createObjectURL(new Blob([content],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function saveFile(name,content,type){if(typeof window!=='undefined'&&window.SkylandersAndroid){window.SkylandersAndroid.guardar(name,content,type);return;}let url=URL.createObjectURL(new Blob([content],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('backup').onclick=async()=>{try{saveFile('skylanders-respaldo.json',JSON.stringify(await api('backup'),null,2),'application/json');}catch(e){notify(e.message);}};
 $('export').onclick=()=>{let keys=['id','name','series','category','quantity','condition','packaging','notes','priority','purchase_cents','location','wishlist'];const quote=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';saveFile('skylanders-inventario.csv','\ufeff'+[keys.join(','),...(['summary','history','nfc'].includes(view)?items:filtered()).map(i=>keys.map(k=>quote(i[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8');};
 
