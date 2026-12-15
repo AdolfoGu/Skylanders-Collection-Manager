@@ -13,6 +13,8 @@ import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
@@ -21,9 +23,9 @@ public final class MainActivity extends Activity {
     private static final int ABRIR=810, GUARDAR=811, MAX=16*1024*1024;
     private static final String CSP="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; connect-src 'self'";
     private WebView web;
-    private ValueCallback<Uri[]> selector;
-    private byte[] pendiente;
-    private boolean exportando;
+    private volatile byte[] pendiente;
+    private volatile boolean exportando, importando;
+    private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
 
     @Override public void onCreate(Bundle b) {
@@ -60,7 +62,8 @@ public final class MainActivity extends Activity {
     }
     private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p));}
     private static WebResourceResponse bloqueado(){
-        return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Map.of("Cache-Control","no-store"),new ByteArrayInputStream(new byte[0]));
+        Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");
+        return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",headers,new ByteArrayInputStream(new byte[0]));
     }
     private WebResourceResponse recurso(Uri u){
         if(!local(u))return bloqueado();
@@ -75,7 +78,8 @@ public final class MainActivity extends Activity {
             mime=ext.endsWith(".png")?"image/png":ext.endsWith(".webp")?"image/webp":ext.endsWith(".gif")?"image/gif":"image/jpeg";
         }else return bloqueado();
         try{
-            return new WebResourceResponse(mime,mime.startsWith("image/")?null:"UTF-8",200,"OK",Map.of("Content-Security-Policy",CSP,"X-Content-Type-Options","nosniff","Cache-Control","no-store"),getAssets().open(asset));
+            Map<String,String> headers=new HashMap<>();headers.put("Content-Security-Policy",CSP);headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");
+            return new WebResourceResponse(mime,mime.startsWith("image/")?null:"UTF-8",200,"OK",headers,getAssets().open(asset));
         }catch(IOException e){return bloqueado();}
     }
     private void mostrar(){
@@ -90,13 +94,10 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return "GET".equals(r.getMethod())?recurso(r.getUrl()):bloqueado();}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.isForMainFrame()||!pagina(r.getUrl());}
         });
+        // Ninguna URI del proveedor de documentos se entrega al contenido web.
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
-                if(selector!=null||exportando||p.getMode()!=FileChooserParams.MODE_OPEN){cb.onReceiveValue(null);return true;}
-                selector=cb;
-                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,ABRIR);}
-                catch(Exception e){selector=null;cb.onReceiveValue(null);aviso("No se pudo abrir el selector.");}
-                return true;
+                cb.onReceiveValue(null);return true;
             }
         });
         root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
@@ -108,10 +109,19 @@ public final class MainActivity extends Activity {
             try{byte[] r=NativeCore.solicitar(method,path,b);return r==null?"{\"status\":500,\"body\":\"Error interno.\"}":new String(r,StandardCharsets.UTF_8);}
             catch(RuntimeException|LinkageError e){return "{\"status\":500,\"body\":\"Error interno.\"}";}
         }
+        @JavascriptInterface public synchronized boolean abrir(){
+            if(importando||exportando)return false;importando=true;
+            importacion.set(null);
+            runOnUiThread(()->{
+                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,ABRIR);}
+                catch(Exception e){importando=false;aviso("No se pudo abrir el selector.");}
+            });return true;
+        }
+        @JavascriptInterface public String tomarPartida(){return importacion.getAndSet(null);}
         @JavascriptInterface public synchronized boolean guardar(String nombre,String contenido,String tipo){
             if(nombre==null||contenido==null||tipo==null||!nombre.matches("skylanders[A-Za-z0-9_.-]{0,90}\\.(sav|json|csv)")||contenido.length()>MAX*2)return false;
             if(!tipo.equals("application/json")&&!tipo.equals("text/csv;charset=utf-8"))return false;
-            if(exportando||selector!=null)return false;
+            if(exportando||importando)return false;
             byte[] bytes=contenido.getBytes(StandardCharsets.UTF_8);if(bytes.length>MAX*2)return false;
             exportando=true;pendiente=bytes;
             runOnUiThread(()->{
@@ -124,7 +134,24 @@ public final class MainActivity extends Activity {
         super.onActivityResult(req,res,data);
         Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
-        if(req==ABRIR){ValueCallback<Uri[]> cb=selector;selector=null;if(cb!=null)cb.onReceiveValue(uri==null?null:new Uri[]{uri});return;}
+        if(req==ABRIR){
+            if(uri==null){importando=false;return;}
+            final Uri origen=uri;
+            new Thread(()->{
+                String texto=null;
+                try(InputStream in=getContentResolver().openInputStream(origen)){
+                    if(in!=null)texto=new String(leer(in,MAX),StandardCharsets.UTF_8);
+                }catch(IOException|SecurityException ignored){}
+                final String listo=texto;
+                runOnUiThread(()->{
+                    importando=false;
+                    if(isDestroyed()||web==null)return;
+                    if(listo==null){aviso("No se pudo leer el archivo o excede 16 MB.");return;}
+                    importacion.set(listo);
+                    web.evaluateJavascript("window.SkylandersAndroid.recibir()",null);
+                });
+            },"skylanders-importar").start();return;
+        }
         if(req!=GUARDAR)return;
         byte[] bytes=pendiente;pendiente=null;
         if(uri==null||bytes==null){exportando=false;aviso("Guardado cancelado.");return;}
@@ -143,5 +170,5 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
-    @Override protected void onDestroy(){if(selector!=null){selector.onReceiveValue(null);selector=null;}if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

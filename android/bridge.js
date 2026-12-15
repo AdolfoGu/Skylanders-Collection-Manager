@@ -14,9 +14,17 @@
   return new Response(r.status===204?null:r.body,{status:r.status,headers:{'Content-Type':'application/json'}});
  };
  window.SkylandersAndroid={
-  guardar(nombre,contenido,tipo){if(!bridge.guardar(nombre,contenido,tipo))throw Error('No se pudo preparar el archivo.');}
+  guardar(nombre,contenido,tipo){if(!bridge.guardar(nombre,contenido,tipo))throw Error('No se pudo preparar el archivo.');},
+  recibir(){
+   const texto=bridge.tomarPartida(),input=document.getElementById('save-file');
+   if(typeof texto!=='string'||!input||!document.getElementById('save-dialog').open||input.disabled)return;
+   try{const datos=new DataTransfer();datos.items.add(new File([texto],'skylanders.sav',{type:'application/json'}));input.files=datos.files;input.dispatchEvent(new Event('change',{bubbles:true}));}
+   catch{notify('No se pudo preparar el archivo seleccionado.');}
+  }
  };
  document.addEventListener('DOMContentLoaded',()=>{
+  const archivo=document.getElementById('save-file');
+  archivo?.addEventListener('click',e=>{e.preventDefault();if(!archivo.disabled&&!bridge.abrir())notify('Ya hay una operación de archivos en curso.');});
   const drive=document.getElementById('drive-accordion');
   if(drive){drive.hidden=true;const panel=drive.closest('section');panel?.setAttribute('aria-label','Google Drive: pendiente de integración Android');}
   const s=document.getElementById('drive-status');

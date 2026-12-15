@@ -15,7 +15,7 @@ Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base
 
 ## Primer uso
 
-Se inicia con el catálogo base y las cantidades a cero, para no distribuir el progreso personal. Desde Windows exporta un SAV y transfiérelo al teléfono. En Mi perfil > Datos y respaldo > Recuperar colección, selecciona el archivo, revisa y confirma. Los registros, cantidades e historial se conservan en SQLite privado; las fotografías empaquetadas se consultan por nombre. Las fotos que no estén en la APK no se recuperan mediante SAV. Exportar usa el selector de documentos del sistema. Al desinstalar se elimina la base local; exporta un SAV antes.
+Se inicia con el catálogo base y las cantidades a cero, para no distribuir el progreso personal. Desde Windows exporta un SAV y transfiérelo al teléfono. En Mi perfil > Datos y respaldo > Recuperar colección, selecciona el archivo, revisa y confirma. Los registros, cantidades e historial se conservan en SQLite privado; las fotografías empaquetadas se consultan por nombre. Las fotos que no estén en la APK no se recuperan mediante SAV. Exportar e importar usan el selector de documentos del sistema. La lectura del archivo se limita a 16 MB y la URI del proveedor no se entrega a WebView; el SAV llega al mismo flujo de validación y confirmación que en Windows. Al desinstalar se elimina la base local; exporta un SAV antes.
 
 ## Alcance y límites
 
