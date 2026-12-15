@@ -7,6 +7,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Añade aplicación Android con recursos ATLAS y núcleo Rust/SQLite interno mediante JNI, sin servidor ni acceso de red.
 - Empaqueta catálogo base y fotografías locales; importa y exporta SAV mediante selector del sistema. No incorpora progreso ni credenciales al APK.
 - Limita el acceso a documentos al selector de Android; el puente no recibe URI de proveedores ni permite navegar a sitios externos.
+- Separa las dependencias de autenticación de escritorio del núcleo Android y conserva las validaciones de Docker independientes.
 - Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física pendientes.
 
 ## v0.7.4 RC2 — Menús desplegables (integrada en main)

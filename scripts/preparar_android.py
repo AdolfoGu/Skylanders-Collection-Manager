@@ -44,7 +44,7 @@ def main():
     # Solo imágenes asociadas al catálogo base o portales de referencia.
     names={r["image"] for r in clean if r["image"]}
     app=(ROOT/"web/app.js").read_text(encoding="utf-8")
-    names.update(re.findall(r"file:\s*['\"]([A-Za-z0-9_.-]+)['\"]",app))
+    names.update(re.findall(r"['\"]?file['\"]?\s*:\s*['\"]([A-Za-z0-9_.-]+)['\"]",app))
     missing=0; copied=0
     for name in sorted(names):
         if not SAFE.fullmatch(name): continue

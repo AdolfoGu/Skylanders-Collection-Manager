@@ -1,4 +1,5 @@
 mod save;
+#[cfg(not(target_os = "android"))]
 mod auth;
 mod catalog;
 use axum::{extract::{Path, State}, http::{StatusCode, header, HeaderValue}, routing::{get, put}, Json, Router};
@@ -114,6 +115,7 @@ async fn historial_articulo(State(db):State<Db>,Path(id):Path<i64>)->Result<Json
     Ok(Json(historial(&c,Some(id))?))
 }
 async fn backup(State(db):State<Db>)->Result<Json<serde_json::Value>,ApiError>{let c=db.lock().map_err(|_|INTERNAL)?; Ok(Json(serde_json::json!({"version":1,"items":all(&c)?,"history":get_history(&c)?})))}
+#[cfg(not(target_os = "android"))]
 #[tokio::main]
 async fn main()->Result<(),Box<dyn std::error::Error>>{
     let data=PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_|"data".into()));std::fs::create_dir_all(data.join("images"))?;

@@ -16,6 +16,12 @@ try {
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw "Instala Rust mediante rustup." }
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Instala Python 3." }
     if (-not $Datos) { $Datos=Join-Path $root "data" }
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        & node --check android/bridge.js
+        if ($LASTEXITCODE -ne 0) { throw "Error de sintaxis del puente Android." }
+        & node android/tests/android.test.cjs
+        if ($LASTEXITCODE -ne 0) { throw "Fallaron las pruebas estructurales Android." }
+    } else { Write-Warning "Node no disponible; comprobaciones estructurales omitidas." }
     & python scripts/preparar_android.py $Datos
     if ($LASTEXITCODE -ne 0) { throw "No se pudo preparar el catálogo." }
     & cargo ndk -t arm64-v8a -t x86_64 -p 26 -o android/app/generated/jniLibs build --release --lib
