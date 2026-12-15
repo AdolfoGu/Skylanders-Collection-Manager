@@ -9,6 +9,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Limita el acceso a documentos al selector de Android; el puente no recibe URI de proveedores ni permite navegar a sitios externos.
 - Separa las dependencias de autenticación de escritorio del núcleo Android y conserva las validaciones de Docker independientes.
 - Automatiza el entorno de compilación con Docker Desktop en Windows, verifica distribuciones, conserva firma debug local y valida la APK antes de exportarla a dist/android.
+- Unifica el icono de lanzamiento Android con el rombo original de Atlas, en lila sobre fondo oscuro, con recurso adaptativo.
 - Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física pendientes.
 
 ## v0.7.4 RC2 — Menús desplegables (integrada en main)

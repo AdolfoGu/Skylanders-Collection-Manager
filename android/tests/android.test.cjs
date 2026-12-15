@@ -16,3 +16,14 @@ assert.doesNotMatch(java,/Map\.of\(/);
 const bridge=fs.readFileSync('android/bridge.js','utf8');assert.ok(bridge.includes('url.origin!==location.origin'));assert.ok(bridge.includes('bridge.tomarPartida()'));
 const gradle=fs.readFileSync('android/app/build.gradle','utf8');assert.match(gradle,/minSdk 26/);assert.match(gradle,/arm64-v8a/);
 console.log('Android: estructura, rutas locales, permiso de red ausente y selectores restringidos correctos');
+
+const logo=fs.readFileSync('web/index.html','utf8').match(/<span class="logo">[\s\S]*?<path d="([^"]+)"/)[1];
+const res='android/app/src/main/res/';
+for(const f of ['drawable/ic_skylanders.xml','drawable/ic_skylanders_foreground.xml']){
+ const v=fs.readFileSync(res+f,'utf8');
+ assert.ok(v.includes('android:pathData="'+logo+'"'));
+ assert.ok(v.includes('android:strokeColor="#C3ADFF"'));
+}
+assert.match(fs.readFileSync(res+'drawable-v26/ic_skylanders.xml','utf8'),/<adaptive-icon/);
+assert.match(manifest,/android:icon="@drawable\/ic_skylanders"/);
+console.log('Android: icono Atlas original y recurso adaptativo presentes');
