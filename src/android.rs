@@ -28,10 +28,21 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
   .route("/api/save/preview",post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/restore",post(save::importar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/previous",get(save::anterior))
+  .route("/api/save/verify-drive",post(verificar_partida).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/profile",get(||async{Json(serde_json::json!({"modo":"local","nombre":"Colección en este dispositivo","email":null}))}))
   .route("/api/drive/status",get(||async{Json(serde_json::json!({"habilitado":false,"conectado":false,"persistente":false}))}))
   .with_state(db);
  Ok(Motor{rt:tokio::runtime::Builder::new_multi_thread().enable_all().build()?,router})
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PartidaRemota{nombre:String,guardado:save::Guardado}
+async fn verificar_partida(Json(p):Json<PartidaRemota>)->Result<StatusCode,ApiError>{
+ save::validar(&p.guardado)?;
+ if p.nombre!=format!("skylanders-v1-{}.sav",save::revision(&p.guardado)?){
+  return Err((StatusCode::BAD_REQUEST,"La revisión de la partida no coincide."));
+ }
+ Ok(StatusCode::NO_CONTENT)
 }
 fn respuesta(status:u16,body:&str)->Vec<u8>{
  serde_json::to_vec(&serde_json::json!({"status":status,"body":body})).unwrap_or_else(|_|b"{\"status\":500,\"body\":\"Error interno\"}".to_vec())

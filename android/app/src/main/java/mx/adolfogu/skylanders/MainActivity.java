@@ -27,9 +27,11 @@ public final class MainActivity extends Activity {
     private volatile boolean exportando, importando;
     private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
+    private GoogleDrive google;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        google=new GoogleDrive(this);
         root=new FrameLayout(this); root.setBackgroundColor(0xff10111b); setContentView(root);
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -103,6 +105,9 @@ public final class MainActivity extends Activity {
         root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
     }
     private final class Puente {
+        @JavascriptInterface public String googleEstado(){return google.estado();}
+        @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
+        @JavascriptInterface public String googlePartida(){return google.tomarPartida();}
         @JavascriptInterface public String request(String method,String path,String body){
             if(method==null||path==null||body==null||body.length()>MAX)return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
             byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";
@@ -132,6 +137,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
+        if(google.resultado(req,res,data))return;
         Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
         if(req==ABRIR){
@@ -170,5 +176,5 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
-    @Override protected void onDestroy(){importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

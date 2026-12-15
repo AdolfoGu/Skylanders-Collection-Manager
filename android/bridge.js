@@ -15,8 +15,9 @@
  };
  window.SkylandersAndroid={
   guardar(nombre,contenido,tipo){if(!bridge.guardar(nombre,contenido,tipo))throw Error('No se pudo preparar el archivo.');},
-  recibir(){
-   const texto=bridge.tomarPartida(),input=document.getElementById('save-file');
+  recibir(){this.recibirTexto(bridge.tomarPartida());},
+  recibirTexto(texto){
+   const input=document.getElementById('save-file');
    if(typeof texto!=='string'||!input||!document.getElementById('save-dialog').open||input.disabled)return;
    try{const datos=new DataTransfer();datos.items.add(new File([texto],'skylanders.sav',{type:'application/json'}));input.files=datos.files;input.dispatchEvent(new Event('change',{bubbles:true}));}
    catch{notify('No se pudo preparar el archivo seleccionado.');}
@@ -25,9 +26,6 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const archivo=document.getElementById('save-file');
   archivo?.addEventListener('click',e=>{e.preventDefault();if(!archivo.disabled&&!bridge.abrir())notify('Ya hay una operación de archivos en curso.');});
-  const drive=document.getElementById('drive-accordion');
-  if(drive){drive.hidden=true;const panel=drive.closest('section');panel?.setAttribute('aria-label','Google Drive: pendiente de integración Android');}
-  const s=document.getElementById('drive-status');
-  if(s){new MutationObserver(()=>{const title=s.querySelector('strong');if(title&&title.textContent!=='Google Drive · próximamente'){title.textContent='Google Drive · próximamente';const p=s.querySelector('p');if(p)p.textContent='Por ahora puedes transferir tus partidas mediante SAV.';}}).observe(s,{childList:true,subtree:true});}
+
  });
 })();

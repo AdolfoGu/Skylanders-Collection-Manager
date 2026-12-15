@@ -8,8 +8,8 @@ android {
         applicationId 'mx.adolfogu.skylanders'
         minSdk 26
         targetSdk 35
-        versionCode 80001
-        versionName '0.8.0-rc.1'
+        versionCode 80101
+        versionName '0.8.1-rc.1'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     compileOptions {
@@ -32,4 +32,8 @@ tasks.named('preBuild').configure {
                 throw new GradleException("Falta el núcleo Rust para ${abi}.")
         }
     }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
 }

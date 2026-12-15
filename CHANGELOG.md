@@ -2,7 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## v0.8.0 RC1 — Base Android autónoma (en desarrollo)
+## v0.8.1 RC1 — Vinculación Google y lectura de Drive (en validación)
+
+- Autoriza Google de forma nativa y confirma la cuenta antes de vincularla. Tokens de acceso solo durante la operación; sin secreto OAuth de Windows.
+- Consulta snapshots privados históricos y verifica hash SAV antes de permitir revisión y recuperación explícita. No sube ni modifica archivos de Drive.
+- Conserva uso local sin red, añade huella pública SHA-1 y documentación de cliente OAuth Android. Compilación y acceso real pendientes.
+
+## v0.8.0 RC1 — Base Android autónoma (integrada en main)
 
 - Añade aplicación Android con recursos ATLAS y núcleo Rust/SQLite interno mediante JNI, sin servidor ni acceso de red.
 - Empaqueta catálogo base y fotografías locales; importa y exporta SAV mediante selector del sistema. No incorpora progreso ni credenciales al APK.
@@ -10,8 +16,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Separa las dependencias de autenticación de escritorio del núcleo Android y conserva las validaciones de Docker independientes.
 - Automatiza el entorno de compilación con Docker Desktop en Windows, verifica distribuciones, conserva firma debug local y valida la APK antes de exportarla a dist/android.
 - Unifica el icono de lanzamiento Android con el rombo original de Atlas, en lila sobre fondo oscuro, con recurso adaptativo.
-- Corrige el argumento de cargo-ndk 4.1.2 a --platform 26; -p selecciona un paquete Cargo. Conserva la imagen Docker ya instalada. Primera ejecución: SDK, Gradle, NDK y catálogo (603 registros, 623 fotos sin faltantes) preparados correctamente; compilación bloqueada por argumento, reintento pendiente.
-- Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física pendientes.
+- Corrige el argumento de cargo-ndk 4.1.2 a --platform 26; -p selecciona un paquete Cargo. Conserva la imagen Docker ya instalada. Primera ejecución: SDK, Gradle, NDK y catálogo (603 registros, 623 fotos sin faltantes) preparados correctamente; argumento corregido; compilación, instalación física y funcionamiento general aprobados por el usuario. PR #23 fusionado (`09971c2`), árbol idéntico. Regresión web y comprobaciones detalladas no confirmadas por separado.
+- Añade compilación local, pruebas estructurales y documentación. Compilación Android e instalación física confirmadas por el usuario.
 
 ## v0.7.4 RC2 — Menús desplegables (integrada en main)
 

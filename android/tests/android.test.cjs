@@ -8,14 +8,15 @@ assert.doesNotMatch(native,/TcpListener|axum::serve|auth::/);
 for(const p of ['items','history','save','save/preview','save/restore','profile','drive/status'])assert.ok(native.includes('"/api/'+p+'"'));
 assert.doesNotMatch(native,/\.route\("\/api\/drive\/(?:connect|sync|backup)/);
 const manifest=fs.readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
-assert.doesNotMatch(manifest,/android.permission.INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE/);
+assert.match(manifest,/android.permission.INTERNET/);
+assert.doesNotMatch(manifest,/READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE/);
 assert.match(manifest,/android:allowBackup="false"/);
 const java=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/MainActivity.java','utf8');
 for(const pattern of ['setAllowFileAccess(false)','setAllowContentAccess(false)','MIXED_CONTENT_NEVER_ALLOW','Intent.ACTION_OPEN_DOCUMENT','Intent.ACTION_CREATE_DOCUMENT','importacion.getAndSet(null)','cb.onReceiveValue(null)'])assert.ok(java.includes(pattern),pattern);
 assert.doesNotMatch(java,/Map\.of\(/);
 const bridge=fs.readFileSync('android/bridge.js','utf8');assert.ok(bridge.includes('url.origin!==location.origin'));assert.ok(bridge.includes('bridge.tomarPartida()'));
 const gradle=fs.readFileSync('android/app/build.gradle','utf8');assert.match(gradle,/minSdk 26/);assert.match(gradle,/arm64-v8a/);
-console.log('Android: estructura, rutas locales, permiso de red ausente y selectores restringidos correctos');
+console.log('Android: estructura, rutas locales, permiso de red limitado a cliente nativo y selectores restringidos correctos');
 
 const logo=fs.readFileSync('web/index.html','utf8').match(/<span class="logo">[\s\S]*?<path d="([^"]+)"/)[1];
 const res='android/app/src/main/res/';
@@ -27,3 +28,14 @@ for(const f of ['drawable/ic_skylanders.xml','drawable/ic_skylanders_foreground.
 assert.match(fs.readFileSync(res+'drawable-v26/ic_skylanders.xml','utf8'),/<adaptive-icon/);
 assert.match(manifest,/android:icon="@drawable\/ic_skylanders"/);
 console.log('Android: icono Atlas original y recurso adaptativo presentes');
+
+const google=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/GoogleDrive.java','utf8');
+for(const s of ['AuthorizationRequest.builder()','setRequestedScopes','setAccount(new Account','email_verified','esperado.equals(uid)','appDataFolder','/api/save/verify-drive','setInstanceFollowRedirects(false)','setRequestMethod("GET")'])assert.ok(google.includes(s),s);
+assert.doesNotMatch(google,/requestOfflineAccess|client_secret|refresh_token|setRequestMethod\("(POST|PUT|DELETE|PATCH)"\)/);
+assert.ok(native.includes('save::validar(&p.guardado)')&&native.includes('save::revision(&p.guardado)'));
+const mobile=fs.readFileSync('android/drive.js','utf8');
+assert.ok(mobile.includes('No se suben cambios'));
+assert.ok(mobile.includes("$d('save-open').click()"));
+assert.doesNotMatch(mobile,/drive\/sync|drive\/backup|save\/restore/);
+assert.ok(fs.readFileSync('scripts/preparar_android.py','utf8').includes('ROOT/"android/drive.js",OUT/"web/drive.js"'));
+console.log('Android Google: identidad, lectura privada, verificación SAV y recuperación explícita');

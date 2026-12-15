@@ -35,6 +35,7 @@ def main():
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(ROOT/"web",OUT/"web")
     shutil.copyfile(ROOT/"android/bridge.js",OUT/"web/android-bridge.js")
+    shutil.copyfile(ROOT/"android/drive.js",OUT/"web/drive.js")
     index=OUT/"web/index.html"
     h=index.read_text(encoding="utf-8")
     h=h.replace("<head>",'<head><script src="/android-bridge.js"></script>',1)
