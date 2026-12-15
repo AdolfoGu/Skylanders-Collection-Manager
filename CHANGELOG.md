@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## v0.8.3 RC1 — Identificación y adquisición NFC (en validación)
 
+- Corrección de compilación reportada por el usuario: se renombra la variable local NFC-A para evitar colisión con el bloque de identidad dentro de la lambda. Se añade compilación anticipada del lector con el SDK Android 35, antes de Rust y Gradle. No cambia el protocolo ni la interfaz; recompilación completa y pruebas físicas pendientes.
+
 - Lectura Android limitada a encabezado de identidad MIFARE Classic 1K, con doble lectura, UID/BCC y CRC. Sin escritura ni lectura de progreso. Manejo de incompatibilidad y cancelación.
 - Reutiliza 43 pares documentados; muestra ficha, foto, elemento, cantidad, coincidencias ambiguas y estados desconocidos. No asigna por UID.
 - Registrar adquisición abre el diálogo de cantidad existente con +1 y confirmación explícita; usa el historial y sincronización existentes. No altera SQLite ni Drive por escanear.

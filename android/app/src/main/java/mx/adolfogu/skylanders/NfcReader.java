@@ -118,8 +118,8 @@ final class NfcReader {
             JSONArray tecnologias=new JSONArray();
             for(String t:tag.getTechList()){int i=t.lastIndexOf('.');tecnologias.put(t.substring(i+1));}
             r.put("tecnologias",tecnologias);
-            NfcA a=NfcA.get(tag);
-            if(a!=null){r.put("atqa",hex(a.getAtqa()));r.put("sak",String.format(Locale.ROOT,"%02X",a.getSak()&0xff));}
+            NfcA nfcA=NfcA.get(tag);
+            if(nfcA!=null){r.put("atqa",hex(nfcA.getAtqa()));r.put("sak",String.format(Locale.ROOT,"%02X",nfcA.getSak()&0xff));}
             MifareClassic mc=MifareClassic.get(tag);
             if(mc!=null){r.put("capacidad",mc.getSize());r.put("sectores",mc.getSectorCount());r.put("bloques",mc.getBlockCount());}
             MifareUltralight mu=MifareUltralight.get(tag);
