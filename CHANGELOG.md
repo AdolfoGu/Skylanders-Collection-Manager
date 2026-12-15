@@ -2,9 +2,21 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
-## Sin publicar
+## v0.7.3 RC2 — Pulido visual (en validación)
 
-- Documenta la convención de mensajes de commit y añade este registro de cambios.
+- Integra la selección de partida directamente en las tarjetas de comparación, con iconos locales, foco visible y confirmación obligatoria.
+- Unifica los estados seleccionados del perfil y del diálogo. Conserva la lógica de Drive y SQLite.
+- RC1: 10/10 pruebas funcionales confirmadas por el usuario. Validación técnica y RC2 pendientes.
+
+## v0.7.3 RC1 — Resolución de conflictos
+
+- Añade comparación y selección explícita de partidas, con resolución inmutable que conserva todos los respaldos.
+- Revalida revisiones y preserva la copia local antes de publicar la elección.
+- Integra diálogo ATLAS de comparación, selección y confirmación; añade pruebas de rutas y controles. Pendiente de compilación y validación real.
+
+## Documentación de commits
+
+- Convención y registro integrados en main mediante PR #19 (`76019f6`).
 
 ## v0.7.2 RC1 — Sincronización bidireccional
 

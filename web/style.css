@@ -334,3 +334,41 @@ body:has(dialog[open]) {overflow:hidden}
 .drive-auto strong,.drive-auto small{display:block}.drive-auto small{color:var(--muted);line-height:1.4;margin-top:4px}
 
 #drive-last{grid-column:1/-1;margin:0;font-size:13px;overflow-wrap:anywhere}
+
+/* Atlas: tarjetas de selección para partidas y apariencia. */
+#conflict-dialog{width:min(760px,calc(100% - 24px));background:var(--surface);color:var(--ink)}
+#conflict-dialog>label{display:block;font-weight:650;margin:12px 0 6px}
+#conflict-select{width:100%;min-height:44px;color:var(--ink);background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;padding:10px}
+#conflict-feedback:not([hidden]){margin:12px 0}
+.conflict-choice{border:0;padding:0;margin:16px 0;min-width:0}
+.conflict-choice legend{font-weight:700;padding:0;margin-bottom:10px}
+.conflict-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.conflict-summary-card{position:relative;display:block;min-width:0;cursor:pointer}
+.conflict-summary-card>input{position:absolute;width:1px;height:1px;opacity:0;top:12px;left:12px}
+.conflict-card-body{display:flex;flex-direction:column;gap:12px;height:100%;min-width:0;background:var(--surface-soft);border:2px solid var(--line);border-radius:16px;padding:14px;color:var(--ink)}
+.conflict-summary-card>input:checked+.conflict-card-body{border-color:var(--accent);background:var(--tint)}
+.conflict-summary-card>input:focus-visible+.conflict-card-body{outline:3px solid var(--accent);outline-offset:2px}
+.conflict-summary-card>input:disabled+.conflict-card-body{opacity:.7;cursor:wait}
+.conflict-card-heading{display:flex;align-items:center;gap:8px;min-width:0}
+.conflict-card-heading strong{font-size:14px;flex:1;overflow-wrap:anywhere}
+.conflict-card-heading>.ui-icon{width:20px;height:20px;flex:none;color:var(--accent)}
+.selection-check{visibility:hidden}
+.conflict-summary-card>input:checked+.conflict-card-body .selection-check,:root[data-theme] .theme-options button[aria-pressed=true] .selection-check{visibility:visible}
+.conflict-stats{display:grid;gap:4px}
+.conflict-total{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.conflict-total-label{font-size:12px;color:var(--muted);line-height:1.4}
+.conflict-meta{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-size:13px;color:var(--muted)}
+.conflict-meta-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.conflict-meta-row strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.conflict-selected{font-size:12px;font-weight:700;color:var(--accent);visibility:hidden}
+.conflict-summary-card>input:checked+.conflict-card-body .conflict-selected{visibility:visible}
+.conflict-difference-section{margin:14px 0 16px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.conflict-difference-section h3{margin:0;font-size:15px}.conflict-difference-section p{margin:6px 0;font-size:13px}
+#conflict-diffs{max-height:240px;overflow:auto}
+#conflict-dialog button{min-height:44px;white-space:normal}
+#conflict-dialog .save-check{margin-top:10px}
+:root[data-theme] .theme-options button{min-width:0;text-align:left}
+.theme-option-label{display:flex;align-items:center;gap:6px;min-width:0}
+.theme-option-label>span{flex:1}.theme-option-label>.ui-icon{width:18px;height:18px;flex:none}
+@media(max-width:480px){.conflict-summary{grid-template-columns:1fr}.conflict-card-body{gap:8px;padding:12px}.conflict-total{font-size:26px}}
+@media(max-width:355px){.theme-options{gap:6px}:root[data-theme] .theme-options button{padding:8px}.theme-option-label{gap:4px}.theme-option-label>.ui-icon{width:15px;height:15px}}

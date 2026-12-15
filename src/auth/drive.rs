@@ -1,7 +1,8 @@
 //! Sincronización conservadora mediante partidas inmutables y cadena de revisiones.
 use super::*;
 use crate::save::{self,Guardado};
-use std::{collections::{HashMap,HashSet},time::Instant};
+use std::{collections::{HashMap,HashSet,BTreeSet},time::Instant};
+pub(crate) mod conflictos;
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";
 const CARPETA:&str="Partidas";
@@ -161,14 +162,14 @@ async fn listar(a:&Auth,k:&str,t:&str)->Result<Vec<Archivo>,ApiError>{
  let c=cliente()?;let mut pagina=String::new();let mut archivos=Vec::new();
  for _ in 0..40{
   let mut req=c.get("https://www.googleapis.com/drive/v3/files").bearer_auth(t).query(&[
-   ("spaces","appDataFolder"),("q","name contains 'skylanders-v1-'"),
+   ("spaces","appDataFolder"),("q","(name contains 'skylanders-v1-' or name contains 'skylanders-resolution-v1-')"),
    ("fields","nextPageToken,incompleteSearch,files(id,name,createdTime,appProperties)"),
    ("orderBy","createdTime desc,name desc"),("pageSize","100")
   ]);
   if !pagina.is_empty(){req=req.query(&[("pageToken",pagina.as_str())]);}
   let l:Lista=comprobar(a,k,req.send().await.map_err(|_|FALLO)?)?.json().await.map_err(|_|FALLO)?;
   if l.incompleta{return Err(FALLO);}
-  archivos.extend(l.files.into_iter().filter(|f|nombre_valido(&f.name)&&id_valido(&f.id)));
+  archivos.extend(l.files.into_iter().filter(|f|(nombre_valido(&f.name)||conflictos::es_resolucion(&f.name))&&id_valido(&f.id)));
   match l.siguiente{Some(p) if !p.is_empty()=>pagina=p,_=>return Ok(archivos)}
  }
  Err(FALLO)
@@ -260,7 +261,7 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
  let _guardia=a.drive_operacion.lock().await;
  let (k,t)=tomar_token(a,h)?;
  let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
- let archivos=listar(a,&k,&t).await?;let c=cadena(&archivos)?;
+ let originales=listar(a,&k,&t).await?;let archivos=conflictos::activas(a,&k,&t,&originales).await?;let c=cadena(&archivos)?;
  let punta=c.punta.as_ref();
  let decision=decidir(&n,conocida.as_deref(),&c);
  match decision{
@@ -274,16 +275,18 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
    Ok(Sincronizacion{accion:"igual",fecha:f.fecha.clone()})
   }
   Decision::Subir=>{
-   if archivos.iter().any(|f|f.name==n){return Err(DIVERGENCIA);}
+   if originales.iter().any(|f|f.name==n){return Err(DIVERGENCIA);}
    let padre=punta.map(|f|f.name.as_str()).unwrap_or(RAIZ);
    // Revalida la punta antes de publicar. No hay CAS distribuido: una carrera puede
    // crear dos ramas, pero ninguna se sobrescribe y la próxima lectura las detecta.
-   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   let nueva_lista=listar(a,&k,&t).await?;
+   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|f|f.name.as_str()).unwrap_or(RAIZ)!=padre{return Err(DIVERGENCIA);}
    tomar_token(a,h)?;
    {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;}
    let f=crear_copia(a,&k,&t,&n,bytes,padre).await?;
-   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   let nueva_lista=listar(a,&k,&t).await?;
+   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|f|f.name.as_str())!=Some(n.as_str()){return Err(DIVERGENCIA);}
    tomar_token(a,h)?;
    {let db=a.db.lock().map_err(|_|INTERNAL)?;recordar(&db,&n)?;}
@@ -292,7 +295,8 @@ async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,A
   Decision::Recibir=>{
    if !recibir{return Err(DIVERGENCIA);}
    let f=punta.ok_or(DIVERGENCIA)?;let g=descargar(a,&k,&t,f).await?;
-   let nueva=cadena(&listar(a,&k,&t).await?)?;
+   let nueva_lista=listar(a,&k,&t).await?;
+   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
    if nueva.punta.as_ref().map(|x|x.name.as_str())!=Some(f.name.as_str()){return Err(DIVERGENCIA);}
    tomar_token(a,h)?;
    let mut db=a.db.lock().map_err(|_|INTERNAL)?;
@@ -315,7 +319,10 @@ pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<
 pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
  let (k,t)=tomar_token(&a,&h)?;
  // Descarga explícita del respaldo más reciente, incluso si hay ramas divergentes.
- let f=buscar(&a,&k,&t,"name contains 'skylanders-v1-'").await?.ok_or(NO_COPIA)?;
+ let lista=listar(&a,&k,&t).await?;
+ let f=match conflictos::activas(&a,&k,&t,&lista).await.and_then(|v|cadena(&v)){
+  Ok(c)=>c.punta.ok_or(NO_COPIA)?,Err(e) if e==DIVERGENCIA=>lista.into_iter().find(|f|nombre_valido(&f.name)).ok_or(NO_COPIA)?,Err(e)=>return Err(e)
+ };
  Ok(Json(descargar(&a,&k,&t,&f).await?))
 }
 #[cfg(test)]

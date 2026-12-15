@@ -126,6 +126,32 @@ pub(super) fn recibir_drive(c:&mut Connection,g:Guardado,local:&str,remota:&str,
     tx.execute("INSERT INTO metadata(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![marcador,nombre]).map_err(|_|INTERNAL)?;
     tx.commit().map_err(|_|INTERNAL)
 }
+#[derive(Serialize)]
+pub(super) struct ResumenPartida{registros:usize,adquiridos:usize,piezas:i64,movimientos:usize}
+pub(super) fn resumen(g:&Guardado)->ResumenPartida{
+ ResumenPartida{registros:g.items.len(),adquiridos:g.items.iter().filter(|i|i.quantity>0).count(),piezas:g.items.iter().map(|i|i.quantity).sum(),movimientos:g.history.len()}
+}
+pub(super) fn conservar_secuencias(g:&mut Guardado,local:&Guardado){
+ g.secuencia_items=g.secuencia_items.max(local.secuencia_items);
+ g.secuencia_history=g.secuencia_history.max(local.secuencia_history);
+}
+#[derive(Serialize)]
+pub(super) struct Diferencia{nombre:String,local:Option<i64>,remota:Option<i64>}
+pub(super) fn diferencias(a:&Guardado,b:&Guardado)->(usize,Vec<Diferencia>){
+ let a:BTreeMap<_,_>=a.items.iter().map(|i|(i.id,i)).collect();
+ let b:BTreeMap<_,_>=b.items.iter().map(|i|(i.id,i)).collect();
+ let ids:BTreeSet<_>=a.keys().chain(b.keys()).copied().collect();
+ let mut total=0;let mut detalle=Vec::new();
+ for id in ids{
+  let x=a.get(&id).copied();let y=b.get(&id).copied();
+  if x==y{continue;} total+=1;
+  if detalle.len()<100{
+   let nombre=match (x,y){(Some(i),Some(j)) if i.name!=j.name=>format!("{} / {}",i.name,j.name),(Some(i),_)=>i.name.clone(),(_,Some(j))=>j.name.clone(),_=>continue};
+   detalle.push(Diferencia{nombre,local:x.map(|i|i.quantity),remota:y.map(|i|i.quantity)});
+  }
+ }
+ (total,detalle)
+}
 pub(super) async fn exportar(State(db):State<Db>)->Result<Json<Guardado>,ApiError>{
     let c=db.lock().map_err(|_|INTERNAL)?;let g=capturar(&c)?;validar(&g)?;Ok(Json(g))
 }

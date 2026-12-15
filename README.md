@@ -25,6 +25,10 @@ Conecta Drive desde Mi perfil, guarda una copia SAV y descarga la última. [Conf
 
 Sincronización de partidas de origen comprobado, con control de divergencia y recuperación transaccional. Activa la opción en Mi perfil o usa Sincronizar ahora. Consulta [reglas y límites](docs/sincronizacion.md). No hay fusión por artículo ni autorización persistente.
 
+## v0.7.3 RC2 — Resolución de conflictos
+
+Compara partidas en Mi perfil, elige la versión principal y conserva respaldos anteriores. [Uso y límites](docs/conflictos.md). No fusiona cantidades ni movimientos automáticamente.
+
 ## Iniciar
 
 El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:
