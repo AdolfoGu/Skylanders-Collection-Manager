@@ -26,6 +26,7 @@ jobs:
       - run: node tests/sincronizacion.test.cjs
       - run: node tests/conflictos.test.cjs
       - run: node tests/autorizacion-drive.test.cjs
+      - run: node tests/acordeones.test.cjs
       - run: node tests/avisos.test.cjs
       - run: node --check web/theme.js
       - run: node tests/temas.test.cjs
