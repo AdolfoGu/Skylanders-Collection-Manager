@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80104/);
-assert.match(gradle,/versionName '0\.8\.1-rc\.4'/);
+assert.match(gradle,/versionCode 80201/);
+assert.match(gradle,/versionName '0\.8\.2-rc\.1'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -80,3 +80,12 @@ assert.ok(mobile.includes("window.addEventListener('skylanders-collection-change
 assert.ok(mobile.includes('setInterval(()=>sincronizar(false),60000)'));
 assert.ok(java.includes('skylanders-android-resume'));
 console.log('Android: sincronización nativa, control de linaje y recuperación atómica');
+
+const reader=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/NfcReader.java','utf8');
+assert.match(manifest,/android.permission.NFC/);
+assert.match(manifest,/android:name="android.hardware.nfc" android:required="false"/);
+for(const s of ['enableReaderMode','disableReaderMode','tag.getId()','tag.getTechList()','ticket!=sesion','TIMEOUT=25000','NfcA.get(tag)','MifareClassic.get(tag)'])assert.ok(reader.includes(s),s);
+assert.doesNotMatch(reader,/\.connect\(|\.transceive\(|\.authenticateSector|\.writeBlock\(|NativeCore|https?:\/\//);
+for(const s of ['nfc.pausar()','nfc.reanudar()','nfc.cerrar()','nfc.salir()','nfcEstado()','nfcAccion(String accion)'])assert.ok(java.includes(s),s);
+assert.ok(pack.includes('ROOT/"android/nfc.js",OUT/"web/android-nfc.js"'));
+console.log('Android NFC: hardware opcional, lectura única de metadatos y ciclo de vida');

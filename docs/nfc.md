@@ -19,3 +19,14 @@ Fuentes técnicas:
 - https://github.com/RPCS3/rpcs3/blob/master/rpcs3/Emu/Io/Skylander.cpp (desplazamientos de identidad)
 
 No se copian programas de terceros ni volcados de figuras. La lectura física no se ha validado en este entorno.
+
+
+## Android — v0.8.2 RC1 (en validación)
+
+En Escanear, pulsar Iniciar lectura, acercar una figura a la antena trasera del teléfono y consultar UID, longitud, tecnologías, ATQA/SAK (NFC-A), y tamaño/sectores/bloques cuando Android exponga MIFARE Classic. Estos datos son metadatos de descubrimiento, no el contenido de sectores. Se omite NDEF para evitar operaciones adicionales. No se conecta a las tecnologías ni se autentican sectores. El UID no identifica por sí solo el personaje, variante ni autenticidad. MIFARE Classic es opcional según el hardware Android; que no se enumere no demuestra que la figura no sea compatible.
+
+Una lectura por acción: al detectar la etiqueta, agotar 25 segundos, cancelar, salir de la vista, cambiar a Perfil o enviar la aplicación al fondo, se detiene el lector. Se puede escanear de nuevo expresamente. Sin hardware se conserva el resto de la app; si NFC está desactivado se ofrece abrir ajustes. No se necesita internet; permiso NFC normal, sin diálogo de permiso en ejecución. No se envían ni guardan UID ni resultados en SQLite/Drive. La sincronización RC4 permanece intacta. La alternativa JSON del portal USB se conserva en Android y Windows.
+
+Pruebas físicas: dispositivo con NFC apagado/encendido, sin etiqueta, figura real, lectura repetida manteniendo una figura cerca, cancelar, cambio de vista, fondo y retorno, dos temas, rotación, offline y comprobación de cantidades e historial sin cambios. No se afirma compatibilidad universal. Identificación nativa personaje/variante y adquisición quedan para v0.8.3, según los datos realmente accesibles. No se escriben etiquetas.
+
+Referencias: https://developer.android.com/reference/android/nfc/NfcAdapter ; https://developer.android.com/reference/android/nfc/tech/MifareClassic ; https://developer.android.com/develop/connectivity/nfc/advanced-nfc .

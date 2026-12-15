@@ -50,6 +50,14 @@ def main():
     h=sustituir(h,'<button id="profile-logout"', '<button id="android-account-connect" class="primary" type="button" hidden>Vincular cuenta de Google</button><button id="profile-logout"')
     h=sustituir(h,'El tema se guarda en este navegador.', 'El tema se guarda en este dispositivo.')
     h=sustituir(h,'Tu colección permanecerá guardada. La autorización de Drive se conserva en esta instalación; puedes retirarla desde Desconectar Drive. Para volver a consultar la colección, inicia sesión con Google.', 'Tu colección permanece en este dispositivo. Se retira la vinculación local de Google y se vuelve a la pantalla de acceso. Tus partidas de Drive no se eliminan.')
+    # Escanear usa lector nativo en Android, con JSON del portal como alternativa.
+    h=sustituir(h,'<section id="nfc-view" hidden aria-label="Identificación NFC"><div class="progress-panel">',
+        '<section id="nfc-view" hidden aria-label="Lectura NFC"><div id="android-nfc-panel" class="progress-panel"><h2>Lector NFC del teléfono</h2><p class="muted">Escanea una figura física. Solo lectura de UID y tecnologías; no modifica etiquetas ni cantidades.</p><div id="android-nfc-status" class="atlas-feedback" role="status" aria-live="polite" aria-atomic="true">Preparando lector…</div><div class="nfc-actions"><button id="android-nfc-start" class="primary" type="button" hidden>Iniciar lectura</button><button id="android-nfc-stop" class="secondary" type="button" hidden>Cancelar lectura</button><button id="android-nfc-settings" class="secondary" type="button" hidden>Abrir ajustes NFC</button></div><div id="android-nfc-data" hidden></div></div><details id="android-nfc-portal"><summary>Identificar con JSON del portal USB</summary><div class="progress-panel">')
+    h=sustituir(h,'<div id="nfc-result" role="status" aria-live="polite"></div></div></section>',
+        '<div id="nfc-result" role="status" aria-live="polite"></div></div></details></section>')
+    h=sustituir(h,'</head>','<link rel="stylesheet" href="/android-nfc.css"><script defer src="/android-nfc.js"></script></head>')
+    shutil.copyfile(ROOT/"android/nfc.js",OUT/"web/android-nfc.js")
+    shutil.copyfile(ROOT/"android/nfc.css",OUT/"web/android-nfc.css")
     index.write_text(h,encoding="utf-8")
     login=OUT/"web/login.html"
     l=login.read_text(encoding="utf-8")

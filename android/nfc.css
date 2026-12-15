@@ -1,0 +1,11 @@
+/* Solo Android, reutiliza tokens y avisos Atlas. */
+#android-nfc-panel{display:grid;gap:12px;margin-bottom:16px}
+#android-nfc-panel h2,#android-nfc-panel p{margin:0}
+#android-nfc-panel .nfc-actions{display:grid;gap:8px}
+#android-nfc-panel button{min-height:48px;white-space:normal}
+#android-nfc-panel [hidden]{display:none!important}
+#android-nfc-data{border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);padding:12px;overflow-wrap:anywhere}
+#android-nfc-data dl{display:grid;gap:12px;margin:0 0 12px}
+#android-nfc-data dt{font-size:12px;color:var(--muted)}
+#android-nfc-data dd{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+#android-nfc-portal summary{cursor:pointer;padding:12px 0;min-height:48px;color:var(--accent);font-weight:600}

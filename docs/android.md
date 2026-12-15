@@ -1,4 +1,4 @@
-# Android — v0.8.1 RC4
+# Android — v0.8.2 RC1
 
 Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni servidor remoto; desde v0.8.1 RC1 se permite internet para autorización y lectura nativas de Google Drive. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
 
@@ -28,6 +28,6 @@ Se inicia con el catálogo base y las cantidades a cero, para no distribuir el p
 
 ## Alcance y límites
 
-Desde v0.8.1 RC1 permite [vinculación de cuenta Google y recuperación manual de partidas privadas](android-google.md). RC4 añade sincronización automática optativa y publicación de SAV inmutables; no incluye NFC físico. Se reutiliza el flujo de identificación JSON experimental, no se escribe una etiqueta. No copiar secretos OAuth de escritorio a Android. No se garantiza disponibilidad del catálogo completo si faltan archivos originales en el equipo de compilación.
+Desde v0.8.1 RC1 permite [vinculación de cuenta Google y recuperación manual de partidas privadas](android-google.md). RC4 añade sincronización automática optativa y publicación de SAV inmutables. v0.8.2 RC1 añade [lectura NFC nativa de UID y tecnologías](nfc.md), sin escribir etiquetas ni modificar cantidades. El flujo de identificación JSON del portal sigue disponible. No copiar secretos OAuth de escritorio a Android. No se garantiza disponibilidad del catálogo completo si faltan archivos originales en el equipo de compilación.
 
 La APK es debug, no una publicación de Play Store. La validación web mediante Docker sigue aislada de Android; el compilador Android ejecuta las comprobaciones estructurales con Node incluido. Compilación Android, instalación real, selector de documentos, imágenes, recuperación SAV y regresión desktop deben validarse. Las pruebas Linux no prueban JNI ni Android. No se debe anunciar un binario listo hasta generarlo y verificarlo.

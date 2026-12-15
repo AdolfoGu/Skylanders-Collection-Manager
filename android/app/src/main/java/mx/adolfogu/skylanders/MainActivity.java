@@ -28,10 +28,12 @@ public final class MainActivity extends Activity {
     private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
     private GoogleDrive google;
+    private NfcReader nfc;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         google=new GoogleDrive(this);
+        nfc=new NfcReader(this);
         root=new FrameLayout(this); root.setBackgroundColor(0xff10111b); setContentView(root);
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -93,6 +95,7 @@ public final class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(false);
         web.addJavascriptInterface(new Puente(),"SkylandersNative");
         web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){nfc.salir();}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return "GET".equals(r.getMethod())?recurso(r.getUrl()):bloqueado();}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.isForMainFrame()||!pagina(r.getUrl());}
         });
@@ -105,6 +108,8 @@ public final class MainActivity extends Activity {
         root.removeAllViews();root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
     }
     private final class Puente {
+        @JavascriptInterface public String nfcEstado(){return nfc.estado();}
+        @JavascriptInterface public void nfcAccion(String accion){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())nfc.accion(accion);});}
         @JavascriptInterface public String googleEstado(){return google.estado();}
         @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
         @JavascriptInterface public String googlePartida(String id){return google.tomarPartida(id);}
@@ -176,7 +181,7 @@ public final class MainActivity extends Activity {
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}return false;})()",r->{if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}});
     }
-    @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
-    @Override protected void onPause(){if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-pause'))",null);super.onPause();}
-    @Override protected void onDestroy(){google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onResume(){super.onResume();nfc.reanudar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
+    @Override protected void onPause(){nfc.pausar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-pause'))",null);super.onPause();}
+    @Override protected void onDestroy(){nfc.cerrar();google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.2 RC1 — Lectura NFC nativa Android (en validación)
+
+- Integra lector de metadatos NFC en Escanear de Atlas; hardware opcional, estado desactivado, ajustes, lectura única, cancelación, tiempo límite y cierre por ciclo de vida.
+- UID, tecnologías y propiedades públicas NFC-A/MIFARE cuando estén disponibles. Sin lectura de sectores protegidos, escritura, identificación automática ni movimientos de inventario.
+- Mantiene portal USB, JSON manual, Google Login, Drive y SQLite. Sin cambios en lógica de sincronización.
+- Añade pruebas estructurales y simulación de interfaz; compilación y lectura física pendientes.
+
 ## v0.8.1 RC4 — Sincronización automática Android (aceptación funcional aprobada)
 
 - 14-dic-2026: el usuario reportó 16/16 pruebas físicas satisfactorias en APK 0.8.1-rc.4: cuenta y colección conservadas, activación y persistencia de preferencia, sincronización bidireccional, recuperación sin confirmación, inicio, retorno, comprobación periódica, trabajo offline y reconexión, ausencia de copias innecesarias, protección de ambas partidas ante divergencias y ambos temas. Binario RC4 instalado confirmado por el usuario; no se aportó salida independiente del validador ni SHA-256 del APK RC4. Regresión web exhaustiva y accesibilidad no verificadas por separado.

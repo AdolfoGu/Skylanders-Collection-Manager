@@ -145,3 +145,7 @@ Se verificó la importación exacta, las dimensiones de las imágenes y la sinta
 Auditoría externa de variantes y artículos ausentes respecto a fuentes verificables, carga de imágenes propias, restauración asistida, compatibilidad entre juegos, NFC (previa validación técnica), historial de compra, intercambio y seguridad para despliegue remoto.
 
 Proyecto independiente, no oficial ni afiliado a los titulares de Skylanders.
+
+## v0.8.2 RC1 — Lector NFC nativo Android
+
+Lectura de UID, tecnologías y metadatos públicos desde Escanear, sin modificar etiquetas ni inventario. [Alcance y pruebas](docs/nfc.md). Identificación automática y adquisición corresponden a v0.8.3. En validación.

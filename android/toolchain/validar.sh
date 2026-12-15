@@ -8,6 +8,8 @@ zipalign -c -P 16 4 "$apk"
 badging=$(aapt dump badging "$apk")
 grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" <<< "$badging"
 grep -q "^package: name='mx.adolfogu.skylanders'" <<< "$badging"
+permissions=$(aapt dump permissions "$apk")
+grep -q "android.permission.NFC" <<< "$permissions"
 python3 - "$apk" <<'PY'
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
@@ -25,6 +27,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         raise SystemExit("Login Android incorrecto")
     if b'android-account-connect' not in z.read("assets/web/index.html") or b'googleEstado' not in z.read("assets/web/drive.js"):
         raise SystemExit("Perfil o Drive Android incorrectos")
+    if not {"assets/web/android-nfc.js","assets/web/android-nfc.css"}.issubset(names):
+        raise SystemExit("Faltan recursos NFC Android")
+    if b'id="android-nfc-start"' not in z.read("assets/web/index.html") or b'nfcEstado' not in z.read("assets/web/android-nfc.js"):
+        raise SystemExit("Lector NFC Android incorrecto")
     rows=json.loads(z.read("assets/catalog/seed.json"))
     if not rows or any(r["quantity"]!=0 or r["notes"] or r["location"] or r["wishlist"] or r["purchase_cents"] or r["value_cents"] for r in rows):
         raise SystemExit("El catalogo contiene progreso personal")
