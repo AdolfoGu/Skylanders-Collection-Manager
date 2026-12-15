@@ -7,7 +7,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 - Activación explícita una vez; consulta al abrir, tras cambios, al volver, recuperar red y cada minuto en primer plano.
 - Publica partidas inmutables con skyParent en Partidas. Recupera descendientes compatibles sin diálogo; valida hash y conserva copia local previa de forma atómica. Divergencias se conservan.
 - Usa marcadores por cuenta, autorización nativa sin tokens en WebView y no abre consentimiento durante tareas automáticas.
-- Implementación y pruebas de regresión añadidas; compilación y validación real Windows/Android pendientes. NFC y consolidación v0.9.0 conservan su lugar en el roadmap.
+- JavaScript Android comprobado con node --check y 7/7 escenarios simulados en el código publicado (sin Google real). Pruebas Rust añadidas, no ejecutadas aquí; compilación y validación real Windows/Android pendientes. NFC y consolidación v0.9.0 conservan su lugar en el roadmap.
 
 ## v0.8.1 RC2 — Acceso Android ATLAS (aceptación funcional y estructural aprobada)
 

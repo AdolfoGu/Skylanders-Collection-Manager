@@ -176,6 +176,46 @@ mod pruebas{
   assert!(cadena(&[b.clone(),archivo('d',Some(&a.name)),a.clone()]).is_err());
   assert!(cadena(&[c]).is_err());
  }
+ fn base()->Connection{
+  let mut c=Connection::open_in_memory().unwrap();
+  schema(&c).unwrap();save::esquema(&c).unwrap();
+  let i=Item{id:1,name:"Bash".into(),series:"Spyro's Adventure".into(),category:"Skylanders".into(),source_cell:"A7".into(),image:"0001.jpeg".into(),quantity:0,condition:String::new(),packaging:String::new(),notes:String::new(),priority:"Normal".into(),purchase_cents:0,value_cents:0,location:String::new(),wishlist:false};
+  seed(&mut c,&[i.clone()]).unwrap();catalog::expand(&mut c).unwrap();semilla(&c,&[i]).unwrap();c
+ }
+ fn snapshot(c:&Connection,id:&str,padre:&str)->Archivo{
+  Archivo{id:id.into(),name:nombre(&save::capturar(c).unwrap()).unwrap(),fecha:id.into(),propiedades:HashMap::from([(PADRE.into(),padre.into())])}
+ }
+ fn solicitud(archivos:Vec<Archivo>)->Solicitud{Solicitud{cuenta:"cuenta-prueba".into(),archivos,resolucion:None}}
+ #[test]fn partida_virgen_y_cambios_locales(){
+  let mut c=base();let mut otro=base();
+  let a=snapshot(&otro,"a",RAIZ);
+  assert_eq!(plan(&c,&solicitud(vec![])).unwrap().accion,"subida");
+  assert_eq!(plan(&c,&solicitud(vec![a.clone()])).unwrap().accion,"igual");
+  mover(&mut otro,1,Movimiento{cantidad_anterior:0,cambio:1}).unwrap();
+  let b=snapshot(&otro,"b",&a.name);
+  let p=plan(&c,&solicitud(vec![b.clone(),a.clone()])).unwrap();
+  assert_eq!(p.accion,"descarga");
+  let k=clave("cuenta-prueba").unwrap();
+  let r=|n:&str|n.strip_prefix(PREFIJO).unwrap().strip_suffix(".sav").unwrap().to_owned();
+  save::recibir_drive(&mut c,save::capturar(&otro).unwrap(),&r(&p.local),&r(&b.name),&k,&b.name).unwrap();
+  assert_eq!(all(&c).unwrap().iter().find(|i|i.id==1).unwrap().quantity,1);
+  assert_eq!(metadata(&c,&k).unwrap().as_deref(),Some(b.name.as_str()));
+  assert_eq!(c.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+  mover(&mut c,1,Movimiento{cantidad_anterior:1,cambio:1}).unwrap();
+  assert_eq!(plan(&c,&solicitud(vec![b.clone(),a.clone()])).unwrap().accion,"subida");
+  mover(&mut otro,1,Movimiento{cantidad_anterior:1,cambio:2}).unwrap();
+  let d=snapshot(&otro,"d",&b.name);
+  assert_eq!(plan(&c,&solicitud(vec![d,b,a])).err().unwrap().0,StatusCode::PRECONDITION_FAILED);
+  assert_eq!(all(&c).unwrap().iter().find(|i|i.id==1).unwrap().quantity,2);
+ }
+ #[test]fn resolucion_con_hash(){
+  let a=archivo('a',Some(RAIZ));let b=archivo('b',Some(&a.name));let c=archivo('c',Some(&a.name));
+  let raw=serde_json::json!({"version":1,"elegida":"b","cubiertas":["a","b","c"]}).to_string();
+  let m=Archivo{id:"r".into(),name:format!("{PREF}{}.json",digest(raw.as_bytes())),fecha:"z".into(),propiedades:HashMap::new()};
+  let mut s=solicitud(vec![m,c,b.clone(),a]);s.resolucion=Some(raw);
+  let v=activos(&s).unwrap();assert_eq!(v.len(),1);assert_eq!(v[0].name,b.name);
+  s.resolucion=Some("{}".into());assert!(activos(&s).is_err());
+ }
  #[test]fn cuentas_y_legado(){
   assert_ne!(clave("cuenta1").unwrap(),clave("cuenta2").unwrap());
   let a=archivo('a',None);let b=archivo('b',None);

@@ -189,7 +189,7 @@ final class GoogleDrive {
                         throw new PartidaInvalida();
                     finalizar(()->{partida.set(new Verificada(id,sav));terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
                 }else throw new IOException("Operación");
-            }catch(DriveSync.Conflicto e){finalizar(()->terminar("warning","Sincronización en pausa","Hay partidas distintas o sin origen verificable. Conserva ambas y revisa las copias desde Windows."));}
+            }catch(DriveSync.Conflicto e){finalizar(()->terminar("warning","Sincronización en pausa","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) antes de revisar las copias desde Windows."));}
             catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
             catch(PartidaInvalida e){finalizar(()->terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección."));}
             catch(AutorizacionCaducada e){finalizar(()->{

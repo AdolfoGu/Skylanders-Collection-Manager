@@ -34,6 +34,9 @@ def main():
         clean.append(item)
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(ROOT/"web",OUT/"web")
+    # Objetivo táctil Android de Atlas, sin cambiar la hoja de estilo de escritorio.
+    with (OUT/"web/style.css").open("a",encoding="utf-8") as css:
+        css.write("\n#drive-accordion .drive-actions button,#drive-accordion .drive-auto,#drive-accordion select{min-height:48px}\n")
     shutil.copyfile(ROOT/"android/bridge.js",OUT/"web/android-bridge.js")
     shutil.copyfile(ROOT/"android/drive.js",OUT/"web/drive.js")
     index=OUT/"web/index.html"
