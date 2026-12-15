@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## v0.8.1 RC3 — Diagnóstico de autorización Android (en validación)
 
+- 14-dic-2026: el usuario confirmó 11/11 pruebas físicas de v0.8.1: identidad, listado Drive de Windows, verificación y comparación SAV, recuperación, cantidades/fotos/historial, persistencia de cuenta, uso offline, cierre y nuevo login, ambos temas. Versión RC instalada y salida final del validador corregido aún no confirmadas; no atribuir estas pruebas a un binario RC específico ni dar por aprobada la regresión de escritorio.
+
 - RC2 instalada con login ATLAS visible; Google no completó la autorización. No se confirma aún la causa del fallo OAuth.
 - Distingue resultados de autorización y códigos ApiException; nunca acepta una autorización cuyo resultado no sea RESULT_OK. No registra tokens, Intent ni mensajes internos.
 - Evita SIGPIPE en la validación APK capturando la salida completa de aapt antes de filtrarla. El validador corregido también sirve para la RC2.
