@@ -42,5 +42,5 @@ console.log('Android Google: identidad, lectura privada, verificación SAV y rec
 
 assert.ok(mobile.includes('s.partidaId!==select.value'));
 assert.ok(mobile.includes('n.googlePartida(select.value)'));
-assert.ok(google.includes('id.equals(new JSONObject(estado).optString("partidaId"))'));
+assert.ok(google.includes('!v.id.equals(id)||!partida.compareAndSet(v,null)'));
 console.log('Android: recuperación limitada a la partida verificada');
