@@ -1,20 +1,30 @@
-# Google Drive — v0.7.1 RC2
+# Google Drive — autorización persistente v0.7.4 RC1
 
-Esta versión permite autorizar Drive por separado, guardar instantáneas SAV inmutables, manualmente o en automático durante el uso y descargar la copia más reciente para revisarla manualmente. No sincroniza movimientos, no combina archivos, no reemplaza automáticamente SQLite y no sube fotografías. La autorización se conserva solo en memoria, vinculada a la sesión local. Caduca con el token, al cerrar sesión o reiniciar el servidor. No se solicita refresh token, ni se guardan tokens en SQLite. Desconectar borra el acceso local; no revoca el permiso de Google ni elimina copias.
+Se mantiene el espacio privado appDataFolder/Partidas, el formato SAV v1 y las reglas de [sincronización](sincronizacion.md) y [conflictos](conflictos.md). No se solicitan permisos nuevos.
 
-## Configuración
+## Actualización
 
-En el mismo proyecto Google Cloud que usa el login actual, habilita Google Drive API y registra una segunda URI de redirección en el cliente OAuth web: http://localhost:8080/auth/drive/callback (conservar la URI /auth/google/callback). Añade el permiso https://www.googleapis.com/auth/drive.appdata a la pantalla de consentimiento si es necesario. Usa el mismo correo propietario y las credenciales .env existentes; no es necesario compartir secretos. La app verifica ID token, nonce, estado de un solo uso vinculado a sesión, PKCE y sub del propietario. Solo solicita acceso a datos privados de aplicación; no solicita Gmail ni acceso general a Drive. No uses una cuenta diferente.
+Conecta Drive una vez desde Mi perfil después de actualizar. El flujo OAuth separado pide access_type=offline y prompt=consent, con PKCE, state, nonce e identidad verificada del propietario. Se requiere que Google entregue un refresh token o exista una credencial válida anterior. No se modifica el inicio de sesión normal ni las URI autorizadas. No se cambia .env.
 
-## Flujo
+El refresh token se guarda cifrado en auth_drive de SQLite mediante AES-256-GCM, con sal y nonce aleatorios, HKDF-SHA256 a partir del secreto OAuth ya configurado y datos autenticados asociados al cliente y sub propietario. El token de acceso queda solo en memoria. La credencial no se exporta en SAV, CSV ni JSON de inventario; nunca se devuelve al navegador. No se incluyen datos ni .env en Git o la imagen Docker.
 
-Mi perfil > Google Drive > Conectar. Autorizar la cuenta propietaria. Guardar copia en Drive crea un archivo skylanders-v1-<hash>.sav en la subcarpeta Partidas de appDataFolder, creada al guardar por primera vez. Las copias previas de la raíz siguen consultables. Si existe una copia del mismo contenido, se reutiliza; solicitudes concurrentes pueden crear duplicados idénticos sin reemplazar datos. Descargar última copia obtiene la instantánea más reciente por fecha de creación, verifica su formato y hash, y ofrece una descarga SAV. Recuperar colección sigue exigiendo vista previa y confirmación. El archivo no aparece en Mi unidad; el almacenamiento es privado para la aplicación. Las fotos siguen siendo locales.
+Este cifrado protege una copia aislada de la base, no un equipo comprometido ni el acceso conjunto a la base y .env. Protege ambos con permisos del sistema y cifrado del disco. Cambiar el secreto OAuth puede exigir volver a conectar. No copiar la base de autenticación al futuro cliente Android; allí deberá usarse el almacenamiento seguro nativo.
 
-## Límites
+## Comportamiento
 
-El respaldo automático se activa por navegador, revisa al cambiar la colección y cada minuto mientras la página está visible y conectada. Si la última copia remota no coincide con la colección local ni con la última versión conocida, detiene la subida. No hay reconciliación concurrente ni descarga automática; las instantáneas son inmutables y una carrera entre equipos puede crear dos copias distintas. Desactivar la opción o desconectar suspende los nuevos intentos. El acceso temporal requiere reconexión tras reinicio o caducidad. Se crearán copias nuevas cuando cambie el contenido; no se borran copias antiguas en esta etapa. La persistencia segura de autorización, reintentos, IDs globales y protocolo de movimientos quedarán para una siguiente fase. Confirmar con cliente Android del mismo proyecto el acceso al mismo appDataFolder antes de prometer sincronización. La prueba OAuth y Drive requiere una cuenta real y consentimiento explícito.
+- Se renueva el acceso cuando la sesión Google de la aplicación es válida y se necesita un token nuevo. No hay tareas en segundo plano con la aplicación cerrada.
+- Recargar o reiniciar Docker conserva la autorización mientras permanezcan data, configuración y permiso Google.
+- Cerrar sesión impide nuevas solicitudes privadas y elimina el token de acceso de esa sesión. El refresh token se conserva para el mismo propietario cuando vuelva a iniciar sesión. Una solicitud ya enviada a Drive puede finalizar.
+- Desconectar Drive borra la autorización persistente y los accesos de esta instalación, sin borrar partidas. No revoca globalmente el permiso en Google; para ello gestionar el acceso de terceros en la cuenta de Google. Otros dispositivos no quedan desconectados por esta acción local.
+- Un error invalid_grant confirmado por Google elimina la credencial inválida y solicita reconexión. Un error transitorio o de red no borra el refresh token. La interfaz ofrece reintento. No se reenvían automáticamente operaciones de escritura fallidas dentro de la misma solicitud.
+- En un proyecto OAuth externo en Testing, Google normalmente emite refresh tokens válidos durante siete días si se solicita Drive. La autorización persistente no evita esta restricción. Google también puede revocar el acceso. Evaluar publicar el cliente más adelante; no cambiar el estado de publicación sin autorización.
+
+## Validación
+
+Ejecutar scripts/validar.ps1. Conectar Drive, comprobar guardado, recargar, reiniciar Docker, confirmar acceso y descargar una partida. Cerrar sesión y volver a entrar con el propietario. Desconectar, reiniciar y verificar que no vuelve a conectarse sin consentimiento. Reconectar para recuperar el flujo habitual. La prueba de renovación tras vencer el access token y la prueba real entre dos dispositivos se registran por separado. No exponer credenciales en capturas, logs ni comandos.
 
 Referencias:
-- https://developers.google.com/workspace/drive/api/guides/appdata
-- https://developers.google.com/workspace/drive/api/guides/manage-uploads
 - https://developers.google.com/identity/protocols/oauth2/web-server
+- https://developers.google.com/identity/protocols/oauth2
+- https://developers.google.com/identity/protocols/oauth2/resources/best-practices
+- https://developers.google.com/workspace/drive/api/guides/appdata

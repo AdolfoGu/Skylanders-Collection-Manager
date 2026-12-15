@@ -81,7 +81,7 @@ async fn tomar_token(a:&Auth,h:&HeaderMap)->Result<(String,String),ApiError>{
 }
 fn comprobar(a:&Auth,k:&str,r:reqwest::Response)->Result<reqwest::Response,ApiError>{
  if r.status()==reqwest::StatusCode::UNAUTHORIZED{
-  a.drive.lock().map_err(|_|INTERNAL)?.accesos.remove(k);return Err(SIN_DRIVE);
+  a.drive.lock().map_err(|_|INTERNAL)?.accesos.remove(k);return Err(FALLO);
  }
  r.error_for_status().map_err(|_|FALLO)
 }
@@ -349,6 +349,7 @@ pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<
  Ok(Json(sincronizar(&a,&h,true).await?))
 }
 pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
+ let _operacion=a.drive_operacion.lock().await;
  let (k,t)=tomar_token(&a,&h).await?;
  // Descarga explícita del respaldo más reciente, incluso si hay ramas divergentes.
  let lista=listar(&a,&k,&t).await?;

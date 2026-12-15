@@ -5,7 +5,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 ## v0.7.4 RC1 — Autorización persistente (en desarrollo)
 
 - Solicita acceso offline de Drive y renueva tokens cuando es necesario.
-- Cifra el refresh token con AES-256-GCM y vincula la credencial al propietario y cliente OAuth. Pendiente de pruebas.
+- Cifra el refresh token con AES-256-GCM y vincula la credencial al propietario y cliente OAuth. - Distingue errores de red y permisos caducados en ATLAS, documenta cierre de sesión y desconexión. Pruebas técnicas y OAuth real pendientes.
 
 ## v0.7.3 RC2 — Pulido visual (integrada en main)
 
