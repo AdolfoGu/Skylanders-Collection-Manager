@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /work
+node --check android/bridge.js
+node android/tests/android.test.cjs
+python3 scripts/preparar_android.py /catalog
+cargo ndk -t arm64-v8a -t x86_64 -p 26 -o android/app/generated/jniLibs build --release --lib
+gradle --no-daemon -p android :app:assembleDebug
+apk=/work/android/app/build/outputs/apk/debug/app-debug.apk
+bash /work/android/toolchain/validar.sh "$apk" | tee /output/validacion.txt
+printf '\nCommit: %s\n' "$SKYLANDERS_COMMIT" >> /output/validacion.txt
+cp "$apk" /output/Skylanders.apk
+(cd /output && sha256sum Skylanders.apk > Skylanders.apk.sha256)

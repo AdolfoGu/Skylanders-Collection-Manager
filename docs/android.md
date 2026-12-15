@@ -2,16 +2,23 @@
 
 Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni permiso INTERNET. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
 
-## Compilar en Windows (solo una vez para obtener la APK)
+## Compilar en Windows
 
-1. Instalar Android Studio, JDK 17, Android SDK Platform 35, Build Tools 35.0.0 y NDK 28.2.13676358. Configurar JAVA_HOME con JDK 17.
-2. Instalar Gradle 8.11.1 en PATH (o proporcionar su ruta con -Gradle). No se incluye wrapper binario en esta primera RC.
-3. Instalar Rust con rustup y Python 3. Ejecutar:
-   `rustup target add aarch64-linux-android x86_64-linux-android`
-   `cargo install cargo-ndk --locked`
-4. Conservar data/seed.json y data/images originales. El script limpia cantidades, deseos, notas, precios y ubicación del catálogo que se empaqueta; no copia collection.db, SAV ni .env. No se publica el catálogo ni las fotos en Git.
-5. Desde la raíz ejecutar `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1`.
-6. La APK debug queda en android/app/build/outputs/apk/debug/app-debug.apk. Copiar al teléfono e instalarla. ARM64 físico y x86_64 emulador; Android 8 o posterior, con WebView actualizado. No se incluye ARM de 32 bits.
+Usa Docker Desktop con contenedores Linux únicamente como entorno de compilación. No se instala Android Studio, Java, Gradle ni Rust en Windows y no se instala Docker en Android.
+
+Desde la raíz de la misma instalación, cambia a la rama Android y ejecuta:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
+```
+
+El script prepara la imagen automáticamente si falta y solicita aceptar las licencias del SDK. Descarga las herramientas oficiales, verifica SHA-256 de las distribuciones de Gradle y command-line tools, instala SDK 35, NDK 28.2 y cargo-ndk 4.1.2. Reutiliza cachés locales de Docker. La primera preparación necesita internet y varios GB disponibles. La imagen es para Linux amd64; ARM64 y x86_64 son las arquitecturas del APK.
+
+Opcionalmente ejecutar preparar-android.ps1 por separado. El código se obtiene de git archive del commit actual; el script rechaza cambios rastreados sin confirmar. Solo monta seed.json e images en lectura, no .env, ni SQLite, ni SAV. La firma debug se conserva en %LOCALAPPDATA%\Skylanders-Collection-Manager\android-firma; respáldala en privado, no la borres ni publiques. No es firma de producción.
+
+La APK aparece en dist/android/Skylanders.apk junto a su SHA-256 y validacion.txt tras verificar la firma, alineación, contenido, arquitecturas y catálogo sin progreso personal. Si falla, no se publica el resultado de esa ejecución; un APK previo puede seguir en la carpeta. Para repetir la comprobación sin red, ejecutar scripts/validar-android.ps1. No se instala automáticamente en el teléfono.
+
+Referencias: https://developer.android.com/studio, https://developer.android.com/tools/sdkmanager, https://gradle.org/release-checksums/, https://developer.android.com/build/releases/agp-8-10-0-release-notes.
 
 ## Primer uso
 
@@ -21,4 +28,4 @@ Se inicia con el catálogo base y las cantidades a cero, para no distribuir el p
 
 No incluye Google Login, Drive ni NFC físico todavía. Los controles de Drive se deshabilitan y se anuncia la fase pendiente. Se reutiliza el flujo de identificación JSON experimental, no se escribe una etiqueta. La aplicación no se comunica con la versión web. No copiar secretos OAuth de escritorio a Android. La fase siguiente requiere OAuth nativo y almacenamiento seguro de credenciales. No se garantiza disponibilidad del catálogo completo si faltan archivos originales en el equipo de compilación.
 
-La APK es debug, no una publicación de Play Store. La validación web mediante Docker sigue aislada de Android; el script Android ejecuta comprobaciones estructurales si Node está disponible. Compilación Android, instalación real, selector de documentos, imágenes, recuperación SAV y regresión desktop deben validarse. Las pruebas Linux no prueban JNI ni Android. No se debe anunciar un binario listo hasta generarlo y verificarlo.
+La APK es debug, no una publicación de Play Store. La validación web mediante Docker sigue aislada de Android; el compilador Android ejecuta las comprobaciones estructurales con Node incluido. Compilación Android, instalación real, selector de documentos, imágenes, recuperación SAV y regresión desktop deben validarse. Las pruebas Linux no prueban JNI ni Android. No se debe anunciar un binario listo hasta generarlo y verificarlo.

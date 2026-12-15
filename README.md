@@ -35,7 +35,7 @@ Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se
 
 ## v0.8.0 RC1 — Android autónomo
 
-Proyecto Android con ATLAS y núcleo Rust/SQLite empaquetado. Compila la APK en Windows sin requerir Docker en el teléfono. Consulta [instalación, preparación y límites](docs/android.md). Google Login, Drive y NFC nativo quedan pendientes.
+Proyecto Android con ATLAS y núcleo Rust/SQLite empaquetado. Compila la APK en Windows con el script automatizado y Docker Desktop como entorno aislado; no requiere Docker en el teléfono. Consulta [instalación, preparación y límites](docs/android.md). Google Login, Drive y NFC nativo quedan pendientes.
 
 ## Iniciar
 
