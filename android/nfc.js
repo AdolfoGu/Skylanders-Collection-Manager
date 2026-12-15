@@ -6,9 +6,10 @@
  if(!panel||!n)return;
  const estado=$n('android-nfc-status'),datos=$n('android-nfc-data'),iniciar=$n('android-nfc-start'),cancelar=$n('android-nfc-stop'),ajustes=$n('android-nfc-settings');
  const vista=$n('nfc-view'),perfil=$n('profile-view'),coleccion=$n('collection-views'),identidad=$n('android-nfc-identity');
- let abierta=false,primerPlano=true,anterior='',pendiente=false,revisionCatalogo=null;
+ let abierta=false,enVista=false,primerPlano=true,anterior='',pendiente=false,revisionCatalogo=null,ultimoEstado='';
  const enviar=a=>{try{n.nfcAccion(a);}catch{pintar({estado:'error',titulo:'Lector no disponible',detalle:'Comprueba la instalación de Android.',disponible:false,habilitado:false});}};
  function pintar(s){
+  ultimoEstado=s.estado;
   const leyendo=s.estado==='leyendo';
   const tono=s.estado==='detectado'?'success':s.estado==='error'?'error':['sin-nfc','desactivado','tiempo','pausado'].includes(s.estado)?'warning':'info';
   const c=el('div');c.append(el('strong',String(s.titulo||'Lector NFC')),el('p',String(s.detalle||'')));
@@ -50,7 +51,13 @@
   if(!resultado.referencia){bloque.append(el('h3','Identidad aún no catalogada'),el('p','La identidad digital se leyó correctamente, pero el diccionario no contiene este par. No se asignará una figura incorrecta.','muted'));return;}
   bloque.append(el('h3',resultado.referencia));
   if(!resultado.coincidencias.length){bloque.append(el('p','La referencia no tiene una coincidencia exacta en el catálogo.','muted'));return;}
-  if(resultado.parcial||resultado.dudosa)bloque.append(el('p',resultado.parcial?'Mitad SWAP Force: el código no confirma la figura completa. Consulta la ficha; registra la figura completa desde el catálogo.':'Variante documentada con dudas. Consulta la ficha, pero no se habilita adquisición NFC.','muted'));
+  const avisoSwap=resultado.parcial?'Se leyó una mitad SWAP Force. Verifica que la figura completa (parte superior e inferior) corresponda al personaje y a la edición seleccionados antes de registrar la adquisición.'+(resultado.dudosa?' Esta variante también requiere comprobación visual.':''):'';
+  if(avisoSwap||resultado.dudosa){
+   const aviso=el('div',undefined,'atlas-feedback'),texto=el('div');
+   aviso.dataset.tone='warning';
+   texto.append(el('strong',avisoSwap?'Verifica la figura completa':'Variante por comprobar'),el('p',avisoSwap||'Variante documentada con dudas. Consulta la ficha, pero no se habilita adquisición NFC.'));
+   aviso.append(icono('aviso'),texto);bloque.append(aviso);
+  }
   bloque.append(el('p',resultado.coincidencias.length>1?'Hay varias coincidencias. Compara la edición física y elige el registro correcto.':'Comprueba la figura y su edición. El código digital no demuestra autenticidad.','muted'));
   for(const i of resultado.coincidencias){
    const tarjeta=el('div',undefined,'nfc-identified-card');
@@ -58,15 +65,15 @@
    cuerpo.append(el('strong',i.name),el('p',i.series+' · '+elementoDe(i),'muted'),el('p',i.quantity+' en colección','muted'));
    const acciones=el('div',undefined,'nfc-actions');
    function actual(){
-    if(!abierta||busy||document.querySelector('dialog[open]'))return null;
+    if(!abierta||pendiente||ultimoEstado!=='detectado'||busy||document.querySelector('dialog[open]'))return null;
     return items.find(x=>x.id===i.id&&x.name===i.name&&x.series===i.series)||null;
    }
    acciones.append(button('Ver ficha',()=>{const x=actual();if(x)abrirFicha(x);else notify('Espera a que termine la operación o vuelve a escanear.');},'secondary','juego'));
-   if(collectible(i)&&!resultado.parcial&&!resultado.dudosa){
+   if(collectible(i)&&(!resultado.dudosa||resultado.parcial)){
     const agregar=button('Registrar adquisición',()=>{
      const x=actual();if(!x||!collectible(x)||x.quantity>=10000){notify('No se puede registrar ahora. Comprueba la cantidad o vuelve a escanear.');return;}
      // Reutiliza el diálogo y el POST de movimiento existentes. No escribe por escanear.
-     abrirCantidad(x);
+     abrirCantidad(x,avisoSwap);
      if($n('quantity-dialog').open)$n('quantity-plus').click();
     },'primary','cantidad');
     acciones.append(agregar);
@@ -79,12 +86,28 @@
   try{const raw=n.nfcEstado();if(force||raw!==anterior||revisionCatalogo!==items){anterior=raw;revisionCatalogo=items;pintar(JSON.parse(raw));}}
   catch{pintar({estado:'error',titulo:'Lector no disponible',detalle:'Comprueba la instalación.',disponible:false,habilitado:false});}
  }
+ function limpiarResultado(){
+  identidad.hidden=true;identidad.replaceChildren();datos.hidden=true;datos.replaceChildren();$n('android-nfc-details').hidden=true;
+ }
+ function abandonar(){
+  abierta=false;enVista=false;pendiente=false;anterior='';ultimoEstado='';
+  limpiarResultado();enviar('salir');
+ }
  function revisar(){
-  const actual=primerPlano&&!document.hidden&&!vista.hidden&&perfil.hidden&&(!coleccion||!coleccion.hidden)&&!document.querySelector('dialog[open]');
-  if(actual===abierta)return;
-  abierta=actual;anterior='';
-  if(abierta){enviar('estado');render(true);}
-  else{pendiente=false;identidad.hidden=true;identidad.replaceChildren();datos.hidden=true;datos.replaceChildren();$n('android-nfc-details').hidden=true;enviar('salir');}
+  const dentro=primerPlano&&!document.hidden&&!vista.hidden&&perfil.hidden&&(!coleccion||!coleccion.hidden);
+  if(!dentro){if(enVista)abandonar();return;}
+  enVista=true;
+  const modal=!!document.querySelector('dialog[open]');
+  if(modal){
+   if(abierta){
+    abierta=false;anterior='';pendiente=false;
+    // Una etiqueta detectada ya detuvo el lector nativo. Conservar su resultado.
+    // Una búsqueda aún activa sí se cancela para evitar lecturas bajo un modal.
+    if(ultimoEstado!=='detectado'){ultimoEstado='';limpiarResultado();enviar('salir');}
+   }
+   return;
+  }
+  if(!abierta){abierta=true;anterior='';enviar('estado');render(true);}
  }
  iniciar.onclick=()=>{if(!abierta||pendiente||iniciar.hidden)return;pendiente=true;iniciar.disabled=true;enviar('iniciar');setTimeout(()=>{pendiente=false;render(true);},350);};
  cancelar.onclick=()=>{if(abierta){enviar('cancelar');}};
@@ -94,7 +117,7 @@
  window.addEventListener('skylanders-android-pause',()=>{primerPlano=false;revisar();});
  window.addEventListener('skylanders-android-resume',()=>{primerPlano=true;revisar();if(abierta){enviar('estado');render(true);}});
  document.addEventListener('visibilitychange',revisar);
- window.addEventListener('pagehide',()=>{abierta=false;enviar('salir');});
+ window.addEventListener('pagehide',abandonar);
  setInterval(()=>{revisar();render();},250);
  setInterval(()=>{if(abierta)enviar('estado');},1000);
  revisar();

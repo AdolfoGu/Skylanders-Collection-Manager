@@ -85,3 +85,7 @@ Muestra identidad comprobada, referencia desconocida, coincidencia exacta o vari
 ### Escanear Android RC2
 
 Estado inicial centrado, icono NFC local, título y ayuda, acción principal real (no simulación). Metadatos técnicos en details/summary; identificación y cantidades como prioridad, ambas paletas. Mitades y variantes dudosas: aviso, sin adquisición NFC. No registrar asociaciones manuales ni almacenar UID.
+
+### Escanear RC3
+
+La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.

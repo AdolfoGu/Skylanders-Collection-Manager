@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.8.3 RC3 — Adquisición SWAP Force y persistencia del resultado (en validación)
+
+- Permite adquirir figuras SWAP Force con coincidencia de catálogo a partir de una mitad, con advertencia visible también en el diálogo de cantidad. El usuario verifica ambas mitades y edición antes de guardar. Variantes no SWAP dudosas y registros no coleccionables siguen sin adquisición NFC.
+- Abrir/cerrar ficha o cantidad conserva el resultado de la lectura finalizada; tras guardar, se actualiza cantidad al recargar el catálogo. No hay adquisición automática ni repetición del movimiento por cerrar un diálogo.
+- Abrir un diálogo durante una búsqueda activa sigue cancelando el lector. Cambiar de sección, dejar la aplicación o iniciar otro escaneo limpia el resultado.
+- Amplía pruebas de identidad y flujo de diálogos; conserva diccionario de 644 pares, núcleo Java NFC, API de movimientos, SQLite y Drive. Compilación y pruebas físicas RC3 pendientes.
+
 ## v0.8.3 RC2 — Diccionario NFC y Escanear ATLAS (en validación)
 
 - 644 pares únicos, 501 en ambas fuentes, 60 mitades y 9 dudas. Diccionario offline compartido, sin aprendizaje manual.

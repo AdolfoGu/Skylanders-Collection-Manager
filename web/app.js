@@ -100,10 +100,12 @@ function resumenMovimiento(){
  $('quantity-preview').textContent=!valido?'Introduce una cantidad entre 0 y 10000.':n===i.quantity?'Sin cambios.':(n>i.quantity?'Entrada: +':'Salida: ')+(n-i.quantity)+' pieza(s).';
  $('quantity-save').disabled=busy||!valido||n===i.quantity;
 }
-async function abrirCantidad(i){if(busy)return;
- if(busy)return;
+async function abrirCantidad(i,avisoNfc=''){if(busy)return;
  articuloMovimiento=i;$('quantity-title').textContent=i.name;
  $('quantity-current').textContent='Cantidad actual: '+i.quantity+' · Duplicados: '+Math.max(0,i.quantity-1);
+ const aviso=$('quantity-nfc-warning');
+ aviso.hidden=!avisoNfc;aviso.replaceChildren();
+ if(avisoNfc)aviso.append(icono('aviso'),el('div',avisoNfc));
  $('quantity-target').value=i.quantity;
  $('quantity-error').textContent='';
  $('quantity-history').replaceChildren(el('p','Cargando movimientos…','muted'));

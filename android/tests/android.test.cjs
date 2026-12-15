@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80302/);
-assert.match(gradle,/versionName '0\.8\.3-rc\.2'/);
+assert.match(gradle,/versionCode 80303/);
+assert.match(gradle,/versionName '0\.8\.3-rc\.3'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -90,8 +90,12 @@ assert.deepEqual([...reader.matchAll(/\.readBlock\((\d+)\)/g)].map(m=>m[1]),['0'
 assert.deepEqual([...reader.matchAll(/\.authenticateSectorWithKeyA\((\d+),/g)].map(m=>m[1]),['0']);
 assert.ok(reader.includes('NfcIdentity.leer(uid,a,b,a2,b2)'));
 const nfc=fs.readFileSync('android/nfc.js','utf8');
-assert.ok(nfc.includes('abrirCantidad(x)')&&nfc.includes("$n('quantity-plus').click()"));
+assert.ok(nfc.includes('abrirCantidad(x,avisoSwap)')&&nfc.includes("$n('quantity-plus').click()"));
 assert.doesNotMatch(nfc,/fetch\(|\.request\(|\/api\/items|cambiarCantidad\(/);
 for(const s of ['nfc.pausar()','nfc.reanudar()','nfc.cerrar()','nfc.salir()','nfcEstado()','nfcAccion(String accion)'])assert.ok(java.includes(s),s);
 assert.ok(pack.includes('ROOT/"android/nfc.js",OUT/"web/android-nfc.js"'));
 console.log('Android NFC: hardware opcional, lectura única de metadatos y ciclo de vida');
+
+assert.ok(app.includes("async function abrirCantidad(i,avisoNfc='')"));
+assert.ok(app.includes('aviso.hidden=!avisoNfc;aviso.replaceChildren();'));
+assert.ok(fs.readFileSync('web/index.html','utf8').includes('id="quantity-nfc-warning"'));
