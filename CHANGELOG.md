@@ -2,6 +2,12 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.9.0 RC1 — Sync Reliability (en validación)
+
+- Coordinador compartido de sincronización Windows/Android: agrupa eventos, conserva intentos pendientes durante diálogos u operaciones, reintenta tras reconexión y respeta consentimiento, visibilidad y exclusión de operaciones.
+- Fallos transitorios: nuevo plan con esperas de 5, 15, 30, 60 y hasta 120 s; no repite una escritura antigua. Conflictos, autorización requerida y errores de revisión detienen automático hasta intervención explícita. Android publica resultado e intento nativo separados de avisos de otras operaciones.
+- Mantiene comprobación de 60 s y 1.5 s tras movimientos, linaje, hash, SAV inmutable, recuperación atómica, SQLite, NFC y ATLAS. No fusiona inventarios ni cambia el formato SAV. Compilación y pruebas reales entre equipos pendientes.
+
 ## v0.8.3 RC4 — ATLAS y barras nativas de Android (aceptación aprobada)
 
 - 15-dic-2026: el usuario reportó 7/7 pruebas satisfactorias: barra superior adaptada al tema claro, iconos oscuros en tema claro, cambio de color de barra inferior, tema oscuro correcto, persistencia al cerrar y reabrir, teclado y navegación sin problemas, colección y funcionalidades previas conservadas. Aceptación funcional de la compilación RC4 53df667. No se aportaron salida independiente del validador APK ni SHA-256; la validación corresponde al dispositivo del usuario.

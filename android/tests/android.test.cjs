@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80304/);
-assert.match(gradle,/versionName '0\.8\.3-rc\.4'/);
+assert.match(gradle,/versionCode 90001/);
+assert.match(gradle,/versionName '0\.9\.0-rc\.1'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -77,7 +77,9 @@ assert.ok(java.includes('path.startsWith("/api/android-sync/")'));
 assert.ok(protocolo.includes('save::recibir_drive(&mut c'));
 assert.ok(google.includes('"sync-auto".equals(operacion)'));
 assert.ok(mobile.includes("window.addEventListener('skylanders-collection-changed',programar)"));
-assert.ok(mobile.includes('setInterval(()=>sincronizar(false),60000)'));
+assert.ok(mobile.includes('setInterval(()=>politica.programar(0),60000)'));
+assert.ok(google.includes('syncIntento')&&google.includes('syncResultado'));
+assert.ok(fs.readFileSync('web/index.html','utf8').includes('/sync-policy.js?v=0.9.0-rc1'));
 assert.ok(java.includes('skylanders-android-resume'));
 console.log('Android: sincronización nativa, control de linaje y recuperación atómica');
 

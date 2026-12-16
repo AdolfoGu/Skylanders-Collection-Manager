@@ -26,3 +26,7 @@ Referencias: https://developers.google.com/workspace/drive/api/guides/properties
 ## Android RC4 (en validación)
 
 Se implementa el mismo protocolo de skyParent, resoluciones de Windows, hash SAV y restauración atómica en el núcleo Rust. Ver [Android Google](android-google.md). La integración real y las pruebas entre dispositivos todavía están pendientes.
+
+## v0.9.0 RC1 — Coordinación de intentos
+
+Windows y Android usan politicaSync de web/sync-policy.js. Agrupa movimientos (1.5 s), revisa cada 60 s, conserva la solicitud pendiente durante diálogos/operaciones y vuelve a intentar cuando se liberan (2 s). Sin internet, oculto o automático desactivado no inicia nuevos intentos. Tras fallo transitorio usa esperas de 5, 15, 30, 60 y 120 s (tope); cada intento recalcula el plan desde las partidas actuales, nunca reenvía un POST anterior. Ante conflicto, autorización o revisión requerida, detiene automático en la sesión actual; revisar/autorizar y pulsar Sincronizar ahora. En Android, resolver divergencias desde Windows (RC2 incorporará revisión más completa). Cerrar la aplicación reinicia el coordinador en memoria, pero el linaje y marcadores persistentes conservan las protecciones. No hay tareas con aplicación cerrada ni fusión automática por artículo. La carrera de dos equipos puede crear dos ramas conservadas; requiere pruebas físicas aisladas. El núcleo Rust y transporte SAV no cambian. La recuperación y reintento no garantizan un SAV por cada movimiento individual (eventos próximos se agrupan).

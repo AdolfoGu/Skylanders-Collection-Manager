@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const js=fs.readFileSync('web/drive.js','utf8'),html=fs.readFileSync('web/index.html','utf8');
+const js=fs.readFileSync('web/sync-policy.js','utf8')+'\n'+fs.readFileSync('web/drive.js','utf8'),html=fs.readFileSync('web/index.html','utf8');
 for(const id of ['drive-auto','drive-sync','drive-local','drive-last','drive-result'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 function entorno({auto=false,abierto=false,fallo=false}={}){
- const nodes=new Map(),llamadas=[],eventos={},timers=[];
+ const nodes=new Map(),llamadas=[],eventos={},timers=[];let nextTimer=0;
  function nodo(id){if(!nodes.has(id))nodes.set(id,{hidden:false,disabled:false,checked:false,dataset:{},append(){},replaceChildren(){},addEventListener(){}});return nodes.get(id);}
  let recargas=0,avisos=0;const storage=new Map([['skylanders-drive-auto-v1','1']]);
  if(auto)storage.set('skylanders-drive-sync-v1','1');
@@ -14,7 +14,7 @@ function entorno({auto=false,abierto=false,fallo=false}={}){
   el:(tag,t)=>({textContent:t,append(){}}),icono:()=>({}),
   api:async(path,opts)=>{llamadas.push([path,opts?.method]);if(path==='drive/status')return {habilitado:true,conectado:true};if(path==='drive/sync'){if(fallo)throw {status:412};return {accion:'descarga',fecha:'2026-12-14T00:00:00Z'};}throw Error(path);},
   reload:async()=>{recargas++;},notify:()=>{avisos++;},cargarHistorial:async()=>{},
-  setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},setInterval(){},history:{replaceState(){}}
+  setTimeout:f=>{const id=++nextTimer;timers.push({id,f});return id;},clearTimeout(id){const i=timers.findIndex(t=>t.id===id);if(i>=0)timers.splice(i,1);},setInterval(){},history:{replaceState(){}}
  });
  vm.runInContext(js,ctx);
  return {nodo,llamadas,timers,storage,ctx,recargas:()=>recargas,avisos:()=>avisos};
@@ -32,6 +32,6 @@ const turn=()=>new Promise(r=>setImmediate(r));
  let c=entorno({fallo:true});await turn();await c.nodo('drive-sync').onclick();
  assert.equal(c.recargas(),0);assert.equal(c.nodo('drive-local').hidden,false);assert.equal(c.ctx.busy,false);
  let d=entorno({auto:true});await turn();assert.equal(d.timers.length,1);
- await d.timers[0]();assert.equal(d.recargas(),1);
+ d.timers.shift().f();await turn();assert.equal(d.recargas(),1);
  console.log('Sincronización: consentimiento, recuperación, diálogo abierto y divergencia correctos');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -37,6 +37,8 @@ final class GoogleDrive {
     private boolean ocupado;
     private boolean auto;
     private long syncSerial;
+    private long syncIntento;
+    private String syncResultado="";
     private String syncAccion="",ultimaSync="";
     private String email,sub,nombre,candidatoNombre="",candidatoEmail="",candidatoSub="",operacion="",elegida="";
     private JSONArray archivos=new JSONArray();
@@ -64,12 +66,16 @@ final class GoogleDrive {
             estado=new JSONObject().put("ocupado",ocupado).put("email",email)
                 .put("vinculado",!sub.isEmpty()).put("nombre",nombre).put("candidato",candidatoEmail)
                 .put("auto",auto).put("syncSerial",syncSerial).put("syncAccion",syncAccion).put("ultimaSync",ultimaSync)
+                .put("syncIntento",syncIntento).put("syncResultado",syncResultado)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
                 .put("archivos",archivos).put("partida",v!=null).put("partidaId",v==null?"":v.id).toString();
         }catch(JSONException ignored){}
     }
     private void aviso(String t,String m,String d){tono=t;mensaje=m;detalle=d;publicar();}
     private void terminar(String t,String m,String d){
+        if("sync".equals(operacion)||"sync-auto".equals(operacion)){
+            if("en-curso".equals(syncResultado))syncResultado="success".equals(t)?"ok":"error";
+        }
         ocupado=false;operacion="";elegida="";aviso(t,m,d);
     }
     private boolean vivo(){return !cerrado&&!activity.isFinishing()&&!activity.isDestroyed();}
@@ -87,6 +93,7 @@ final class GoogleDrive {
                 auto=nuevo;aviso("info",auto?"Sincronización automática activada":"Sincronización automática desactivada","Las partidas y la colección se conservan.");return;
             case "sync-auto": case "sync":
                 if(sub.isEmpty()||("sync-auto".equals(a)&&!auto))return;
+                syncIntento++;syncResultado="en-curso";
                 break;
             case "confirmar":
                 if(candidatoSub.isEmpty()||candidatoEmail.isEmpty()||!sub.isEmpty())return;
@@ -99,7 +106,7 @@ final class GoogleDrive {
                 candidatoSub="";candidatoEmail="";candidatoNombre="";aviso("info","Vinculación cancelada","No se modificó tu colección.");return;
             case "desconectar":
                 if(!prefs.edit().clear().commit()){aviso("error","No se pudo desvincular","Inténtalo nuevamente.");return;}
-                email="";sub="";nombre="";auto=false;ultimaSync="";syncAccion="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
+                email="";sub="";nombre="";auto=false;ultimaSync="";syncAccion="";syncResultado="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
                 aviso("info","Google Drive desvinculado","Se retiró la vinculación local; tus partidas permanecen en Drive.");return;
             case "conectar":
                 if(!sub.isEmpty())return;
@@ -124,7 +131,7 @@ final class GoogleDrive {
                     if(!vivo()||!ocupado)return;
                     try{
                         if(r.hasResolution()){
-                            if("sync-auto".equals(operacion)){terminar("warning","Google requiere autorización","Abre Mi perfil y pulsa Sincronizar ahora.");return;}
+                            if("sync-auto".equals(operacion)){syncResultado="autorizacion";terminar("warning","Google requiere autorización","Abre Mi perfil y pulsa Sincronizar ahora.");return;}
                             PendingIntent pi=r.getPendingIntent();
                             if(pi==null)throw new IOException();
                             activity.startIntentSenderForResult(pi.getIntentSender(),AUTORIZAR,null,0,0,0);
@@ -138,6 +145,7 @@ final class GoogleDrive {
         if(req!=AUTORIZAR)return false;
         if(!vivo()||!ocupado)return true;
         if(res!=Activity.RESULT_OK||data==null){
+            if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="autorizacion";
             terminar("info","Autorización cancelada","No se modificó tu colección.");return true;
         }
         try{recibir(Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data));}
@@ -148,10 +156,12 @@ final class GoogleDrive {
         String token=r.getAccessToken();
         List<String> scopes=r.getGrantedScopes();
         if(token==null||token.isEmpty()||scopes==null||!(scopes.contains(DRIVE)||scopes.contains("https://www.googleapis.com/auth/drive.appfolder"))){
+            if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="autorizacion";
             terminar("warning","Permiso incompleto","Autoriza únicamente el almacenamiento privado de Skylanders.");return;
         }
         for(String scope:scopes){
             if(scope.startsWith("https://www.googleapis.com/auth/drive")&&!scope.equals(DRIVE)&&!scope.equals("https://www.googleapis.com/auth/drive.appfolder")){
+                if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="autorizacion";
                 terminar("error","Permisos de Drive no esperados","No se utilizará esta autorización.");return;
             }
         }
@@ -189,11 +199,12 @@ final class GoogleDrive {
                         throw new PartidaInvalida();
                     finalizar(()->{partida.set(new Verificada(id,sav));terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
                 }else throw new IOException("Operación");
-            }catch(DriveSync.Conflicto e){finalizar(()->terminar("warning","Sincronización en pausa","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) antes de revisar las copias desde Windows."));}
-            catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
-            catch(PartidaInvalida e){finalizar(()->terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección."));}
+            }catch(DriveSync.Conflicto e){finalizar(()->{syncResultado="conflicto";terminar("warning","Sincronización en pausa","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) y revisa las copias desde Windows. Después pulsa Sincronizar ahora.");});}
+            catch(CuentaDistinta e){finalizar(()->{if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="autorizacion";terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada.");});}
+            catch(PartidaInvalida e){finalizar(()->{if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="revision";terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección.");});}
             catch(AutorizacionCaducada e){finalizar(()->{
                 Identity.getAuthorizationClient(activity).clearToken(ClearTokenRequest.builder().setToken(token).build());
+                if("sync".equals(operacion)||"sync-auto".equals(operacion))syncResultado="autorizacion";
                 terminar("warning","Autorización vencida","Vuelve a solicitar la consulta. Tus datos locales siguen disponibles.");
             });}
             catch(Exception e){finalizar(()->terminar("error","No se pudo consultar Drive","Comprueba internet, la cuenta y el acceso. No se cambió la colección."));}

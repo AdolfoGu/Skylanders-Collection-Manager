@@ -89,3 +89,7 @@ Estado inicial centrado, icono NFC local, título y ayuda, acción principal rea
 ### Escanear RC3
 
 La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.
+
+### Sync Reliability RC1
+
+Los avisos existentes de Drive indican espera progresiva y pausa; se conserva la edición local. No abrir diálogos automáticamente ni cambiar el consentimiento. Tras resolver divergencia o autorización, Sincronizar ahora vuelve a planificar. No agregar controles globales hasta la siguiente etapa.
