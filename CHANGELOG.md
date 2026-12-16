@@ -6,7 +6,7 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 - Coordinador compartido de sincronización Windows/Android: agrupa eventos, conserva intentos pendientes durante diálogos u operaciones, reintenta tras reconexión y respeta consentimiento, visibilidad y exclusión de operaciones.
 - Fallos transitorios: nuevo plan con esperas de 5, 15, 30, 60 y hasta 120 s; no repite una escritura antigua. Conflictos, autorización requerida y errores de revisión detienen automático hasta intervención explícita. Android publica acuse de solicitud, aceptación y resultado nativo separados de avisos de otras operaciones; no libera una sincronización pendiente solo por tiempo transcurrido.
-- Mantiene comprobación de 60 s y 1.5 s tras movimientos, linaje, hash, SAV inmutable, recuperación atómica, SQLite, NFC y ATLAS. No fusiona inventarios ni cambia el formato SAV. Compilación y pruebas reales entre equipos pendientes.
+- Mantiene comprobación de 60 s y 1.5 s tras movimientos, linaje, hash, SAV inmutable, recuperación atómica, SQLite, NFC y ATLAS. No fusiona inventarios ni cambia el formato SAV. Pruebas en V8 con módulos Node simulados: 7 escenarios de coordinación, 9 de Android, 4 de sincronización Windows y un flujo de autorización/reconexión/desconexión. Compilación Docker/APK, Node y Rust completos y pruebas reales entre equipos pendientes.
 
 ## v0.8.3 RC4 — ATLAS y barras nativas de Android (aceptación aprobada)
 

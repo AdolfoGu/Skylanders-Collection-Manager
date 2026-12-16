@@ -17,7 +17,7 @@ function politicaSync({ejecutar,disponible,libre,ahora=()=>Date.now(),esperar=se
   if(ahora()<hasta){planificar(0);return;}
   if(!libre()){planificar(2000);return;}
   pendiente=false;ocupado=true;
-  try{ejecutar();}catch{terminar('error');}
+  try{const resultado=ejecutar();if(resultado&&typeof resultado.catch==='function')resultado.catch(()=>{if(ocupado)terminar('error');});}catch{terminar('error');}
  }
  function terminar(resultado){
   ocupado=false;

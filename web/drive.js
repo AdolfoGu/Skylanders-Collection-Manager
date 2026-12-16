@@ -66,7 +66,7 @@
    }finally{busy=false;}
   });
   politica.terminar(cierre);
-  if(cierre==='error')aviso('drive-result','warning','Sincronización pendiente','Los cambios locales se conservan. Se comprobarán las partidas nuevamente con espera progresiva.');
+  if(cierre==='error')aviso('drive-result','warning','Sincronización pendiente',auto?'Los cambios locales se conservan. Se comprobarán las partidas nuevamente con espera progresiva.':'Los cambios locales se conservan. Pulsa Sincronizar ahora al recuperar la conexión.');
  }
  function programar(){politica.programar();}
  $d('drive-retry').onclick=()=>ejecutar(async()=>{await consultar();if(auto&&conectado&&!conflicto){politica.reiniciar();programar();}});

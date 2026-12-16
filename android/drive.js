@@ -98,7 +98,7 @@
   for(const b of acciones.querySelectorAll('button,select'))b.disabled=ocupado;
   descargar.disabled=ocupado||!select.value;
   const espera=politica.estado();
-  aviso(s.tono,s.mensaje,s.detalle+(espera.pausa?' · Automático en pausa; usa Sincronizar ahora después de resolver.':espera.fallos?' · Reintento automático con espera progresiva.':''));resultado.hidden=true;
+  aviso(s.tono,s.mensaje,s.detalle+(espera.pausa?' · Automático en pausa; usa Sincronizar ahora después de resolver.':espera.fallos&&s.auto?' · Reintento automático con espera progresiva.':''));resultado.hidden=true;
   auto.disabled=ocupado;
   if(!syncEnCurso)ultimoSerial=s.syncSerial;
  }
