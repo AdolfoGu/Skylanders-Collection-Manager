@@ -36,7 +36,7 @@
  acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota);
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
  if(desc)desc.textContent='Vincula la misma cuenta de Windows. Mantén tu progreso actualizado con partidas privadas.';
- let anterior='',lista='',enCurso=false,estadoNativo=null,syncEnCurso=false,finalizando=false,ultimoSerial=0,primerPlano=true,intentoInicial=0,esperas=0;
+ let anterior='',lista='',enCurso=false,estadoNativo=null,syncEnCurso=false,finalizando=false,ultimoSerial=0,primerPlano=true,secuencia=0,peticion='';
  const ultima=$d('drive-last');
  const politica=politicaSync({ejecutar:()=>sincronizar(false),disponible:()=>!!estadoNativo?.vinculado&&!!estadoNativo?.auto&&primerPlano&&!document.hidden&&navigator.onLine,libre:()=>!estadoNativo?.ocupado&&!enCurso&&!syncEnCurso&&!busy&&!document.querySelector('dialog[open]')});
  function enviar(a,id=''){
@@ -52,17 +52,17 @@
   if(!s||!s.vinculado||s.ocupado||enCurso||syncEnCurso||busy||document.querySelector('dialog[open]')){if(!manual)politica.terminar('omitida');return;}
   if(!manual&&(!s.auto||!primerPlano||document.hidden||!navigator.onLine)){politica.terminar('omitida');return;}
   if(manual)politica.manual();
-  syncEnCurso=true;busy=true;enCurso=true;intentoInicial=Number(s.syncIntento)||0;esperas=0;
-  try{n.googleAccion(manual?'sync':'sync-auto','');}
+  syncEnCurso=true;busy=true;enCurso=true;peticion=Date.now()+'-'+(++secuencia);
+  try{n.googleAccion(manual?'sync':'sync-auto',peticion);}
   catch{syncEnCurso=false;busy=false;enCurso=false;politica.terminar('error');return;}
   setTimeout(()=>{enCurso=false;render(true);},350);
  }
  async function terminarSync(s){
   if(!syncEnCurso||enCurso||s.ocupado||finalizando)return;
-  // El puente se ejecuta en el hilo nativo: no asumir que 350 ms prueban recepción.
-  if((Number(s.syncIntento)||0)===intentoInicial){
-   if(++esperas<30)return;
-   syncEnCurso=false;busy=false;politica.terminar('error');return;
+  // Espera el acuse exacto de la solicitud; no libera la edición por tiempo fijo.
+  if(s.syncPeticion!==peticion)return;
+  if(!s.syncAceptada){
+   syncEnCurso=false;busy=false;politica.terminar('omitida');render(true);return;
   }
   finalizando=true;let cierre=s.syncResultado||'error';
   try{

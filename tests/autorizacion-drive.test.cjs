@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const code=fs.readFileSync('web/drive.js','utf8');
+const code=fs.readFileSync('web/sync-policy.js','utf8')+'\n'+fs.readFileSync('web/drive.js','utf8');
 const nodes=new Map(),events={},calls=[];
 function node(id){if(!nodes.has(id))nodes.set(id,{hidden:false,disabled:false,checked:false,dataset:{},append(){},replaceChildren(...c){this.children=c;},addEventListener(){}});return nodes.get(id);}
 let fail=true,connected=true;

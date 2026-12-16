@@ -174,7 +174,7 @@
  };
  $d('drive-auto').onchange=()=>{preferencia($d('drive-auto').checked);if(auto)programar();};
  window.addEventListener('skylanders-collection-changed',programar);
- function revisarConexion(){if(auto)programar();else if(estadoPendiente&&!ocupado&&!document.hidden&&navigator.onLine&&libre())ejecutar(consultar);}
+ function revisarConexion(){if(auto)programar();else if(estadoPendiente&&!ocupado&&!document.hidden&&navigator.onLine&&libre())return ejecutar(consultar);}
  window.addEventListener('online',revisarConexion);
  window.addEventListener('offline',()=>politica.suspender());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarConexion();else politica.suspender();});

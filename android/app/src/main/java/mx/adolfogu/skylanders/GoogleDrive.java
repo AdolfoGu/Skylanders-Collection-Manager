@@ -38,7 +38,8 @@ final class GoogleDrive {
     private boolean auto;
     private long syncSerial;
     private long syncIntento;
-    private String syncResultado="";
+    private String syncPeticion="",syncResultado="";
+    private boolean syncAceptada;
     private String syncAccion="",ultimaSync="";
     private String email,sub,nombre,candidatoNombre="",candidatoEmail="",candidatoSub="",operacion="",elegida="";
     private JSONArray archivos=new JSONArray();
@@ -67,6 +68,7 @@ final class GoogleDrive {
                 .put("vinculado",!sub.isEmpty()).put("nombre",nombre).put("candidato",candidatoEmail)
                 .put("auto",auto).put("syncSerial",syncSerial).put("syncAccion",syncAccion).put("ultimaSync",ultimaSync)
                 .put("syncIntento",syncIntento).put("syncResultado",syncResultado)
+                .put("syncPeticion",syncPeticion).put("syncAceptada",syncAceptada)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
                 .put("archivos",archivos).put("partida",v!=null).put("partidaId",v==null?"":v.id).toString();
         }catch(JSONException ignored){}
@@ -84,7 +86,15 @@ final class GoogleDrive {
         return null;
     }
     void accion(String a,String id){
-        if(!vivo()||ocupado||a==null)return;
+        if(!vivo()||a==null)return;
+        boolean esSync="sync".equals(a)||"sync-auto".equals(a);
+        if(esSync){
+            if(id==null||!id.matches("[0-9]{1,16}-[0-9]{1,9}"))return;
+            syncPeticion=id;
+            syncAceptada=!ocupado&&!sub.isEmpty()&&(!"sync-auto".equals(a)||auto);
+            if(!syncAceptada){publicar();return;}
+        }
+        if(ocupado)return;
         switch(a){
             case "auto-on": case "auto-off":
                 if(sub.isEmpty())return;
