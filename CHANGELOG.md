@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.9.0 RC1.1 — Preparación de migración de tres SAV (no apta para sincronización)
+
+- RC1 rechazó 3 pruebas centrales (automático bidireccional y movimientos consecutivos); no se fusiona. Esta rama parte de main v0.8.3 RC4.
+- Se retiran las rutas de escritura legada de Windows y Android. Se preservan colección local, NFC, SQLite, OAuth, comparación y exportación explícita de respaldos. Auditoría compartida de metadatos y revisión local (coincidencia por nombre hash no prueba contenido), detección de los tres roles y duplicados; sin elección automática.
+- Prueba voluntaria Windows de If-Match sobre un JSON sintético temporal, fuera de Partidas; intenta eliminar solo su propio archivo. Incluso un resultado favorable es evidencia experimental, no garantía contractual. No se habilita transporte de tres SAV, rotación ni limpieza de archivos reales hasta completar las puertas de seguridad.
+- Compilaciones y pruebas reales de Drive pendientes. No sustituir como versión productiva ni fusionar.
+
 ## v0.8.3 RC4 — ATLAS y barras nativas de Android (aceptación aprobada)
 
 - 15-dic-2026: el usuario reportó 7/7 pruebas satisfactorias: barra superior adaptada al tema claro, iconos oscuros en tema claro, cambio de color de barra inferior, tema oscuro correcto, persistencia al cerrar y reabrir, teclado y navegación sin problemas, colección y funcionalidades previas conservadas. Aceptación funcional de la compilación RC4 53df667. No se aportaron salida independiente del validador APK ni SHA-256; la validación corresponde al dispositivo del usuario.

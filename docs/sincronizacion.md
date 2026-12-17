@@ -26,3 +26,11 @@ Referencias: https://developers.google.com/workspace/drive/api/guides/properties
 ## Android RC4 (en validación)
 
 Se implementa el mismo protocolo de skyParent, resoluciones de Windows, hash SAV y restauración atómica en el núcleo Rust. Ver [Android Google](android-google.md). La integración real y las pruebas entre dispositivos todavía están pendientes.
+
+## RC1.1 — Preparación de migración (rama aislada)
+
+Objetivo: Partida inicial.sav (respaldo fijo), Partida actualizada.sav (referencia única), Partidas anteriores.sav (respaldo rotativo). El contenido SAV v1 no cambia. La revisión SHA-256 se verifica sobre contenido, no fecha. El plan necesita base persistida: igualdad, solo cambio local, solo remoto o conflicto. No eliminar archivos legados ni elegir automáticamente por fecha. Esta entrega solamente audita nombres/metadatos y calcula la revisión local; no inicia la migración, crea los tres archivos, rota respaldos ni sincroniza. Desactivar primero automático en todas las instalaciones anteriores; actualizar Windows y Android juntos. Exportar local de ambos equipos y comparar/descargar candidatos desde Windows. Conservar fuera de la nube privada las copias relevantes verificadas. No usar sobre colección única sin respaldo.
+
+La API v3 documenta PATCH, pero no encontramos garantía de CAS atómico para la ruta media de appDataFolder. Probar protección de escritura crea un único JSON sintético aleatorio en appDataFolder (fuera de Partidas), lee ETag fuerte, cambia 0 a 1 con If-Match, intenta escribir 2 con el ETag anterior y verifica 412 y contenido 1. Luego intenta borrar únicamente ese ID creado. No incluir tokens ni datos de colección. Si falla creación con respuesta perdida o limpieza, puede quedar un JSON sintético; informar y no repetir a ciegas. Un éxito observado no es garantía contractual ni desbloquea escrituras. Siguiente puerta: escoger transporte de actualización condicional/coordinar escritor único con garantías, validar dos clientes y recuperación de interrupciones; migrar con confirmación explícita, después retirar archivos legados solo con copias comprobadas.
+
+Referencia: https://developers.google.com/workspace/drive/api/reference/rest/v3/files/update

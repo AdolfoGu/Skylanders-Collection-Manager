@@ -10,6 +10,9 @@ node --check android/nfc.js
 node android/tests/android.test.cjs
 node android/tests/login.test.cjs
 node android/tests/sync.test.cjs
+node tests/sincronizacion.test.cjs
+node tests/autorizacion-drive.test.cjs
+node tests/conflictos.test.cjs
 node android/tests/nfc.test.cjs
 node android/tests/identity.test.cjs
 node android/tests/catalog-coverage.cjs /catalog/seed.json /output/cobertura-nfc.json

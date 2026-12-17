@@ -12,7 +12,7 @@ function entorno({auto=false,abierto=false,fallo=false}={}){
   window:{addEventListener:(k,v)=>eventos[k]=v},navigator:{onLine:true},location:{search:'',pathname:'/profile',hash:''},
   URLSearchParams,URL,Date,Number,console,busy:false,view:'all',
   el:(tag,t)=>({textContent:t,append(){}}),icono:()=>({}),
-  api:async(path,opts)=>{llamadas.push([path,opts?.method]);if(path==='drive/status')return {habilitado:true,conectado:true};if(path==='drive/sync'){if(fallo)throw {status:412};return {accion:'descarga',fecha:'2026-12-14T00:00:00Z'};}throw Error(path);},
+  api:async(path,opts)=>{llamadas.push([path,opts?.method]);if(path==='drive/status')return {habilitado:true,conectado:true};if(path==='drive/sync'){if(fallo)throw {status:412};return {estado:'migracion',legadas:8,coincidencias:1,resoluciones:0,duplicadas:0,metadatos_invalidos:0,inicial:0,actual:0,anterior:0,revision_local:'a'.repeat(64),escritura_habilitada:false};}if(path==='drive/protocol-probe')return {resultado:'sin_etag_fuerte',limpieza:true,escritura_sav_habilitada:false};throw Error(path);},
   reload:async()=>{recargas++;},notify:()=>{avisos++;},cargarHistorial:async()=>{},
   setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},setInterval(){},history:{replaceState(){}}
  });
@@ -25,13 +25,13 @@ const turn=()=>new Promise(r=>setImmediate(r));
  assert.equal(a.nodo('drive-auto').checked,false,'No migrar consentimiento anterior');
  assert.equal(a.timers.length,0);
  await a.nodo('drive-sync').onclick();
- assert.equal(a.llamadas.filter(x=>x[0]==='drive/sync').length,1);assert.equal(a.recargas(),1);assert.equal(a.avisos(),1);
+ assert.equal(a.llamadas.filter(x=>x[0]==='drive/sync').length,1);assert.equal(a.recargas(),0);assert.equal(a.avisos(),0);assert.equal(a.nodo('drive-result').dataset.tone,'warning');
  assert.equal(a.ctx.busy,false);
  let b=entorno({abierto:true});await turn();await b.nodo('drive-sync').onclick();
  assert.equal(b.llamadas.filter(x=>x[0]==='drive/sync').length,0);
  let c=entorno({fallo:true});await turn();await c.nodo('drive-sync').onclick();
  assert.equal(c.recargas(),0);assert.equal(c.nodo('drive-local').hidden,false);assert.equal(c.ctx.busy,false);
- let d=entorno({auto:true});await turn();assert.equal(d.timers.length,1);
- await d.timers[0]();assert.equal(d.recargas(),1);
- console.log('Sincronización: consentimiento, recuperación, diálogo abierto y divergencia correctos');
+ let d=entorno({auto:true});await turn();assert.equal(d.timers.length,0);assert.equal(d.nodo('drive-auto').checked,false);assert.equal(d.nodo('drive-auto').disabled,true);
+ await d.nodo('drive-probe').onclick();assert.equal(d.llamadas.filter(x=>x[0]==='drive/protocol-probe').length,1);assert.equal(d.recargas(),0);
+ console.log('Migración Windows: auditoría, diálogo abierto, error, pausa de automático y prueba aislada correctos');
 })().catch(e=>{console.error(e);process.exitCode=1});

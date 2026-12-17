@@ -89,3 +89,7 @@ Estado inicial centrado, icono NFC local, título y ayuda, acción principal rea
 ### Escanear RC3
 
 La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.
+
+### RC1.1 preparación de migración
+
+Durante esta fase de pruebas, la sincronización se muestra suspendida, con auditoría explícita, comparación y descarga de respaldos. No mostrar éxito de sincronización ni habilitar la confirmación de sustitución. La prueba de protocolo utiliza únicamente un JSON temporal y muestra el resultado y su limpieza. Mantener navegación y tema.
