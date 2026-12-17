@@ -7,7 +7,7 @@
  // No activar el protocolo anterior durante la migración.
  auto=false;
  function preferencia(v){auto=v;try{localStorage.setItem(clave,v?'1':'0');}catch{}acciones();}
- const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe'];
+ const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration'];
  function aviso(id,tone,titulo,detalle){
   const n=$d(id),c=el('div');n.dataset.tone=tone;c.append(el('strong',titulo));if(detalle)c.append(el('p',detalle));
   n.replaceChildren(icono({info:'info',success:'exito',error:'error',warning:'aviso'}[tone]),c);n.hidden=false;
@@ -16,7 +16,7 @@
   $d('drive-connect').hidden=!habilitado||conectado;
   for(const id of ['drive-sync','drive-backup','drive-latest','drive-disconnect','drive-conflicts'])$d(id).hidden=!habilitado||!conectado;
   $d('drive-local').hidden=!habilitado;
-  $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=!conectado;
+  $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=true;$d('drive-migration').hidden=!conectado;
   for(const id of botones)$d(id).disabled=ocupado;
   $d('drive-auto').disabled=true;$d('drive-auto').checked=false;
  }
@@ -48,7 +48,7 @@
   await ejecutar(async()=>{
    aviso('drive-result','info','Auditando partidas…','Solo lectura; no modifica la colección.');
    const r=await api('drive/sync',{method:'POST'});
-   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+'. Revisión local: '+r.revision_local+'. Escritura suspendida.');
+   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+'. Revisión oficial (metadatos): '+(r.revision_oficial||'sin inicializar')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.');
   });
  }
  function programar(){} // No programar operaciones legadas.
@@ -58,6 +58,48 @@
   const r=await api('drive/protocol-probe',{method:'POST'});
   aviso('drive-result',r.resultado==='rechazo_obsoleto_observado'&&r.limpieza?'info':'warning','Prueba: '+r.resultado,'Archivo temporal eliminado: '+(r.limpieza?'sí':'no')+'. No se habilitan escrituras de SAV.');
  });
+ // Migración manual: el archivo se vuelve a seleccionar desde Descargas para cada escritura.
+ const mig=$d('migration-dialog'),migFile=$d('migration-file'),migRev=$d('migration-revision'),migConfirm=$d('migration-confirm'),migRetire=$d('migration-retire-confirm');
+ let migrando=false;
+ function controlesMigracion(){
+  for(const id of ['migration-close','migration-export','migration-file','migration-revision','migration-confirm','migration-retire-confirm'])$d(id).disabled=migrando;
+  $d('migration-init').disabled=migrando||!migConfirm.checked||!migFile.files?.length||!/^[a-f0-9]{64}$/.test(migRev.value.trim());
+  $d('migration-retire').disabled=$d('migration-init').disabled||!migRetire.checked;
+ }
+ function abrirMigracion(){if(ocupado||!conectado||!libre()||migrando)return;
+  migFile.value='';migRev.value='';migConfirm.checked=false;migRetire.checked=false;
+  aviso('migration-feedback','info','Tres partidas oficiales','Primero guarda el respaldo de todas las partidas existentes. No registres movimientos hasta terminar.');
+  controlesMigracion();mig.showModal();
+ }
+ async function operacionMigracion(tipo){
+  if(migrando||ocupado||!conectado||busy||!mig.open)return;
+  migrando=true;busy=true;controlesMigracion();
+  try{
+   if(tipo==='export'){
+    aviso('migration-feedback','info','Verificando copias antiguas','Solo lectura. Espera el archivo descargado.');
+    const r=await api('drive/migration/export');
+    saveFile('skylanders-respaldo-migracion.json',JSON.stringify(r),'application/json');
+    aviso('migration-feedback','success','Respaldo descargable preparado','Copias antiguas verificadas: '+r.legadas.length+'. Guarda el archivo fuera de Drive y vuelve a seleccionarlo. Revisión local: '+r.revision);
+   }else{
+    const file=migFile.files[0];if(!file||file.size>32*1024*1024||!migConfirm.checked||(tipo==='retire'&&!migRetire.checked))throw Error('Confirmación requerida.');
+    const r=JSON.parse(await file.text());if(migRev.value.trim()!==r.revision)throw Error('La revisión Android no coincide.');
+    aviso('migration-feedback','info',tipo==='init'?'Inicializando tres SAV':'Retirando copias antiguas','Se verifica el respaldo y cada archivo; la sincronización sigue suspendida.');
+    const result=await api('drive/migration/'+tipo,{method:'POST',body:JSON.stringify({respaldo:r,revision_android:migRev.value.trim(),confirmado:true})});
+    migConfirm.checked=false;migRetire.checked=false;
+    aviso('migration-feedback','success',tipo==='init'?'Tres SAV inicializados':'Migración completada','Archivos verificados: '+result.verificados+'/3 · Legados restantes: '+result.legadas+' · Retirados en esta operación: '+result.retiradas+'. '+(tipo==='init'?'Audita Android antes de retirar los antiguos.':'Conserva el respaldo externo. Sincronización todavía suspendida.'));
+   }
+  }catch(e){migConfirm.checked=false;migRetire.checked=false;aviso('migration-feedback','warning','Operación no completada','Conserva el mismo respaldo. No se habilitó sincronización. Audita y revisa antes de reintentar. '+(e.message||''));}
+  finally{migrando=false;busy=false;controlesMigracion();}
+ }
+ $d('drive-migration').onclick=abrirMigracion;
+ $d('migration-close').onclick=()=>{if(!migrando)mig.close();};
+ mig.addEventListener('cancel',e=>{if(migrando)e.preventDefault();});
+ migFile.onchange=()=>{migConfirm.checked=false;migRetire.checked=false;controlesMigracion();};
+ migRev.oninput=()=>{migConfirm.checked=false;migRetire.checked=false;controlesMigracion();};
+ migConfirm.onchange=controlesMigracion;migRetire.onchange=controlesMigracion;
+ $d('migration-export').onclick=()=>operacionMigracion('export');
+ $d('migration-init').onclick=()=>operacionMigracion('init');
+ $d('migration-retire').onclick=()=>operacionMigracion('retire');
  $d('drive-retry').onclick=()=>ejecutar(async()=>{await consultar();if(auto&&conectado&&!conflicto)programar();});
  $d('drive-connect').onclick=()=>ejecutar(async()=>{const r=await api('drive/connect',{method:'POST'});const u=new URL(r.url);if(u.origin!=='https://accounts.google.com')throw Error();location.assign(u.href);});
  $d('drive-disconnect').onclick=()=>ejecutar(async()=>{await api('drive/disconnect',{method:'POST'});preferencia(false);conflicto=false;$d('drive-last').hidden=true;await consultar();aviso('drive-result','info','Drive desconectado','Se retiró la autorización de esta instalación. Las partidas siguen en tu cuenta.');});

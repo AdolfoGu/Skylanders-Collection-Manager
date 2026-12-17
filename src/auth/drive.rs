@@ -4,6 +4,7 @@ use crate::save::{self,Guardado};
 use std::{collections::{HashMap,HashSet,BTreeSet},time::Instant};
 pub(crate) mod conflictos;
 pub(crate) mod preflight;
+pub(crate) mod migracion;
 mod credencial;
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";

@@ -25,7 +25,22 @@ final class DriveSync {
     if(!vigente.getAsBoolean())throw new IOException("Cancelado");
     byte[] b=archivos.toString().getBytes(StandardCharsets.UTF_8);if(b.length>16*1024*1024)throw new IOException("Tamaño");
     byte[] r=NativeCore.solicitar("POST","/api/android-sync/audit",b);if(r==null)throw new IOException("Núcleo");
-    JSONObject n=new JSONObject(new String(r,StandardCharsets.UTF_8));if(n.optInt("status")!=200)throw new Conflicto();return new JSONObject(n.getString("body"));
+    JSONObject n=new JSONObject(new String(r,StandardCharsets.UTF_8));if(n.optInt("status")!=200)throw new Conflicto();
+    JSONObject auditoria=new JSONObject(n.getString("body"));int verificados=0;
+    if("tres_detectadas".equals(auditoria.optString("estado"))){
+     for(int z=0;z<archivos.length();z++){
+      JSONObject f=archivos.getJSONObject(z);String nombre=f.optString("name");
+      if(!Arrays.asList("Partida inicial.sav","Partida actualizada.sav","Partidas anteriores.sav").contains(nombre))continue;
+      if(!vigente.getAsBoolean())throw new IOException("Cancelado");
+      String rev=f.getJSONObject("appProperties").getString("skyRevision");if(!rev.matches("[a-f0-9]{64}"))throw new Conflicto();
+      String raw=GoogleDrive.leer(API+"/"+f.getString("id")+"?alt=media",token,16*1024*1024-1024);
+      byte[] req=new JSONObject().put("nombre","skylanders-v1-"+rev+".sav").put("guardado",new JSONObject(raw)).toString().getBytes(StandardCharsets.UTF_8);
+      byte[] rr=NativeCore.solicitar("POST","/api/save/verify-drive",req);
+      if(rr==null||new JSONObject(new String(rr,StandardCharsets.UTF_8)).optInt("status")!=204)throw new Conflicto();
+      verificados++;
+     }
+    }
+    return auditoria.put("roles_verificados",verificados);
    }
    if(!paginas.add(pagina))throw new IOException("Paginación");
   }

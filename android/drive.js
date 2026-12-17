@@ -69,7 +69,7 @@
   aviso(s.tono,s.mensaje,s.detalle);resultado.hidden=true;
   const r=s.auditoria;
   if(vinc&&r?.revision_local){
-   const c=crear('div');c.append(crear('strong','Auditoría: '+r.estado),crear('p','SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+'. Revisión local: '+r.revision_local+'. Escritura suspendida.'));
+   const c=crear('div');c.append(crear('strong','Auditoría: '+r.estado),crear('p','SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.'));
    resultado.dataset.tone='warning';resultado.replaceChildren(icono('aviso'),c);resultado.hidden=false;
   }
   auto.disabled=true;

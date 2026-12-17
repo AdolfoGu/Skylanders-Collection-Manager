@@ -2,6 +2,13 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.9.0 RC1.2 — Inicialización y migración manual
+
+- Reconciliación confirmada por el usuario en ambas plataformas. Se exige revisar la revisión local de Android y usar el respaldo externo completo, no una revisión codificada en el repositorio.
+- Windows exporta todos los legados verificados y la partida local; inicializa tres roles fijos con IDs reservados y diario persistente en SQLite, sin reemplazar SAV. Android audita los roles y verifica sus contenidos mediante el núcleo Rust.
+- Retiro permanente es una segunda operación confirmada, solo después de comprobar los tres roles, revalidar respaldo externo y confirmar comprobación Android. Fallo parcial requiere reusar el mismo respaldo; no se borran roles ni otros archivos.
+- No se habilita sincronización automática ni rotación de respaldos; solo un operador Windows durante migración. No hay CAS distribuido. Pruebas de compilación y Drive pendientes.
+
 ## v0.9.0 RC1.1 — Preparación de migración de tres SAV (no apta para sincronización)
 
 - 16-dic-2026: aceptación física de preparación 11/11. Windows y Android arrancan, conservan inventario, autorización, temas y NFC; auditoría, comparación/exportación Windows y suspensión de escritura aprobadas. Ambos observan 7 SAV legados, sin resoluciones, duplicados ni metadatos inválidos; roles nuevos 0/0/0. Windows: una coincidencia por nombre hash; Android: ninguna. Revisiones locales diferentes; no se ha comprobado igualdad del contenido ni se ha seleccionado referencia oficial. Prueba sintética Windows: sin_etag_fuerte, limpieza sí. Bloqueada la escritura condicional de SAV por este mecanismo; no implica que todo mecanismo de concurrencia de Drive sea imposible. No se fusiona ni se migran o eliminan partidas. Pendiente reconciliar respaldos locales, diseñar exclusión de escritores y validar recuperación tras interrupciones.
