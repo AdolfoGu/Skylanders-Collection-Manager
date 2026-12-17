@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## Preparación RC1.4 — prueba aislada de turno de escritura
 
+- 16-dic-2026: prueba física en Windows satisfactoria: `exclusion_observada`, solicitud A HTTP 200, B HTTP 409, limpieza sí, escrituras SAV deshabilitadas. Un único ganador y contenido comprobado en JSON temporal. No demuestra atomicidad de actualización, exclusión tras caída ni seguridad de rotación; se requiere protocolo de turno persistente y recuperación antes de habilitar publicación. Se mantiene PR en borrador.
+
 - Windows puede probar dos creaciones simultáneas con un único ID reservado. Verifica ganador, rechazo 409 y contenido del JSON sintético antes de intentar su limpieza. No cambia los tres SAV ni habilita publicación.
 - NFC: incidencia #31 (UID 46CB94CC); diagnóstico obligatorio antes de v1.0.0. No se añade una asociación por UID sin comprobar personaje y variante.
 
