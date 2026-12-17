@@ -36,6 +36,7 @@ final class GoogleDrive {
     // Estos campos se modifican solamente en el hilo de interfaz.
     private boolean ocupado;
     private boolean auto;
+    private JSONObject auditoria=new JSONObject();
     private long syncSerial;
     private String syncAccion="",ultimaSync="";
     private String email,sub,nombre,candidatoNombre="",candidatoEmail="",candidatoSub="",operacion="",elegida="";
@@ -45,7 +46,7 @@ final class GoogleDrive {
     GoogleDrive(Activity a){
         activity=a;prefs=a.getSharedPreferences("skylanders-google-v1",Activity.MODE_PRIVATE);
         email=prefs.getString("email","");sub=prefs.getString("sub","");nombre=prefs.getString("nombre",email);
-        auto=prefs.getBoolean("sync_auto_v1",false);ultimaSync=prefs.getString("sync_last_v1","");
+        auto=false;ultimaSync=prefs.getString("sync_last_v1","");
         if(!sub.isEmpty()){mensaje="Cuenta vinculada";detalle="Consulta tus partidas para comprobar el acceso a Drive.";}
         publicar();
     }
@@ -63,7 +64,7 @@ final class GoogleDrive {
             Verificada v=partida.get();
             estado=new JSONObject().put("ocupado",ocupado).put("email",email)
                 .put("vinculado",!sub.isEmpty()).put("nombre",nombre).put("candidato",candidatoEmail)
-                .put("auto",auto).put("syncSerial",syncSerial).put("syncAccion",syncAccion).put("ultimaSync",ultimaSync)
+                .put("auto",auto).put("auditoria",auditoria).put("syncSerial",syncSerial).put("syncAccion",syncAccion).put("ultimaSync",ultimaSync)
                 .put("tono",tono).put("mensaje",mensaje).put("detalle",detalle)
                 .put("archivos",archivos).put("partida",v!=null).put("partidaId",v==null?"":v.id).toString();
         }catch(JSONException ignored){}
@@ -80,14 +81,11 @@ final class GoogleDrive {
     void accion(String a,String id){
         if(!vivo()||ocupado||a==null)return;
         switch(a){
-            case "auto-on": case "auto-off":
+            case "auto-on": case "auto-off": case "sync-auto":
+                aviso("warning","Migración pendiente","La sincronización automática está suspendida; tus datos se conservan.");return;
+            case "sync":
                 if(sub.isEmpty())return;
-                boolean nuevo="auto-on".equals(a);
-                if(!prefs.edit().putBoolean("sync_auto_v1",nuevo).commit()){aviso("error","No se guardó la preferencia","Inténtalo nuevamente.");return;}
-                auto=nuevo;aviso("info",auto?"Sincronización automática activada":"Sincronización automática desactivada","Las partidas y la colección se conservan.");return;
-            case "sync-auto": case "sync":
-                if(sub.isEmpty()||("sync-auto".equals(a)&&!auto))return;
-                break;
+                auditoria=new JSONObject();break;
             case "confirmar":
                 if(candidatoSub.isEmpty()||candidatoEmail.isEmpty()||!sub.isEmpty())return;
                 if(!prefs.edit().putString("sub",candidatoSub).putString("email",candidatoEmail).putString("nombre",candidatoNombre).commit()){
@@ -99,7 +97,7 @@ final class GoogleDrive {
                 candidatoSub="";candidatoEmail="";candidatoNombre="";aviso("info","Vinculación cancelada","No se modificó tu colección.");return;
             case "desconectar":
                 if(!prefs.edit().clear().commit()){aviso("error","No se pudo desvincular","Inténtalo nuevamente.");return;}
-                email="";sub="";nombre="";auto=false;ultimaSync="";syncAccion="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
+                email="";sub="";nombre="";auto=false;auditoria=new JSONObject();ultimaSync="";syncAccion="";candidatoSub="";candidatoEmail="";candidatoNombre="";archivos=new JSONArray();partida.set(null);
                 aviso("info","Google Drive desvinculado","Se retiró la vinculación local; tus partidas permanecen en Drive.");return;
             case "conectar":
                 if(!sub.isEmpty())return;
@@ -169,14 +167,9 @@ final class GoogleDrive {
                 if(!esperado.isEmpty()&&!esperado.equals(uid))throw new CuentaDistinta();
                 if("conectar".equals(accion)){
                     finalizar(()->{candidatoSub=uid;candidatoEmail=correo;candidatoNombre=nombreSeguro;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
-                }else if("sync".equals(accion)||"sync-auto".equals(accion)){
-                    JSONObject resultado=DriveSync.ejecutar(token,uid,()->!cerrado);
-                    finalizar(()->{
-                        syncAccion=resultado.optString("accion");ultimaSync=resultado.optString("fecha");syncSerial++;
-                        prefs.edit().putString("sync_last_v1",ultimaSync).apply();
-                        terminar("success","descarga".equals(syncAccion)?"Colección actualizada":"subida".equals(syncAccion)?"Cambios guardados en Drive":"Colección al día",
-                            "descarga".equals(syncAccion)?"Se conservó una copia local anterior.":"La partida local y la nube se han comprobado.");
-                    });
+                }else if("sync".equals(accion)){
+                    JSONObject resultado=DriveSync.auditar(token,()->!cerrado);
+                    finalizar(()->{auditoria=resultado;terminar("warning","Auditoría completada","No se crearon ni cambiaron partidas. La migración sigue pendiente.");});
                 }else if("listar".equals(accion)){
                     JSONArray lista=listar(token);
                     finalizar(()->{archivos=lista;terminar("success","Drive conectado",lista.length()==0?"No se encontraron partidas privadas. Comprueba el proyecto y la cuenta.":lista.length()+" partidas históricas disponibles. Elige una para revisar.");});

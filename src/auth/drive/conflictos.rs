@@ -41,19 +41,6 @@ pub(super) async fn activas(a:&Auth,k:&str,t:&str,v:&[Archivo])->Result<Vec<Arch
  let r=leer_resolucion(a,k,t,m).await?;
  aplicar_resolucion(v,m,&r)
 }
-async fn publicar(a:&Auth,k:&str,t:&str,r:&Resolucion)->Result<Archivo,ApiError>{
- let bytes=serde_json::to_vec(r).map_err(|_|INTERNAL)?;
- if bytes.len()>1024*1024{return Err(INVALIDO);}
- let n=format!("{PREF}{}.json",digest(&bytes));let folder=carpeta(a,k,t).await?;let boundary=aleatorio();
- let meta=serde_json::json!({"name":n,"parents":[folder],"mimeType":"application/json"});
- let mut body=format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n").into_bytes();
- body.extend(bytes);body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
- let res=cliente()?.post("https://www.googleapis.com/upload/drive/v3/files").bearer_auth(t)
- .query(&[("uploadType","multipart"),("fields","id,name,createdTime,appProperties")])
- .header(reqwest::header::CONTENT_TYPE,format!("multipart/related; boundary={boundary}")).body(body).send().await.map_err(|_|FALLO)?;
- let f:Archivo=comprobar(a,k,res)?.json().await.map_err(|_|FALLO)?;
- if f.name!=n||!id_valido(&f.id){return Err(FALLO);}Ok(f)
-}
 #[derive(Serialize)]
 pub(crate) struct Opcion{id:String,revision:String,fecha:String}
 #[derive(Serialize)]
@@ -85,45 +72,13 @@ pub(crate) async fn comparar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(
  let (total,diferencias)=save::diferencias(&local,&remoto);
  Ok(Json(Comparacion{local:save::resumen(&local),remota:save::resumen(&remoto),total,diferencias}))
 }
-async fn preservar(a:&Auth,k:&str,t:&str,v:&mut Vec<Archivo>,g:&Guardado)->Result<Archivo,ApiError>{
- save::validar(g)?;let n=nombre(g)?;
- if let Some(f)=v.iter().find(|f|f.name==n){descargar(a,k,t,f).await?;return Ok(f.clone());}
- if v.len()>=MAX-2{return Err(DIVERGENCIA);}
- let f=crear_copia(a,k,t,&n,serde_json::to_vec(g).map_err(|_|INTERNAL)?,RAIZ).await?;
- v.push(f.clone());Ok(f)
-}
-pub(crate) async fn resolver(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(q):Json<Confirmacion>)->Result<Json<Sincronizacion>,ApiError>{
- if !q.confirmado||!matches!(q.conservar.as_str(),"local"|"remota"){return Err(INVALIDO);}
+// Exporta exclusivamente la partida comparada, nunca modifica la nube.
+pub(crate) async fn exportar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(s):Json<Seleccion>)->Result<Json<Guardado>,ApiError>{
  let _guardia=a.drive_operacion.lock().await;let(k,t)=tomar_token(&a,&h).await?;
- let mut v=listar(&a,&k,&t).await?;let f=seleccionar(&v,&q.seleccion)?.clone();
- let mut remoto=descargar(&a,&k,&t,&f).await?;
- let local={let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;let g=save::capturar(&db)?;save::validar(&g)?;g};
- tomar_token(&a,&h).await?;
- let local_f=preservar(&a,&k,&t,&mut v,&local).await?;
- let elegida=if q.conservar=="local"{local_f}else{
-  save::conservar_secuencias(&mut remoto,&local);
-  preservar(&a,&k,&t,&mut v,&remoto).await?
- };
- let nueva=listar(&a,&k,&t).await?;
- if huella(&nueva)?!=huella(&v)?{return Err(DIVERGENCIA);}
- {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;}
- tomar_token(&a,&h).await?;
- if nueva.len()>=MAX{return Err(DIVERGENCIA);}
- let r=Resolucion{version:1,elegida:elegida.id.clone(),cubiertas:nueva.iter().map(|f|f.id.clone()).collect()};
- let m=publicar(&a,&k,&t,&r).await?;
- let final_v=listar(&a,&k,&t).await?;
- let mut esperado=nueva;esperado.push(m.clone());
- if huella(&final_v)?!=huella(&esperado)?{return Err(DIVERGENCIA);}
- let activas=activas(&a,&k,&t,&final_v).await?;
- if cadena(&activas)?.punta.as_ref().map(|f|f.name.as_str())!=Some(elegida.name.as_str()){return Err(DIVERGENCIA);}
- tomar_token(&a,&h).await?;
- let mut db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&q.seleccion.revision_local)?;
- if q.conservar=="remota"{
-  save::recibir_drive(&mut db,remoto,revision_nombre(&q.seleccion.revision_local)?,revision_nombre(&elegida.name)?,MARCADOR,&elegida.name)
-   .map_err(|e|if e.0==StatusCode::CONFLICT{DIVERGENCIA}else{e})?;
- }else{recordar(&db,&elegida.name)?;}
- Ok(Json(Sincronizacion{accion:if q.conservar=="remota"{"descarga"}else{"igual"},fecha:m.fecha}))
+ let v=listar(&a,&k,&t).await?;let f=seleccionar(&v,&s)?;let remoto=descargar(&a,&k,&t,f).await?;
+ let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&s.revision_local)?;Ok(Json(remoto))
 }
+pub(crate) async fn resolver(Extension(a):Extension<Arc<Auth>>,h:HeaderMap,Json(_q):Json<Confirmacion>)->Result<Json<Sincronizacion>,ApiError>{sesion(&a,&h)?;Err(crate::three_saves::PAUSA)}
 #[cfg(test)]
 mod pruebas{
  use super::*;

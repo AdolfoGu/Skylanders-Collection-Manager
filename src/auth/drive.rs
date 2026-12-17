@@ -3,6 +3,7 @@ use super::*;
 use crate::save::{self,Guardado};
 use std::{collections::{HashMap,HashSet,BTreeSet},time::Instant};
 pub(crate) mod conflictos;
+pub(crate) mod preflight;
 mod credencial;
 const SCOPE:&str="https://www.googleapis.com/auth/drive.appdata";
 const PREFIJO:&str="skylanders-v1-";
@@ -269,85 +270,16 @@ async fn descargar(a:&Auth,k:&str,t:&str,f:&Archivo)->Result<Guardado,ApiError>{
  if nombre(&g)?!=f.name{return Err(INVALIDO);}
  Ok(g)
 }
-async fn crear_copia(a:&Auth,k:&str,t:&str,n:&str,bytes:Vec<u8>,padre:&str)->Result<Archivo,ApiError>{
- let folder=carpeta(a,k,t).await?;
- let boundary=aleatorio();
- let meta=serde_json::json!({"name":n,"parents":[folder],"mimeType":"application/json","appProperties":{"skyParent":padre}});
- let mut body=format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n").into_bytes();
- body.extend(bytes);body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
- let res=cliente()?.post("https://www.googleapis.com/upload/drive/v3/files").bearer_auth(t)
- .query(&[("uploadType","multipart"),("fields","id,name,createdTime,appProperties")])
- .header(reqwest::header::CONTENT_TYPE,format!("multipart/related; boundary={boundary}")).body(body).send().await.map_err(|_|FALLO)?;
- let f:Archivo=comprobar(a,k,res)?.json().await.map_err(|_|FALLO)?;
- if f.name!=n||!id_valido(&f.id)||f.propiedades.get(PADRE).map(String::as_str)!=Some(padre){return Err(FALLO);}
- Ok(f)
-}
 #[derive(Serialize)]
 pub(crate) struct Sincronizacion{accion:&'static str,fecha:String}
 fn revision_nombre(n:&str)->Result<&str,ApiError>{n.strip_prefix(PREFIJO).and_then(|s|s.strip_suffix(".sav")).ok_or(INVALIDO)}
 fn local_actual(c:&Connection,n:&str)->Result<(),ApiError>{
  if nombre(&save::capturar(c)?)?!=n{return Err(DIVERGENCIA);}Ok(())
 }
-// Tanto la acción manual como la automática respetan el mismo control de versiones.
-async fn sincronizar(a:&Auth,h:&HeaderMap,recibir:bool)->Result<Sincronizacion,ApiError>{
- let _guardia=a.drive_operacion.lock().await;
- let (k,t)=tomar_token(a,h).await?;
- let (n,bytes,conocida)={let c=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;(nombre(&g)?,serde_json::to_vec(&g).map_err(|_|INTERNAL)?,ultima_conocida(&c)?)};
- let originales=listar(a,&k,&t).await?;let archivos=conflictos::activas(a,&k,&t,&originales).await?;let c=cadena(&archivos)?;
- let punta=c.punta.as_ref();
- let decision=decidir(&n,conocida.as_deref(),&c);
- match decision{
-  Decision::Conflicto=>Err(DIVERGENCIA),
-  Decision::Igual=>{
-   let f=punta.ok_or(DIVERGENCIA)?;
-   // No se marca como conocido un nombre sin verificar contenido.
-   descargar(a,&k,&t,f).await?;
-   tomar_token(a,h).await?;
-   let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;recordar(&db,&n)?;
-   Ok(Sincronizacion{accion:"igual",fecha:f.fecha.clone()})
-  }
-  Decision::Subir=>{
-   if originales.iter().any(|f|f.name==n){return Err(DIVERGENCIA);}
-   let padre=punta.map(|f|f.name.as_str()).unwrap_or(RAIZ);
-   // Revalida la punta antes de publicar. No hay CAS distribuido: una carrera puede
-   // crear dos ramas, pero ninguna se sobrescribe y la próxima lectura las detecta.
-   let nueva_lista=listar(a,&k,&t).await?;
-   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
-   if nueva.punta.as_ref().map(|f|f.name.as_str()).unwrap_or(RAIZ)!=padre{return Err(DIVERGENCIA);}
-   tomar_token(a,h).await?;
-   {let db=a.db.lock().map_err(|_|INTERNAL)?;local_actual(&db,&n)?;}
-   let f=crear_copia(a,&k,&t,&n,bytes,padre).await?;
-   let nueva_lista=listar(a,&k,&t).await?;
-   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
-   if nueva.punta.as_ref().map(|f|f.name.as_str())!=Some(n.as_str()){return Err(DIVERGENCIA);}
-   tomar_token(a,h).await?;
-   {let db=a.db.lock().map_err(|_|INTERNAL)?;recordar(&db,&n)?;}
-   Ok(Sincronizacion{accion:"subida",fecha:f.fecha})
-  }
-  Decision::Recibir=>{
-   if !recibir{return Err(DIVERGENCIA);}
-   let f=punta.ok_or(DIVERGENCIA)?;let g=descargar(a,&k,&t,f).await?;
-   let nueva_lista=listar(a,&k,&t).await?;
-   let nueva=cadena(&conflictos::activas(a,&k,&t,&nueva_lista).await?)?;
-   if nueva.punta.as_ref().map(|x|x.name.as_str())!=Some(f.name.as_str()){return Err(DIVERGENCIA);}
-   tomar_token(a,h).await?;
-   let mut db=a.db.lock().map_err(|_|INTERNAL)?;
-   local_actual(&db,&n)?;
-   save::recibir_drive(&mut db,g,revision_nombre(&n)?,revision_nombre(&f.name)?,MARCADOR,&f.name)
-    .map_err(|e|if e.0==StatusCode::CONFLICT{DIVERGENCIA}else{e})?;
-   Ok(Sincronizacion{accion:"descarga",fecha:f.fecha.clone()})
-  }
- }
-}
-pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
- let r=sincronizar(&a,&h,false).await?;Ok(Json(Resultado{creado:r.accion=="subida",fecha:r.fecha}))
-}
-pub(crate) async fn automatico(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{
- subir(Extension(a),h).await
-}
-pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Sincronizacion>,ApiError>{
- Ok(Json(sincronizar(&a,&h,true).await?))
-}
+// RC1.1: suspender todas las escrituras del protocolo legado.
+pub(crate) async fn subir(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{sesion(&a,&h)?;Err(crate::three_saves::PAUSA)}
+pub(crate) async fn automatico(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Resultado>,ApiError>{subir(Extension(a),h).await}
+pub(crate) async fn sync(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<crate::three_saves::Auditoria>,ApiError>{preflight::auditar(a,h).await}
 pub(crate) async fn ultima(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
  let _operacion=a.drive_operacion.lock().await;
  let (k,t)=tomar_token(&a,&h).await?;

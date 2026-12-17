@@ -160,6 +160,10 @@ pub(super) async fn aplicar(State(db):State<Db>,Json(s):Json<Confirmacion>)->Res
  .map_err(|e|if e.0==StatusCode::CONFLICT{DIVERGENCIA}else{e})?;
  Ok(StatusCode::NO_CONTENT)
 }
+pub(super) async fn auditar(State(db):State<Db>,Json(entradas):Json<Vec<crate::three_saves::Entrada>>)->Result<Json<crate::three_saves::Auditoria>,ApiError>{
+ let c=db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&c)?;save::validar(&g)?;
+ Ok(Json(crate::three_saves::auditar(save::revision(&g)?,&entradas)?))
+}
 #[cfg(test)]
 mod pruebas{
  use super::*;
