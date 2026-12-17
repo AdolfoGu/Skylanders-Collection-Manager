@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## v0.9.0 RC1 — Sync Reliability (en validación)
 
+- Corrección de empaquetado reportada por el usuario: el archivo git archive de Android omitía tests/, causando MODULE_NOT_FOUND al ejecutar sync-policy.test.cjs. Incluye las pruebas compartidas y comprueba los cuatro recursos requeridos al inicio de la compilación. Sin cambios funcionales, de versión ni de entorno Docker. Recompilación completa pendiente.
+
 - Coordinador compartido de sincronización Windows/Android: agrupa eventos, conserva intentos pendientes durante diálogos u operaciones, reintenta tras reconexión y respeta consentimiento, visibilidad y exclusión de operaciones.
 - Fallos transitorios: nuevo plan con esperas de 5, 15, 30, 60 y hasta 120 s; no repite una escritura antigua. Conflictos, autorización requerida y errores de revisión detienen automático hasta intervención explícita. Android publica acuse de solicitud, aceptación y resultado nativo separados de avisos de otras operaciones; no libera una sincronización pendiente solo por tiempo transcurrido.
 - Mantiene comprobación de 60 s y 1.5 s tras movimientos, linaje, hash, SAV inmutable, recuperación atómica, SQLite, NFC y ATLAS. No fusiona inventarios ni cambia el formato SAV. Pruebas en V8 con módulos Node simulados: 7 escenarios de coordinación, 9 de Android, 4 de sincronización Windows y un flujo de autorización/reconexión/desconexión. Compilación Docker/APK, Node y Rust completos y pruebas reales entre equipos pendientes.

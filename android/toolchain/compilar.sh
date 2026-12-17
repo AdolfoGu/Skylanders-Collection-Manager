@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd /work
+# Comprobar las pruebas compartidas antes de ejecutar el resto del pipeline.
+for recurso in web/sync-policy.js tests/sync-policy.test.cjs tests/sincronizacion.test.cjs tests/autorizacion-drive.test.cjs; do
+    if [ ! -f "$recurso" ]; then
+        echo "Falta recurso en el archivo de compilación: $recurso" >&2
+        exit 1
+    fi
+done
 node --check android/theme.js
 node android/tests/theme.test.cjs
 node --check android/bridge.js
