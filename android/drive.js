@@ -32,7 +32,7 @@
  autoText.append(crear('strong','Protocolo anterior deshabilitado'),crear('small','Usa la sincronización por turnos.'));
  autoLabel.append(auto,autoText);
  const sync=boton('Auditar partidas',()=>enviar('sync'),'primary');
- const nota=crear('p','Auditoría de solo lectura. Descarga un respaldo local antes de migrar. No se crean ni eliminan SAV.','muted');
+ const nota=crear('p','Conserva tu respaldo local. La sincronización mantiene tres SAV; si hay conflicto no reemplaza tus cambios.','muted');
  const monitorLabel=crear('label',undefined,'drive-auto'),monitorCheck=crear('input'),monitorText=crear('span');
  monitorCheck.type='checkbox';monitorCheck.id='android-monitor';monitorLabel.htmlFor=monitorCheck.id;monitorText.append(crear('strong','Sincronización automática (5 s)'),crear('small','Publicación por turno exclusivo; si hay conflicto se conservan ambas partidas.'));monitorLabel.append(monitorCheck,monitorText);
  const monitorNow=boton('Sincronizar ahora',()=>{if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else if(!espera&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]'))comprobarOficial();});
@@ -63,7 +63,7 @@
   }
  }
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
- if(desc)desc.textContent='Vincula la misma cuenta de Windows. Compara las partidas antes de migrar.';
+ if(desc)desc.textContent='Vincula la misma cuenta de Windows. Prepara los turnos desde Windows y verifica ambas colecciones antes de editar.';
  let anterior='',lista='',enCurso=false;
  const ultima=$d('drive-last');
  function enviar(a,id=''){

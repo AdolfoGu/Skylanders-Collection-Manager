@@ -253,7 +253,11 @@ pub(super) async fn sincronizar(db:&Db,token:String)->Result<Resultado,ApiError>
    if vivo.grupo!=roles.grupo||vivo.punto()?.as_ref()!=Some(&p)||!misma(&vivo.actual,&roles.actual)||!misma(&vivo.inicial,&roles.inicial)||!misma(&vivo.anterior,&roles.anterior){return Err(REVISAR);}
    if !misma(&vivo.actual,&d.archivo(&vivo.actual.entrada.id).await?){return Err(REVISAR);}
    d.sav(&vivo.anterior).await?;
-   d.reemplazar(&vivo.anterior,&remoto,json!({"skyRevision":p.revision}),&siguiente).await?;
+   // En la primera publicación anterior ya contiene exactamente la oficial.
+   // No consumir una versión innecesaria ni exigir que Drive incremente un no-op.
+   if revision(&vivo.anterior)?!=p.revision{
+    d.reemplazar(&vivo.anterior,&remoto,json!({"skyRevision":p.revision}),&siguiente).await?;
+   }
    if !misma(&vivo.actual,&d.archivo(&vivo.actual.entrada.id).await?){return Err(REVISAR);}
    let oficial=d.reemplazar(&vivo.actual,&g,json!({"skyRevision":destino.revision,"skyGen":destino.generacion.to_string(),"skyTurn":destino.turno,"skyClaim":p.turno}),&siguiente).await?;
    let final_roles=d.roles().await?;
