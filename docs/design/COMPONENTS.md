@@ -93,3 +93,5 @@ La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar l
 ### RC1.1 preparación de migración
 
 Durante esta fase de pruebas, la sincronización se muestra suspendida, con auditoría explícita, comparación y descarga de respaldos. No mostrar éxito de sincronización ni habilitar la confirmación de sustitución. La prueba de protocolo utiliza únicamente un JSON temporal y muestra el resultado y su limpieza. Mantener navegación y tema.
+
+RC1.2: el diálogo de migración Windows exige archivo externo, revisión local de Android y confirmación explícita. El retiro permanente requiere una segunda confirmación independiente después de comprobar contenido 3/3 en Android. Mantener controles deshabilitados durante operaciones y mostrar resultado sin indicar éxito de sincronización.

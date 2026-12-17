@@ -169,7 +169,7 @@ final class GoogleDrive {
                     finalizar(()->{candidatoSub=uid;candidatoEmail=correo;candidatoNombre=nombreSeguro;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
                 }else if("sync".equals(accion)){
                     JSONObject resultado=DriveSync.auditar(token,()->!cerrado);
-                    finalizar(()->{auditoria=resultado;terminar("warning","Auditoría completada","No se crearon ni cambiaron partidas. La migración sigue pendiente.");});
+                    finalizar(()->{auditoria=resultado;terminar("warning","Auditoría completada",resultado.optInt("roles_verificados")==3?"Se verificaron los tres SAV. No se modificó la colección; sincronización suspendida.":"No se crearon ni cambiaron partidas. La migración sigue pendiente.");});
                 }else if("listar".equals(accion)){
                     JSONArray lista=listar(token);
                     finalizar(()->{archivos=lista;terminar("success","Drive conectado",lista.length()==0?"No se encontraron partidas privadas. Comprueba el proyecto y la cuenta.":lista.length()+" partidas históricas disponibles. Elige una para revisar.");});

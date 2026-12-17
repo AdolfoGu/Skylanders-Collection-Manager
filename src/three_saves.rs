@@ -13,11 +13,11 @@ fn legado(s:&str)->Option<&str>{s.strip_prefix("skylanders-v1-")?.strip_suffix("
 fn resolucion(s:&str)->bool{s.strip_prefix("skylanders-resolution-v1-").and_then(|s|s.strip_suffix(".json")).is_some_and(hash_valido)}
 fn id_valido(s:&str)->bool{!s.is_empty()&&s.len()<=200&&s.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'_'||b==b'-')}
 #[derive(Serialize)]
-pub(crate) struct Auditoria{pub estado:&'static str,pub revision_local:String,pub legadas:usize,pub resoluciones:usize,pub coincidencias:usize,pub inicial:usize,pub actual:usize,pub anterior:usize,pub duplicadas:usize,pub metadatos_invalidos:usize,pub escritura_habilitada:bool,pub revision_oficial:Option<String>,pub coincide_oficial:bool}
+pub(crate) struct Auditoria{pub estado:&'static str,pub revision_local:String,pub legadas:usize,pub resoluciones:usize,pub coincidencias:usize,pub inicial:usize,pub actual:usize,pub anterior:usize,pub duplicadas:usize,pub metadatos_invalidos:usize,pub escritura_habilitada:bool,pub revision_oficial:Option<String>,pub coincide_oficial:bool,pub roles_verificados:usize}
 pub(super) fn auditar(local:String,entradas:&[Entrada])->Result<Auditoria,ApiError>{
  if !hash_valido(&local)||entradas.len()>4000{return Err(INVALID);}
  let mut ids=HashSet::new();let mut nombres=HashSet::new();
- let mut a=Auditoria{estado:"migracion",revision_local:local,legadas:0,resoluciones:0,coincidencias:0,inicial:0,actual:0,anterior:0,duplicadas:0,metadatos_invalidos:0,escritura_habilitada:false,revision_oficial:None,coincide_oficial:false};
+ let mut a=Auditoria{estado:"migracion",revision_local:local,legadas:0,resoluciones:0,coincidencias:0,inicial:0,actual:0,anterior:0,duplicadas:0,metadatos_invalidos:0,escritura_habilitada:false,revision_oficial:None,coincide_oficial:false,roles_verificados:0};
  for e in entradas{
   if !id_valido(&e.id)||!ids.insert(&e.id){return Err(PAUSA);}
   if !nombres.insert(e.name.as_str()){a.duplicadas+=1;}

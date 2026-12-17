@@ -14,7 +14,12 @@ pub(super) async fn auditar(a:Arc<Auth>,h:HeaderMap)->Result<Json<Auditoria>,Api
   if p.incompleta{return Err(FALLO);}v.extend(p.files);
   match p.siguiente{
    Some(s) if !s.is_empty()=>{if !vistas.insert(s.clone()){return Err(FALLO);}pagina=s;},
-   _=>{let db=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&db)?;save::validar(&g)?;return Ok(Json(three_saves::auditar(save::revision(&g)?,&v)?));}
+   _=>{
+    let revision={let db=a.db.lock().map_err(|_|INTERNAL)?;let g=save::capturar(&db)?;save::validar(&g)?;save::revision(&g)?};
+    let mut auditoria=three_saves::auditar(revision,&v)?;
+    if auditoria.estado=="tres_detectadas"{auditoria.roles_verificados=migracion::verificar_auditoria(&a,&k,&t,&v).await?;}
+    return Ok(Json(auditoria));
+   }
   }
  }
  Err(FALLO)

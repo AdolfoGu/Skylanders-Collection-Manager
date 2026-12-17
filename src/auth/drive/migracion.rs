@@ -27,7 +27,7 @@ pub(crate) struct ResultadoMigracion{revision:String,verificados:usize,legadas:u
 #[derive(Deserialize)]
 struct Remoto{id:String,name:String,#[serde(default,rename="appProperties")] propiedades:BTreeMap<String,String>,#[serde(default)]parents:Vec<String>}
 #[derive(Deserialize)]struct Pagina{files:Vec<Remoto>,#[serde(rename="nextPageToken")]siguiente:Option<String>,#[serde(default,rename="incompleteSearch")]incompleta:bool}
-fn es_rol(n:&str)->bool{ROLES.contains(&n)}
+pub(super) fn es_rol(n:&str)->bool{ROLES.contains(&n)}
 fn es_legada(n:&str)->bool{nombre_valido(n)||conflictos::es_resolucion(n)}
 async fn enumerar(a:&Auth,k:&str,t:&str,q:&str)->Result<Vec<Remoto>,ApiError>{
  let c=cliente()?;let mut pagina=String::new();let mut v=Vec::new();let mut ids=HashSet::new();let mut paginas=HashSet::new();
@@ -56,6 +56,16 @@ fn validar_copia(c:&Copia)->Result<(),ApiError>{
  if nombre_valido(&c.nombre){let g:Guardado=serde_json::from_str(&c.contenido).map_err(|_|INVALIDO)?;save::validar(&g)?;if nombre(&g)?!=c.nombre{return Err(INVALIDO);}}
  else if c.nombre!=format!("skylanders-resolution-v1-{}.json",digest(c.contenido.as_bytes())){return Err(INVALIDO);}
  Ok(())
+}
+pub(super) async fn verificar_auditoria(a:&Auth,k:&str,t:&str,entradas:&[Entrada])->Result<usize,ApiError>{
+ let mut n=0;
+ for e in entradas.iter().filter(|e|es_rol(&e.name)){
+  let rev=e.propiedades.get("skyRevision").ok_or(REVISAR)?;
+  let raw=contenido(a,k,t,&e.id,save::LIMITE).await?;
+  let g:Guardado=serde_json::from_str(&raw).map_err(|_|INVALIDO)?;save::validar(&g)?;
+  if &save::revision(&g)?!=rev{return Err(REVISAR);}n+=1;
+ }
+ Ok(n)
 }
 async fn copiar(a:&Auth,k:&str,t:&str,f:&Remoto)->Result<Copia,ApiError>{
  let c=Copia{id:f.id.clone(),nombre:f.name.clone(),propiedades:f.propiedades.clone(),contenido:contenido(a,k,t,&f.id,save::LIMITE).await?};
@@ -107,7 +117,7 @@ fn roles(v:&[Remoto],d:&Diario)->Result<Vec<bool>,ApiError>{
  let mut vistos=vec![false;3];
  for f in v.iter().filter(|f|es_rol(&f.name)){
   let i=ROLES.iter().position(|n|*n==f.name.as_str()).ok_or(REVISAR)?;
-  if vistos[i]||f.id!=d.ids[i]||f.parents.as_slice()!=[d.carpeta.clone()]||f.propiedades.get("skyRevision")!=Some(&d.revision){return Err(REVISAR);}
+  if vistos[i]||f.id!=d.ids[i]||f.parents.len()!=1||f.parents[0]!=d.carpeta||f.propiedades.get("skyRevision")!=Some(&d.revision){return Err(REVISAR);}
   vistos[i]=true;
  }Ok(vistos)
 }

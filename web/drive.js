@@ -48,7 +48,7 @@
   await ejecutar(async()=>{
    aviso('drive-result','info','Auditando partidas…','Solo lectura; no modifica la colección.');
    const r=await api('drive/sync',{method:'POST'});
-   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+'. Revisión oficial (metadatos): '+(r.revision_oficial||'sin inicializar')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.');
+   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.');
   });
  }
  function programar(){} // No programar operaciones legadas.
@@ -73,6 +73,7 @@
  }
  async function operacionMigracion(tipo){
   if(migrando||ocupado||!conectado||busy||!mig.open)return;
+  if(tipo!=='export'&&($d('migration-init').disabled||(tipo==='retire'&&$d('migration-retire').disabled)))return;
   migrando=true;busy=true;controlesMigracion();
   try{
    if(tipo==='export'){

@@ -23,5 +23,6 @@ function harness(auto=true){
  {const h=harness();h.acciones.children[2].onclick();assert.deepEqual(h.calls,['sync']);h.state.ocupado=false;h.state.auditoria={estado:'migracion',legadas:8,coincidencias:1,resoluciones:0,duplicadas:0,metadatos_invalidos:0,inicial:0,actual:0,anterior:0,revision_local:'a'.repeat(64)};h.timeout(350);h.tick(350);assert.equal(h.reloads(),0);assert.equal(h.manualRestore(),0);}
  {const h=harness();h.open(true);h.acciones.children[2].onclick();assert.deepEqual(h.calls,[]);}
  {const h=harness();h.acciones.children[1].children[0].checked=true;h.acciones.children[1].children[0].onchange();assert.equal(h.acciones.children[1].children[0].checked,false);assert.deepEqual(h.calls,[]);}
- console.log('Migración Android: cuatro escenarios de auditoría y pausa correctos');
+ {const h=harness();h.acciones.children[2].onclick();h.state.ocupado=false;h.state.auditoria={estado:'tres_detectadas',legadas:7,coincidencias:0,resoluciones:0,duplicadas:0,metadatos_invalidos:0,inicial:1,actual:1,anterior:1,revision_local:'a'.repeat(64),revision_oficial:'a'.repeat(64),coincide_oficial:true,roles_verificados:3};h.timeout(350);h.tick(350);assert.deepEqual(h.calls,['sync']);assert.equal(h.reloads(),0);}
+ console.log('Migración Android: cinco escenarios de auditoría y pausa correctos');
 })().catch(e=>{console.error(e);process.exitCode=1;});
