@@ -10,6 +10,37 @@ final class DriveSync {
  private static final String API="https://www.googleapis.com/drive/v3/files";
  private static final String Q="(name contains 'skylanders-v1-' or name contains 'skylanders-resolution-v1-' or name = 'Partida inicial.sav' or name = 'Partida actualizada.sav' or name = 'Partidas anteriores.sav')";
  static final class Conflicto extends IOException{}
+ private static JSONArray listarMonitor(String token,BooleanSupplier vigente)throws Exception{
+  JSONArray v=new JSONArray();Set<String> paginas=new HashSet<>();String pagina="";
+  for(int i=0;i<40;i++){
+   if(!vigente.getAsBoolean())throw new IOException("Cancelado");
+   Uri.Builder u=Uri.parse(API).buildUpon().appendQueryParameter("spaces","appDataFolder").appendQueryParameter("q",Q).appendQueryParameter("fields","nextPageToken,incompleteSearch,files(id,name,appProperties,version,parents)").appendQueryParameter("pageSize","100");
+   if(!pagina.isEmpty())u.appendQueryParameter("pageToken",pagina);
+   JSONObject r=new JSONObject(GoogleDrive.leer(u.build().toString(),token,1024*1024));
+   if(r.optBoolean("incompleteSearch"))throw new Conflicto();
+   JSONArray fs=r.getJSONArray("files");for(int k=0;k<fs.length();k++)v.put(fs.getJSONObject(k));
+   if(v.length()>3)throw new Conflicto();
+   pagina=r.optString("nextPageToken","");if(pagina.isEmpty())return v;
+   if(!paginas.add(pagina))throw new IOException("Paginación");
+  }throw new IOException("Lista extensa");
+ }
+ private static JSONObject consultarNativo(String path,String json)throws Exception{
+  byte[] req=json.getBytes(StandardCharsets.UTF_8);if(req.length>16*1024*1024)throw new Conflicto();
+  byte[] r=NativeCore.solicitar("POST",path,req);if(r==null)throw new IOException("Núcleo");
+  JSONObject n=new JSONObject(new String(r,StandardCharsets.UTF_8));if(n.optInt("status")!=200)throw new Conflicto();
+  return new JSONObject(n.getString("body"));
+ }
+ static JSONObject monitor(String token,BooleanSupplier vigente)throws Exception{
+  JSONArray v=listarMonitor(token,vigente);
+  JSONObject p=consultarNativo("/api/android-sync/monitor-plan",v.toString());
+  if(!"verificar".equals(p.optString("estado")))return p;
+  String id=p.getString("id");if(!id.matches("[A-Za-z0-9_-]{1,200}"))throw new Conflicto();
+  String raw=GoogleDrive.leer(API+"/"+id+"?alt=media",token,16*1024*1024-1024);
+  JSONArray actual=listarMonitor(token,vigente);
+  JSONObject nuevo=consultarNativo("/api/android-sync/monitor-plan",actual.toString());
+  for(String k:Arrays.asList("id","version","revision_oficial"))if(!p.getString(k).equals(nuevo.getString(k)))throw new Conflicto();
+  return consultarNativo("/api/android-sync/monitor-verify",new JSONObject().put("archivos",actual).put("guardado",new JSONObject(raw)).toString());
+ }
  static JSONObject auditar(String token,BooleanSupplier vigente)throws Exception{
   JSONArray archivos=new JSONArray();Set<String> ids=new HashSet<>(),paginas=new HashSet<>();String pagina="";
   for(int i=0;i<40;i++){

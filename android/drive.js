@@ -33,7 +33,34 @@
  autoLabel.append(auto,autoText);
  const sync=boton('Auditar partidas',()=>enviar('sync'),'primary');
  const nota=crear('p','Auditoría de solo lectura. Descarga un respaldo local antes de migrar. No se crean ni eliminan SAV.','muted');
- acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota);
+ const monitorLabel=crear('label',undefined,'drive-auto'),monitorCheck=crear('input'),monitorText=crear('span');
+ monitorCheck.type='checkbox';monitorCheck.id='android-monitor';monitorLabel.htmlFor=monitorCheck.id;monitorText.append(crear('strong','Comprobación automática (5 s)'),crear('small','Solo lectura. Las adquisiciones permanecen locales.'));monitorLabel.append(monitorCheck,monitorText);
+ const monitorNow=boton('Comprobar partida oficial',()=>{if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else if(!espera&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]'))comprobarOficial();});
+ acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota,monitorLabel,monitorNow);
+ let monitorOn=false,estadoNativo=null,primerPlano=true,espera=null,secuencia=0;
+ const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&!!estadoNativo?.vinculado&&primerPlano&&!document.hidden&&navigator.onLine,libre:()=>!espera&&!enCurso&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]')}):null;
+ function comprobarOficial(){
+  if(espera||enCurso||estadoNativo?.ocupado||!estadoNativo?.vinculado)return Promise.resolve('error');
+  const ticket=Date.now()+'-'+(++secuencia);
+  return new Promise(resolve=>{
+   espera={ticket,resolve,limite:Date.now()+150000};
+   try{n.googleAccion('monitor',ticket);}catch{espera=null;resolve('error');}
+  });
+ }
+ monitorCheck.onchange=()=>{monitorOn=monitorCheck.checked;if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else cadencia?.suspender();};
+ function monitorEstado(s){
+  estadoNativo=s;
+  if(!s.vinculado){monitorOn=false;cadencia?.suspender();}
+  monitorCheck.checked=monitorOn;monitorCheck.disabled=!s.vinculado||!cadencia;
+  monitorLabel.hidden=monitorNow.hidden=!s.vinculado;
+  if(espera&&((s.monitorTicket===espera.ticket&&!s.ocupado&&s.monitorResultado)||Date.now()>espera.limite)){
+   const w=espera;espera=null;const resultado=s.monitorTicket===w.ticket?s.monitorResultado:'error';
+   const p=s.monitor,host=$d('drive-monitor-status'),c=crear('div');
+   if(resultado==='ok'&&p?.revision_oficial){c.append(crear('strong',p.estado==='igual'?'Partida oficial coincide':'Partidas diferentes'),crear('p','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+'. Solo lectura.'));host.dataset.tone=p.estado==='igual'?'success':'warning';}
+   else{c.append(crear('strong','Comprobación no completada'),crear('p','Revisa conexión, autorización o estructura de tres partidas. No se cambiaron datos.'));host.dataset.tone='warning';}
+   host.replaceChildren(icono(host.dataset.tone==='success'?'exito':'aviso'),c);host.hidden=false;w.resolve(resultado||'error');
+  }
+ }
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
  if(desc)desc.textContent='Vincula la misma cuenta de Windows. Compara las partidas antes de migrar.';
  let anterior='',lista='',enCurso=false;
@@ -47,6 +74,7 @@
  }
  function render(force=false){
   let texto=n.googleEstado(),s;try{s=JSON.parse(texto);}catch{return;}
+  monitorEstado(s);
   if(!force&&anterior===texto)return;anterior=texto;
   const vinc=!!s.vinculado,ocupado=!!s.ocupado||enCurso;
   cuenta.hidden=!vinc;
@@ -77,6 +105,10 @@
  select.onchange=()=>{render(true);};
  auto.onchange=()=>{auto.checked=false;};
  render(true);setInterval(()=>render(),350);
- window.addEventListener('skylanders-android-resume',()=>render(true));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)render(true);});
+ window.addEventListener('skylanders-collection-changed',()=>cadencia?.solicitar());
+ window.addEventListener('skylanders-android-resume',()=>{primerPlano=true;render(true);if(monitorOn)cadencia?.reanudar();});
+ window.addEventListener('skylanders-android-pause',()=>{primerPlano=false;cadencia?.suspender();});
+ window.addEventListener('offline',()=>cadencia?.suspender());
+ window.addEventListener('online',()=>{if(monitorOn)cadencia?.reanudar();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cadencia?.suspender();else{render(true);if(monitorOn)cadencia?.reanudar();}});
 })();

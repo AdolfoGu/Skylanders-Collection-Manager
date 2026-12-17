@@ -2,6 +2,12 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.9.0 RC1.3 — Comprobación automática de solo lectura
+
+- Integra cadencia de 5 s en primer plano, control explícito por sesión, sin activar sincronización anterior.
+- Verifica exactamente tres roles oficiales y misma carpeta. Consulta metadatos; descarga y valida contenido únicamente si cambia la versión/revisión comprobada. Sin recuperación ni publicación automática. Los cambios locales siguen protegidos.
+- Pendiente mecanismo de publicación bidireccional y rotación segura; no se declara sincronización final.
+
 ## v0.9.0 RC1.2 — Inicialización y migración manual
 
 - Reconciliación confirmada por el usuario en ambas plataformas. Se exige revisar la revisión local de Android y usar el respaldo externo completo, no una revisión codificada en el repositorio.

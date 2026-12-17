@@ -45,7 +45,7 @@ async fn inventario(a:&Auth,k:&str,t:&str)->Result<Vec<Remoto>,ApiError>{
  let v=enumerar(a,k,t,three_saves::FILTRO).await?;
  if v.iter().any(|f|!es_rol(&f.name)&&!es_legada(&f.name)){return Err(REVISAR);}Ok(v)
 }
-async fn contenido(a:&Auth,k:&str,t:&str,id:&str,limite:usize)->Result<String,ApiError>{
+pub(super) async fn contenido(a:&Auth,k:&str,t:&str,id:&str,limite:usize)->Result<String,ApiError>{
  if !id_valido(id){return Err(INVALIDO);}
  let mut res=comprobar(a,k,cliente()?.get(format!("{API}/{id}")).bearer_auth(t).query(&[("alt","media")]).send().await.map_err(|_|FALLO)?)?;
  let mut b=Vec::new();while let Some(x)=res.chunk().await.map_err(|_|FALLO)?{if b.len()+x.len()>limite{return Err(INVALIDO);}b.extend_from_slice(&x);}

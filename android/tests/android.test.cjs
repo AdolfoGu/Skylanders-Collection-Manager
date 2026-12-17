@@ -59,8 +59,8 @@ assert.ok(login.includes("enviar('confirmar')"));
 assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
 assert.ok(pack.includes('id="android-account-connect"'));
 assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 90003/);
-assert.match(gradle,/versionName '0\.9\.0-rc\.1\.2'/);
+assert.match(gradle,/versionCode 90004/);
+assert.match(gradle,/versionName '0\.9\.0-rc\.1\.3'/);
 console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
 
 assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
@@ -77,7 +77,8 @@ assert.ok(java.includes('path.startsWith("/api/android-sync/")'));
 assert.ok(native.includes('/api/android-sync/audit')&&!native.includes('/api/android-sync/apply')&&!native.includes('/api/android-sync/plan'));
 assert.ok(protocolo.includes('crate::three_saves::auditar'));
 assert.ok(google.includes('DriveSync.auditar'));
-assert.ok(!mobile.includes('skylanders-collection-changed')&&!mobile.includes('sync-auto'));
+assert.ok(mobile.includes('skylanders-collection-changed')&&!mobile.includes('sync-auto'));
+assert.ok(transporte.includes('/api/android-sync/monitor-plan')&&transporte.includes('/api/android-sync/monitor-verify'));
 assert.ok(mobile.includes('auto.disabled=true'));
 console.log('Android: auditoría y escritura legada suspendida');
 
