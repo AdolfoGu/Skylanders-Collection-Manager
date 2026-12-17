@@ -12,7 +12,7 @@ function entorno({auto=false,abierto=false,fallo=false}={}){
   window:{addEventListener:(k,v)=>eventos[k]=v},navigator:{onLine:true},location:{search:'',pathname:'/profile',hash:''},
   URLSearchParams,URL,Date,Number,console,busy:false,view:'all',
   el:(tag,t)=>({textContent:t,append(){}}),icono:()=>({}),
-  api:async(path,opts)=>{llamadas.push([path,opts?.method]);if(path==='drive/status')return {habilitado:true,conectado:true};if(path==='drive/sync'){if(fallo)throw {status:412};return {estado:'migracion',legadas:8,coincidencias:1,resoluciones:0,duplicadas:0,metadatos_invalidos:0,inicial:0,actual:0,anterior:0,revision_local:'a'.repeat(64),escritura_habilitada:false};}if(path==='drive/protocol-probe')return {resultado:'sin_etag_fuerte',limpieza:true,escritura_sav_habilitada:false};throw Error(path);},
+  api:async(path,opts)=>{llamadas.push([path,opts?.method]);if(path==='drive/status')return {habilitado:true,conectado:true};if(path==='drive/sync'){if(fallo)throw {status:412};return {estado:'migracion',legadas:8,coincidencias:1,resoluciones:0,duplicadas:0,metadatos_invalidos:0,inicial:0,actual:0,anterior:0,revision_local:'a'.repeat(64),escritura_habilitada:false};}if(path==='drive/lock-probe')return {resultado:'exclusion_observada',solicitud_a:200,solicitud_b:409,limpieza:true,escritura_sav_habilitada:false};if(path==='drive/protocol-probe')return {resultado:'sin_etag_fuerte',limpieza:true,escritura_sav_habilitada:false};throw Error(path);},
   reload:async()=>{recargas++;},notify:()=>{avisos++;},cargarHistorial:async()=>{},
   setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},setInterval(){},history:{replaceState(){}}
  });
@@ -33,5 +33,6 @@ const turn=()=>new Promise(r=>setImmediate(r));
  assert.equal(c.recargas(),0);assert.equal(c.nodo('drive-local').hidden,false);assert.equal(c.ctx.busy,false);
  let d=entorno({auto:true});await turn();assert.equal(d.timers.length,0);assert.equal(d.nodo('drive-auto').checked,false);assert.equal(d.nodo('drive-auto').disabled,true);
  await d.nodo('drive-probe').onclick();assert.equal(d.llamadas.filter(x=>x[0]==='drive/protocol-probe').length,1);assert.equal(d.recargas(),0);
+ await d.nodo('drive-lock-probe').onclick();assert.equal(d.llamadas.filter(x=>x[0]==='drive/lock-probe').length,1);assert.equal(d.nodo('drive-result').dataset.tone,'success');assert.equal(d.recargas(),0);
  console.log('Migración Windows: auditoría, diálogo abierto, error, pausa de automático y prueba aislada correctos');
 })().catch(e=>{console.error(e);process.exitCode=1});

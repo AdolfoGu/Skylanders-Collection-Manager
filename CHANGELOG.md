@@ -2,6 +2,11 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## Preparación RC1.4 — prueba aislada de turno de escritura
+
+- Windows puede probar dos creaciones simultáneas con un único ID reservado. Verifica ganador, rechazo 409 y contenido del JSON sintético antes de intentar su limpieza. No cambia los tres SAV ni habilita publicación.
+- NFC: incidencia #31 (UID 46CB94CC); diagnóstico obligatorio antes de v1.0.0. No se añade una asociación por UID sin comprobar personaje y variante.
+
 ## v0.9.0 RC1.3 — Comprobación automática de solo lectura
 
 - 16-dic-2026: aceptación física 12/12, sin observaciones. Windows y Android conservan colección, fotos, historial y vinculación; detectan tres SAV y cero legados; comprobación manual y periódica de 5 s, detección de divergencias, adquisiciones sin bloqueo, ausencia de SAV adicionales, ATLAS y NFC aprobados. Se confirma migración RC1.2 mediante conteos finales. No se certifica publicación/recuperación bidireccional ni rotación; siguen pendientes. PR permanece en borrador.

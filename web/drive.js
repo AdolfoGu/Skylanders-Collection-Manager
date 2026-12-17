@@ -9,7 +9,7 @@
  function preferencia(v){auto=v;try{localStorage.setItem(clave,v?'1':'0');}catch{}acciones();}
  const monitorCheck=$d('drive-monitor');let monitorOn=false,monitorando=false;
  const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&conectado&&!document.hidden&&navigator.onLine,libre:()=>!ocupado&&!monitorando&&libre()}):null;
- const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration'];
+ const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration','drive-lock-probe'];
  function aviso(id,tone,titulo,detalle){
   const n=$d(id),c=el('div');n.dataset.tone=tone;c.append(el('strong',titulo));if(detalle)c.append(el('p',detalle));
   n.replaceChildren(icono({info:'info',success:'exito',error:'error',warning:'aviso'}[tone]),c);n.hidden=false;
@@ -18,7 +18,7 @@
   $d('drive-connect').hidden=!habilitado||conectado;
   for(const id of ['drive-sync','drive-backup','drive-latest','drive-disconnect','drive-conflicts'])$d(id).hidden=!habilitado||!conectado;
   $d('drive-local').hidden=!habilitado;
-  $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=true;$d('drive-migration').hidden=!conectado;
+  $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=true;$d('drive-migration').hidden=!conectado;$d('drive-lock-probe').hidden=!conectado;$d('drive-lock-probe').disabled=ocupado||monitorando;
   for(const id of botones)$d(id).disabled=ocupado;
   $d('drive-auto').disabled=true;$d('drive-auto').checked=false;
   monitorCheck.disabled=!conectado||!cadencia;monitorCheck.checked=monitorOn;$d('drive-monitor-now').hidden=!conectado;$d('drive-monitor-now').disabled=monitorando||ocupado;
@@ -78,6 +78,11 @@
   const r=await api('drive/protocol-probe',{method:'POST'});
   aviso('drive-result',r.resultado==='rechazo_obsoleto_observado'&&r.limpieza?'info':'warning','Prueba: '+r.resultado,'Archivo temporal eliminado: '+(r.limpieza?'sí':'no')+'. No se habilitan escrituras de SAV.');
  });
+ $d('drive-lock-probe').onclick=()=>{if(ocupado||monitorando||!conectado||!libre())return;return ejecutar(async()=>{
+  aviso('drive-result','info','Probando exclusión de escritura','Dos solicitudes compiten por un solo ID de JSON temporal. No se modifican partidas.');
+  const r=await api('drive/lock-probe',{method:'POST'});
+  aviso('drive-result',r.resultado==='exclusion_observada'&&r.limpieza?'success':'warning','Prueba: '+r.resultado,'Solicitud A: '+(r.solicitud_a??'sin respuesta')+' · Solicitud B: '+(r.solicitud_b??'sin respuesta')+' · Archivo temporal eliminado: '+(r.limpieza?'sí':'no')+'. No se habilitaron escrituras de SAV.');
+ });};
  // Migración manual: el archivo se vuelve a seleccionar desde Descargas para cada escritura.
  const mig=$d('migration-dialog'),migFile=$d('migration-file'),migRev=$d('migration-revision'),migConfirm=$d('migration-confirm'),migRetire=$d('migration-retire-confirm');
  let migrando=false;
