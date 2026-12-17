@@ -29,36 +29,37 @@
  },'primary');
  const autoLabel=crear('label',undefined,'drive-auto'),auto=crear('input'),autoText=crear('span');
  auto.type='checkbox';auto.id='android-drive-auto';autoLabel.htmlFor=auto.id;
- autoText.append(crear('strong','Sincronización suspendida'),crear('small','Migración pendiente. No se crean ni reemplazan partidas.'));
+ autoText.append(crear('strong','Protocolo anterior deshabilitado'),crear('small','Usa la sincronización por turnos.'));
  autoLabel.append(auto,autoText);
  const sync=boton('Auditar partidas',()=>enviar('sync'),'primary');
  const nota=crear('p','Auditoría de solo lectura. Descarga un respaldo local antes de migrar. No se crean ni eliminan SAV.','muted');
  const monitorLabel=crear('label',undefined,'drive-auto'),monitorCheck=crear('input'),monitorText=crear('span');
- monitorCheck.type='checkbox';monitorCheck.id='android-monitor';monitorLabel.htmlFor=monitorCheck.id;monitorText.append(crear('strong','Comprobación automática (5 s)'),crear('small','Solo lectura. Las adquisiciones permanecen locales.'));monitorLabel.append(monitorCheck,monitorText);
- const monitorNow=boton('Comprobar partida oficial',()=>{if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else if(!espera&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]'))comprobarOficial();});
+ monitorCheck.type='checkbox';monitorCheck.id='android-monitor';monitorLabel.htmlFor=monitorCheck.id;monitorText.append(crear('strong','Sincronización automática (5 s)'),crear('small','Publicación por turno exclusivo; si hay conflicto se conservan ambas partidas.'));monitorLabel.append(monitorCheck,monitorText);
+ const monitorNow=boton('Sincronizar ahora',()=>{if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else if(!espera&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]'))comprobarOficial();});
  acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota,monitorLabel,monitorNow);
- let monitorOn=false,estadoNativo=null,primerPlano=true,espera=null,secuencia=0;
+ let monitorOn=false,estadoNativo=null,primerPlano=true,espera=null,secuencia=0,refrescarPendiente=false;
+ const prefTurno='skylanders-turn-sync-v1';try{monitorOn=localStorage.getItem(prefTurno)==='1';}catch{}
  const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&!!estadoNativo?.vinculado&&primerPlano&&!document.hidden&&navigator.onLine,libre:()=>!espera&&!enCurso&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]')}):null;
  function comprobarOficial(){
   if(espera||enCurso||estadoNativo?.ocupado||!estadoNativo?.vinculado)return Promise.resolve('error');
   const ticket=Date.now()+'-'+(++secuencia);
   return new Promise(resolve=>{
    espera={ticket,resolve,limite:Date.now()+150000};
-   try{n.googleAccion('monitor',ticket);}catch{espera=null;resolve('error');}
+   try{n.googleAccion('turn-sync',ticket);}catch{espera=null;resolve('error');}
   });
  }
- monitorCheck.onchange=()=>{monitorOn=monitorCheck.checked;if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else cadencia?.suspender();};
+ monitorCheck.onchange=()=>{monitorOn=monitorCheck.checked;try{localStorage.setItem(prefTurno,monitorOn?'1':'0');}catch{}if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else cadencia?.suspender();};
  function monitorEstado(s){
   estadoNativo=s;
-  if(!s.vinculado){monitorOn=false;cadencia?.suspender();}
+  if(!s.vinculado){monitorOn=false;cadencia?.suspender();try{localStorage.removeItem(prefTurno);}catch{}}
   monitorCheck.checked=monitorOn;monitorCheck.disabled=!s.vinculado||!cadencia;
   monitorLabel.hidden=monitorNow.hidden=!s.vinculado;
   if(espera&&((s.monitorTicket===espera.ticket&&!s.ocupado&&s.monitorResultado)||Date.now()>espera.limite)){
    const w=espera;espera=null;const resultado=s.monitorTicket===w.ticket?s.monitorResultado:'error';
    const p=s.monitor,host=$d('drive-monitor-status'),c=crear('div');
-   if(resultado==='ok'&&p?.revision_oficial){c.append(crear('strong',p.estado==='igual'?'Partida oficial coincide':'Partidas diferentes'),crear('p','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+'. Solo lectura.'));host.dataset.tone=p.estado==='igual'?'success':'warning';}
+   if(resultado==='ok'&&p?.revision_oficial){const titulos={igual:'Partida oficial coincide',subida:'Partida publicada',descarga:'Colección actualizada',conflicto:'Conflicto: conserva ambas partidas',turno_ocupado:'Turno ocupado; esperando revisión'};c.append(crear('strong',titulos[p.estado]||'Revisión pendiente'),crear('p','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+' · Generación: '+p.generacion));host.dataset.tone=['igual','subida','descarga'].includes(p.estado)?'success':'warning';if(p.estado==='descarga')refrescarPendiente=true;}
    else{c.append(crear('strong','Comprobación no completada'),crear('p','Revisa conexión, autorización o estructura de tres partidas. No se cambiaron datos.'));host.dataset.tone='warning';}
-   host.replaceChildren(icono(host.dataset.tone==='success'?'exito':'aviso'),c);host.hidden=false;w.resolve(resultado||'error');
+   host.replaceChildren(icono(host.dataset.tone==='success'?'exito':'aviso'),c);host.hidden=false;w.resolve(resultado==='ok'&&p?.estado==='conflicto'?'conflicto':resultado||'error');
   }
  }
  const desc=document.querySelector('#drive-accordion .profile-disclosure-body p');
@@ -80,7 +81,7 @@
   cuenta.hidden=!vinc;
   cuenta.textContent=vinc?'Cuenta vinculada: '+s.email:'';
   conectar.hidden=vinc;conectar.disabled=ocupado;
-  consultar.hidden=sync.hidden=autoLabel.hidden=!vinc;
+  consultar.hidden=sync.hidden=!vinc;autoLabel.hidden=true;
   auto.checked=false;
   ultima.hidden=true;
   const a=Array.isArray(s.archivos)?s.archivos:[],hash=JSON.stringify(a);
@@ -104,7 +105,7 @@
  }
  select.onchange=()=>{render(true);};
  auto.onchange=()=>{auto.checked=false;};
- render(true);setInterval(()=>render(),350);
+ render(true);if(monitorOn)cadencia?.reanudar();setInterval(()=>{render();if(refrescarPendiente&&!busy&&!document.querySelector('dialog[open]')){refrescarPendiente=false;reload().catch(()=>{refrescarPendiente=true;});}},350);
  window.addEventListener('skylanders-collection-changed',()=>cadencia?.solicitar());
  window.addEventListener('skylanders-android-resume',()=>{primerPlano=true;render(true);if(monitorOn)cadencia?.reanudar();});
  window.addEventListener('skylanders-android-pause',()=>{primerPlano=false;cadencia?.suspender();});

@@ -30,6 +30,17 @@ final class DriveSync {
   JSONObject n=new JSONObject(new String(r,StandardCharsets.UTF_8));if(n.optInt("status")!=200)throw new Conflicto();
   return new JSONObject(n.getString("body"));
  }
+ // El token va exclusivamente al puente JNI privado; no se retorna a JavaScript.
+ static JSONObject sincronizar(String token)throws Exception{
+  byte[] req=new JSONObject().put("token",token).toString().getBytes(StandardCharsets.UTF_8);
+  byte[] raw=NativeCore.solicitar("POST","/api/android-sync/turn-sync",req);
+  if(raw==null)throw new IOException("Núcleo");
+  JSONObject respuesta=new JSONObject(new String(raw,StandardCharsets.UTF_8));int status=respuesta.optInt("status");
+  if(status==401||status==403)throw new GoogleDrive.AutorizacionCaducada();
+  if(status==412||status==400||status==409)throw new Conflicto();
+  if(status!=200)throw new IOException("Consulta Drive");
+  return new JSONObject(respuesta.getString("body"));
+ }
  static JSONObject monitor(String token,BooleanSupplier vigente)throws Exception{
   JSONArray v=listarMonitor(token,vigente);
   JSONObject p=consultarNativo("/api/android-sync/monitor-plan",v.toString());

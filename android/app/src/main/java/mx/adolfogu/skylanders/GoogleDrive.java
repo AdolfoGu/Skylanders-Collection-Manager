@@ -73,7 +73,7 @@ final class GoogleDrive {
     }
     private void aviso(String t,String m,String d){tono=t;mensaje=m;detalle=d;publicar();}
     private void terminar(String t,String m,String d){
-        if("monitor".equals(operacion)&&monitorResultado.isEmpty())monitorResultado="error";
+        if(("monitor".equals(operacion)||"turn-sync".equals(operacion))&&monitorResultado.isEmpty())monitorResultado="error";
         ocupado=false;operacion="";elegida="";aviso(t,m,d);
     }
     private boolean vivo(){return !cerrado&&!activity.isFinishing()&&!activity.isDestroyed();}
@@ -86,7 +86,7 @@ final class GoogleDrive {
         switch(a){
             case "auto-on": case "auto-off": case "sync-auto":
                 aviso("warning","Migración pendiente","La sincronización automática está suspendida; tus datos se conservan.");return;
-            case "monitor":
+            case "turn-sync": case "monitor":
                 if(sub.isEmpty()||id==null||!id.matches("[A-Za-z0-9-]{1,80}"))return;
                 monitorTicket=id;monitorResultado="";break;
             case "sync":
@@ -128,7 +128,7 @@ final class GoogleDrive {
                     if(!vivo()||!ocupado)return;
                     try{
                         if(r.hasResolution()){
-                            if("sync-auto".equals(operacion)||"monitor".equals(operacion)){monitorResultado="autorizacion";terminar("warning","Google requiere autorización","Abre Mi perfil y pulsa Auditar partidas.");return;}
+                            if("sync-auto".equals(operacion)||"monitor".equals(operacion)||"turn-sync".equals(operacion)){monitorResultado="autorizacion";terminar("warning","Google requiere autorización","Abre Mi perfil y pulsa Auditar partidas.");return;}
                             PendingIntent pi=r.getPendingIntent();
                             if(pi==null)throw new IOException();
                             activity.startIntentSenderForResult(pi.getIntentSender(),AUTORIZAR,null,0,0,0);
@@ -173,6 +173,9 @@ final class GoogleDrive {
                 if(!esperado.isEmpty()&&!esperado.equals(uid))throw new CuentaDistinta();
                 if("conectar".equals(accion)){
                     finalizar(()->{candidatoSub=uid;candidatoEmail=correo;candidatoNombre=nombreSeguro;terminar("info","Confirma tu cuenta","Debe ser la misma que utilizas en Windows.");});
+                }else if("turn-sync".equals(accion)){
+                    JSONObject resultado=DriveSync.sincronizar(token);
+                    finalizar(()->{monitor=resultado;monitorResultado="ok";terminar("info","Sincronización comprobada","Consulta el resultado de la partida oficial.");});
                 }else if("monitor".equals(accion)){
                     JSONObject resultado=DriveSync.monitor(token,()->!cerrado);
                     finalizar(()->{monitor=resultado;monitorResultado="ok";terminar("info","Partida oficial comprobada","Consulta de solo lectura. No se modificaron partidas.");});
@@ -191,11 +194,12 @@ final class GoogleDrive {
                         throw new PartidaInvalida();
                     finalizar(()->{partida.set(new Verificada(id,sav));terminar("success","Partida verificada","Abre la revisión local para comparar y confirmar la recuperación.");});
                 }else throw new IOException("Operación");
-            }catch(DriveSync.Conflicto e){finalizar(()->{if("monitor".equals(operacion))monitorResultado="revision";terminar("warning","Revisión necesaria","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) antes de revisar las copias desde Windows.");});}
+            }catch(DriveSync.Conflicto e){finalizar(()->{if("monitor".equals(operacion)||"turn-sync".equals(operacion))monitorResultado="revision";terminar("warning","Revisión necesaria","Hay partidas distintas o sin origen verificable. Exporta tu partida local (.sav) antes de revisar las copias desde Windows.");});}
             catch(CuentaDistinta e){finalizar(()->terminar("error","Cuenta diferente","No se abrió Drive. Selecciona la cuenta vinculada."));}
             catch(PartidaInvalida e){finalizar(()->terminar("error","Partida no compatible","La revisión no coincide o el archivo no es válido. No se cambió la colección."));}
             catch(AutorizacionCaducada e){finalizar(()->{
                 Identity.getAuthorizationClient(activity).clearToken(ClearTokenRequest.builder().setToken(token).build());
+                if("monitor".equals(operacion)||"turn-sync".equals(operacion))monitorResultado="autorizacion";
                 terminar("warning","Autorización vencida","Vuelve a solicitar la consulta. Tus datos locales siguen disponibles.");
             });}
             catch(Exception e){finalizar(()->terminar("error","No se pudo consultar Drive","Comprueba internet, la cuenta y el acceso. No se cambió la colección."));}

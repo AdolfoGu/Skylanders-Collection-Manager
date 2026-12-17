@@ -2,6 +2,12 @@
 
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
+## v0.9.0 RC1.4 — Sincronización bidireccional experimental por turnos
+
+- Transporte Rust compartido Windows/JNI, nuevo consentimiento persistente, comprobación en primer plano cada 5 s. Preparación explícita del primer turno desde el Windows de migración. Ambos dispositivos deben estar anclados a la misma revisión antes de editar.
+- Un marcador JSON sin contenido SAV por publicación, ID reservado de uso único; jamás se elimina ni reasigna por vencimiento. 409 no autoriza escritura. Rotación de anterior y publicación de oficial con metadatos de generación; inicial intocable. Verificación de contenido y linaje, base local persistida, restauración transaccional.
+- Ante conflicto o escritura ambigua, conservar datos y pausar; un turno abandonado no se recupera automáticamente. Los tres SAV permanecen; marcadores JSON privados acumulativos son requisito temporal de seguridad. Pruebas físicas/compilación pendientes.
+
 ## Preparación RC1.4 — prueba aislada de turno de escritura
 
 - 16-dic-2026: prueba física en Windows satisfactoria: `exclusion_observada`, solicitud A HTTP 200, B HTTP 409, limpieza sí, escrituras SAV deshabilitadas. Un único ganador y contenido comprobado en JSON temporal. No demuestra atomicidad de actualización, exclusión tras caída ni seguridad de rotación; se requiere protocolo de turno persistente y recuperación antes de habilitar publicación. Se mantiene PR en borrador.
