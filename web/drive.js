@@ -7,8 +7,8 @@
  // No activar el protocolo anterior durante la migración.
  auto=false;
  function preferencia(v){auto=v;try{localStorage.setItem(clave,v?'1':'0');}catch{}acciones();}
- const monitorCheck=$d('drive-monitor');let monitorOn=false;
- const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&conectado&&!document.hidden&&navigator.onLine,libre:()=>!ocupado&&libre()}):null;
+ const monitorCheck=$d('drive-monitor');let monitorOn=false,monitorando=false;
+ const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&conectado&&!document.hidden&&navigator.onLine,libre:()=>!ocupado&&!monitorando&&libre()}):null;
  const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration'];
  function aviso(id,tone,titulo,detalle){
   const n=$d(id),c=el('div');n.dataset.tone=tone;c.append(el('strong',titulo));if(detalle)c.append(el('p',detalle));
@@ -21,7 +21,7 @@
   $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=true;$d('drive-migration').hidden=!conectado;
   for(const id of botones)$d(id).disabled=ocupado;
   $d('drive-auto').disabled=true;$d('drive-auto').checked=false;
-  monitorCheck.disabled=!conectado||!cadencia;monitorCheck.checked=monitorOn;$d('drive-monitor-now').hidden=!conectado;
+  monitorCheck.disabled=!conectado||!cadencia;monitorCheck.checked=monitorOn;$d('drive-monitor-now').hidden=!conectado;$d('drive-monitor-now').disabled=monitorando||ocupado;
  }
  async function consultar(){
   estadoPendiente=true;
@@ -56,17 +56,18 @@
  }
  function programar(){} // No programar operaciones legadas.
  async function comprobarOficial(){
-  if(ocupado||!conectado||!libre())return 'error';
+  if(ocupado||monitorando||!conectado||!libre())return 'error';
+  monitorando=true;acciones();
   try{
    const p=await api('drive/monitor',{method:'POST'});
    aviso('drive-monitor-status',p.estado==='igual'?'success':'warning',p.estado==='igual'?'Partida oficial coincide':'Partidas diferentes','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+'. Solo lectura; no se subieron ni recuperaron cambios.');
    return 'ok';
   }catch(e){aviso('drive-monitor-status','warning','Comprobación no completada',e.status===412?'Revisa que existan exactamente tres partidas sin legados.':'Revisa conexión o autorización. Se conservan los datos.');
    return e.status===412?'revision':[401,403,409].includes(e.status)?'autorizacion':'error';
-  }
+  }finally{monitorando=false;acciones();}
  }
  monitorCheck.onchange=()=>{monitorOn=monitorCheck.checked; if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else cadencia?.suspender();acciones();};
- $d('drive-monitor-now').onclick=async()=>{if(cadencia?.estado().ocupado||!libre())return;if(monitorOn){cadencia.resolver();cadencia.reanudar();}else await comprobarOficial();};
+ $d('drive-monitor-now').onclick=async()=>{if(monitorando||cadencia?.estado().ocupado||!libre())return;if(monitorOn){cadencia.resolver();cadencia.reanudar();}else await comprobarOficial();};
  window.addEventListener('skylanders-collection-changed',()=>cadencia?.solicitar());
  window.addEventListener('offline',()=>cadencia?.suspender());
  window.addEventListener('online',()=>{if(monitorOn)cadencia?.reanudar();});
@@ -85,7 +86,7 @@
   $d('migration-init').disabled=migrando||!migConfirm.checked||!migFile.files?.length||!/^[a-f0-9]{64}$/.test(migRev.value.trim());
   $d('migration-retire').disabled=$d('migration-init').disabled||!migRetire.checked;
  }
- function abrirMigracion(){if(ocupado||!conectado||!libre()||migrando)return;
+ function abrirMigracion(){if(ocupado||monitorando||!conectado||!libre()||migrando)return;
   migFile.value='';migRev.value='';migConfirm.checked=false;migRetire.checked=false;
   aviso('migration-feedback','info','Tres partidas oficiales','Primero guarda el respaldo de todas las partidas existentes. No registres movimientos hasta terminar.');
   controlesMigracion();mig.showModal();

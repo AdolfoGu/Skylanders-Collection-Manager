@@ -93,7 +93,7 @@
   label.hidden=select.hidden=descargar.hidden=!vinc||!a.length;
   recuperar.hidden=!vinc||!s.partida||s.partidaId!==select.value;
   for(const b of acciones.querySelectorAll('button,select'))b.disabled=ocupado;
-  descargar.disabled=ocupado||!select.value;
+  descargar.disabled=ocupado||!select.value;monitorNow.disabled=ocupado||!!espera;
   aviso(s.tono,s.mensaje,s.detalle);resultado.hidden=true;
   const r=s.auditoria;
   if(vinc&&r?.revision_local){
