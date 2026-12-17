@@ -20,7 +20,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Acceso nativo a partidas privadas. No guarda tokens ni los expone a WebView.
- * Las escrituras crean SAV inmutables; las restauraciones pasan por Rust. */
+ * La sincronización por turnos y las restauraciones pasan por Rust. */
 final class GoogleDrive {
     private static final int AUTORIZAR=812, MAX=16*1024*1024;
     private static final String DRIVE="https://www.googleapis.com/auth/drive.appdata";

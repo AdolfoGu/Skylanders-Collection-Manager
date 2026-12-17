@@ -37,7 +37,7 @@
  monitorCheck.type='checkbox';monitorCheck.id='android-monitor';monitorLabel.htmlFor=monitorCheck.id;monitorText.append(crear('strong','Sincronización automática (5 s)'),crear('small','Publicación por turno exclusivo; si hay conflicto se conservan ambas partidas.'));monitorLabel.append(monitorCheck,monitorText);
  const monitorNow=boton('Sincronizar ahora',()=>{if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else if(!espera&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]'))comprobarOficial();});
  acciones.replaceChildren(cuenta,autoLabel,sync,consultar,label,select,descargar,recuperar,nota,monitorLabel,monitorNow);
- let monitorOn=false,estadoNativo=null,primerPlano=true,espera=null,secuencia=0,refrescarPendiente=false;
+ let monitorOn=false,estadoNativo=null,primerPlano=true,espera=null,secuencia=0,refrescarPendiente=false,revisionMostrada=null;
  const prefTurno='skylanders-turn-sync-v1';try{monitorOn=localStorage.getItem(prefTurno)==='1';}catch{}
  const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&!!estadoNativo?.vinculado&&primerPlano&&!document.hidden&&navigator.onLine,libre:()=>!espera&&!enCurso&&!estadoNativo?.ocupado&&!busy&&!document.querySelector('dialog[open]')}):null;
  function comprobarOficial(){
@@ -57,7 +57,7 @@
   if(espera&&((s.monitorTicket===espera.ticket&&!s.ocupado&&s.monitorResultado)||Date.now()>espera.limite)){
    const w=espera;espera=null;const resultado=s.monitorTicket===w.ticket?s.monitorResultado:'error';
    const p=s.monitor,host=$d('drive-monitor-status'),c=crear('div');
-   if(resultado==='ok'&&p?.revision_oficial){const titulos={igual:'Partida oficial coincide',subida:'Partida publicada',descarga:'Colección actualizada',conflicto:'Conflicto: conserva ambas partidas',turno_ocupado:'Turno ocupado; esperando revisión'};c.append(crear('strong',titulos[p.estado]||'Revisión pendiente'),crear('p','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+' · Generación: '+p.generacion));host.dataset.tone=['igual','subida','descarga'].includes(p.estado)?'success':'warning';if(p.estado==='descarga')refrescarPendiente=true;}
+   if(resultado==='ok'&&p?.revision_oficial){const titulos={igual:'Partida oficial coincide',subida:'Partida publicada',descarga:'Colección actualizada',conflicto:'Conflicto: conserva ambas partidas',turno_ocupado:'Turno ocupado; esperando revisión'};c.append(crear('strong',titulos[p.estado]||'Revisión pendiente'),crear('p','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+' · Generación: '+p.generacion));host.dataset.tone=['igual','subida','descarga'].includes(p.estado)?'success':'warning';if(p.estado==='descarga'||(revisionMostrada!==null&&revisionMostrada!==p.revision_local))refrescarPendiente=true;revisionMostrada=p.revision_local;}
    else{c.append(crear('strong','Comprobación no completada'),crear('p','Revisa conexión, autorización o estructura de tres partidas. No se cambiaron datos.'));host.dataset.tone='warning';}
    host.replaceChildren(icono(host.dataset.tone==='success'?'exito':'aviso'),c);host.hidden=false;w.resolve(resultado==='ok'&&p?.estado==='conflicto'?'conflicto':resultado||'error');
   }
@@ -98,14 +98,14 @@
   aviso(s.tono,s.mensaje,s.detalle);resultado.hidden=true;
   const r=s.auditoria;
   if(vinc&&r?.revision_local){
-   const c=crear('div');c.append(crear('strong','Auditoría: '+r.estado),crear('p','SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.'));
+   const c=crear('div');c.append(crear('strong','Auditoría: '+r.estado),crear('p','SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Protocolo legado deshabilitado.'));
    resultado.dataset.tone='warning';resultado.replaceChildren(icono('aviso'),c);resultado.hidden=false;
   }
   auto.disabled=true;
  }
  select.onchange=()=>{render(true);};
  auto.onchange=()=>{auto.checked=false;};
- render(true);if(monitorOn)cadencia?.reanudar();setInterval(()=>{render();if(refrescarPendiente&&!busy&&!document.querySelector('dialog[open]')){refrescarPendiente=false;reload().catch(()=>{refrescarPendiente=true;});}},350);
+ render(true);if(monitorOn)cadencia?.reanudar();setInterval(async()=>{render();if(refrescarPendiente&&!busy&&!document.querySelector('dialog[open]')){refrescarPendiente=false;busy=true;try{await reload();if(view==='history')await cargarHistorial();}catch{refrescarPendiente=true;}finally{busy=false;}}},350);
  window.addEventListener('skylanders-collection-changed',()=>cadencia?.solicitar());
  window.addEventListener('skylanders-android-resume',()=>{primerPlano=true;render(true);if(monitorOn)cadencia?.reanudar();});
  window.addEventListener('skylanders-android-pause',()=>{primerPlano=false;cadencia?.suspender();});

@@ -263,6 +263,12 @@ pub(super) async fn sincronizar(db:&Db,token:String)->Result<Resultado,ApiError>
   }
  }
 }
+#[cfg(not(target_os="android"))]
+pub(super) async fn exportar(token:String)->Result<Guardado,ApiError>{
+ let _operacion=OPERACION.lock().await;let d=Drive::nuevo(token)?;let roles=d.roles().await?;
+ if let Some(p)=roles.punto()?{d.cadena(&roles.grupo,&p,None).await?;}
+ d.sav(&roles.actual).await
+}
 #[cfg(target_os="android")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

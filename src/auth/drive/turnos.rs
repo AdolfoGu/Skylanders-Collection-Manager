@@ -8,3 +8,8 @@ pub(crate) async fn sincronizar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->
  let _g=a.drive_operacion.lock().await;let(_,t)=tomar_token(&a,&h).await?;
  Ok(Json(crate::turn_sync::sincronizar(&a.db,t).await?))
 }
+
+pub(crate) async fn exportar(Extension(a):Extension<Arc<Auth>>,h:HeaderMap)->Result<Json<Guardado>,ApiError>{
+ let _g=a.drive_operacion.lock().await;let(_,t)=tomar_token(&a,&h).await?;
+ Ok(Json(crate::turn_sync::exportar(t).await?))
+}

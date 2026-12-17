@@ -7,11 +7,11 @@
  // No activar el protocolo anterior durante la migración.
  auto=false;
  function preferencia(v){auto=v;try{localStorage.setItem(clave,v?'1':'0');}catch{}acciones();}
- const monitorCheck=$d('drive-monitor');let monitorOn=false,monitorando=false,turnos=false;
+ const monitorCheck=$d('drive-monitor');let monitorOn=false,monitorando=false;
  const prefTurno='skylanders-turn-sync-v1';
- try{turnos=localStorage.getItem(prefTurno)==='1';monitorOn=turnos;}catch{}
+ try{monitorOn=localStorage.getItem(prefTurno)==='1';}catch{}
  const cadencia=typeof crearCadenciaSync==='function'?crearCadenciaSync({ejecutar:comprobarOficial,disponible:()=>monitorOn&&conectado&&!document.hidden&&navigator.onLine,libre:()=>!ocupado&&!monitorando&&libre()}):null;
- const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration','drive-lock-probe','drive-turn-prepare'];
+ const botones=['drive-connect','drive-sync','drive-backup','drive-latest','drive-disconnect','drive-retry','drive-local','drive-conflicts','drive-probe','drive-migration','drive-lock-probe','drive-turn-prepare','drive-turn-export'];
  function aviso(id,tone,titulo,detalle){
   const n=$d(id),c=el('div');n.dataset.tone=tone;c.append(el('strong',titulo));if(detalle)c.append(el('p',detalle));
   n.replaceChildren(icono({info:'info',success:'exito',error:'error',warning:'aviso'}[tone]),c);n.hidden=false;
@@ -23,7 +23,7 @@
   $d('drive-backup').hidden=true;$d('drive-latest').hidden=true;$d('drive-probe').hidden=true;$d('drive-migration').hidden=!conectado;$d('drive-lock-probe').hidden=!conectado;$d('drive-lock-probe').disabled=ocupado||monitorando;
   for(const id of botones)$d(id).disabled=ocupado;
   $d('drive-auto').disabled=true;$d('drive-auto').checked=false;
-  $d('drive-turn-prepare').hidden=!conectado;$d('drive-turn-prepare').disabled=ocupado||monitorando;
+  $d('drive-turn-export').hidden=!conectado;$d('drive-turn-prepare').hidden=!conectado;$d('drive-turn-prepare').disabled=ocupado||monitorando;
   monitorCheck.disabled=!conectado||!cadencia;monitorCheck.checked=monitorOn;$d('drive-monitor-now').hidden=!conectado;$d('drive-monitor-now').disabled=monitorando||ocupado;
  }
  async function consultar(){
@@ -54,7 +54,7 @@
   await ejecutar(async()=>{
    aviso('drive-result','info','Auditando partidas…','Solo lectura; no modifica la colección.');
    const r=await api('drive/sync',{method:'POST'});
-   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Escritura suspendida.');
+   aviso('drive-result','warning','Auditoría: '+r.estado,'SAV antiguos: '+r.legadas+' · Coincidencias de nombre hash: '+r.coincidencias+' · Resoluciones: '+r.resoluciones+' · Duplicados: '+r.duplicadas+' · Metadatos inválidos: '+r.metadatos_invalidos+' · Roles inicial/actual/anterior: '+r.inicial+'/'+r.actual+'/'+r.anterior+' · Contenido verificado: '+(r.roles_verificados||0)+'/3. Revisión oficial: '+(r.revision_oficial||'sin inicializar')+'. Coincide con local: '+(r.coincide_oficial?'sí':'no')+'. Revisión local: '+r.revision_local+'. Protocolo legado deshabilitado.');
   });
  }
  function programar(){} // No programar operaciones legadas.
@@ -62,24 +62,29 @@
   if(ocupado||monitorando||!conectado||!libre())return 'error';
   monitorando=true;acciones();
   try{
-   const p=await api(turnos?'drive/turn-sync':'drive/monitor',{method:'POST'});
+   const p=await api('drive/turn-sync',{method:'POST'});
    const titulos={igual:'Partida oficial coincide',subida:'Partida publicada',descarga:'Colección actualizada',turno_ocupado:'Turno ocupado; esperando revisión',conflicto:'Conflicto: conserva ambas partidas',distinta:'Partidas diferentes'};
-   aviso('drive-monitor-status',['igual','subida','descarga'].includes(p.estado)?'success':'warning',titulos[p.estado]||'Revisión pendiente','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+(turnos?' · Generación: '+p.generacion:'. Solo lectura.')+(p.estado==='turno_ocupado'?'. No se vuelve a escribir en un turno consumido.':''));
-   if(turnos&&p.estado==='descarga')refrescarPendiente=true;
+   aviso('drive-monitor-status',['igual','subida','descarga'].includes(p.estado)?'success':'warning',titulos[p.estado]||'Revisión pendiente','Local: '+p.revision_local+' · Oficial verificada: '+p.revision_oficial+' · Generación: '+p.generacion+(p.estado==='turno_ocupado'?'. No se vuelve a escribir en un turno consumido.':''));
+   if(p.estado==='descarga'||(revisionMostrada!==null&&revisionMostrada!==p.revision_local))refrescarPendiente=true;
+   revisionMostrada=p.revision_local;
    return p.estado==='conflicto'?'conflicto':'ok';
   }catch(e){aviso('drive-monitor-status','warning','Comprobación no completada',e.status===412?'Revisa que existan exactamente tres partidas sin legados.':'Revisa conexión o autorización. Se conservan los datos.');
    return e.status===412?'revision':[401,403,409].includes(e.status)?'autorizacion':'error';
   }finally{monitorando=false;acciones();}
  }
- let refrescarPendiente=false;
- function preferirTurnos(v){turnos=v;monitorOn=v;try{localStorage.setItem(prefTurno,v?'1':'0');}catch{}}
+ let refrescarPendiente=false,revisionMostrada=null;
+ function preferirTurnos(v){monitorOn=v;try{localStorage.setItem(prefTurno,v?'1':'0');}catch{}}
  monitorCheck.onchange=()=>{preferirTurnos(monitorCheck.checked);if(monitorOn){cadencia?.resolver();cadencia?.reanudar();}else cadencia?.suspender();acciones();};
+ $d('drive-turn-export').onclick=()=>{if(ocupado||monitorando||!conectado||!libre())return;return ejecutar(async()=>{
+  const g=await api('drive/turn-export');saveFile('Partida-oficial-verificada.sav',JSON.stringify(g,null,2),'application/json');
+  aviso('drive-result','success','Partida oficial exportada','Guárdala junto con tus respaldos locales. No se modificó la colección ni Drive.');
+ });};
  $d('drive-turn-prepare').onclick=()=>{if(ocupado||monitorando||!conectado||!libre())return;return ejecutar(async()=>{
   const r=await api('drive/turn-prepare',{method:'POST'});
   aviso('drive-result',r.estado==='igual'?'success':'warning',r.estado==='igual'?'Turnos preparados':'Revisa la colección local','Generación '+r.generacion+' · Oficial: '+r.revision_oficial+'. Antes de editar, activa y comprueba sincronización en ambos dispositivos.');
  });};
- setInterval(()=>{if(refrescarPendiente&&!busy&&!document.querySelector('dialog[open]')){refrescarPendiente=false;reload().catch(()=>{refrescarPendiente=true;});}},1000);
- $d('drive-monitor-now').onclick=async()=>{if(monitorando||cadencia?.estado().ocupado||!libre())return;if(monitorOn){cadencia.resolver();cadencia.reanudar();}else {const anterior=turnos;turnos=true;try{await comprobarOficial();}finally{turnos=anterior;}}};
+ setInterval(async()=>{if(refrescarPendiente&&!busy&&!document.querySelector('dialog[open]')){refrescarPendiente=false;busy=true;try{await reload();if(view==='history')await cargarHistorial();}catch{refrescarPendiente=true;}finally{busy=false;}}},1000);
+ $d('drive-monitor-now').onclick=async()=>{if(monitorando||cadencia?.estado().ocupado||!libre())return;if(monitorOn){cadencia.resolver();cadencia.reanudar();}else await comprobarOficial();};
  window.addEventListener('skylanders-collection-changed',()=>cadencia?.solicitar());
  window.addEventListener('offline',()=>cadencia?.suspender());
  window.addEventListener('online',()=>{if(monitorOn)cadencia?.reanudar();});

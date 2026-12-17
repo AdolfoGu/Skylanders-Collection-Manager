@@ -5,7 +5,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.BooleanSupplier;
-/** Solo lectura: ninguna creación ni actualización de SAV. */
+/** Auditoría nativa y delegación al núcleo Rust de sincronización por turnos. */
 final class DriveSync {
  private static final String API="https://www.googleapis.com/drive/v3/files";
  private static final String Q="(name contains 'skylanders-v1-' or name contains 'skylanders-resolution-v1-' or name = 'Partida inicial.sav' or name = 'Partida actualizada.sav' or name = 'Partidas anteriores.sav')";
