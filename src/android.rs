@@ -31,6 +31,7 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
   .route("/api/save/previous",get(save::anterior))
   .route("/api/save/verify-drive",post(verificar_partida).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/android-sync/audit",post(drive_sync::auditar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
+  .route("/api/android-sync/turn-sync",post(turn_sync::nativo).layer(axum::extract::DefaultBodyLimit::max(16384)))
   .route("/api/android-sync/monitor-plan",post(monitor::plan_nativo).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/android-sync/monitor-verify",post(monitor::verificar_nativo).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/profile",get(||async{Json(serde_json::json!({"modo":"local","nombre":"Colección en este dispositivo","email":null}))}))
