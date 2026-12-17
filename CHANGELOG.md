@@ -4,6 +4,8 @@ Registro de versiones de Skylanders Collection Manager. Los títulos de commit e
 
 ## v0.9.0 RC1.3 — Comprobación automática de solo lectura
 
+- 16-dic-2026: aceptación física 12/12, sin observaciones. Windows y Android conservan colección, fotos, historial y vinculación; detectan tres SAV y cero legados; comprobación manual y periódica de 5 s, detección de divergencias, adquisiciones sin bloqueo, ausencia de SAV adicionales, ATLAS y NFC aprobados. Se confirma migración RC1.2 mediante conteos finales. No se certifica publicación/recuperación bidireccional ni rotación; siguen pendientes. PR permanece en borrador.
+
 - Integra cadencia de 5 s en primer plano, control explícito por sesión, sin activar sincronización anterior.
 - Verifica exactamente tres roles oficiales y misma carpeta. Consulta metadatos; descarga y valida contenido únicamente si cambia la versión/revisión comprobada. Sin recuperación ni publicación automática. Los cambios locales siguen protegidos.
 - Pendiente mecanismo de publicación bidireccional y rotación segura; no se declara sincronización final.
