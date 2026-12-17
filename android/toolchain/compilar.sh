@@ -14,6 +14,7 @@ node tests/sincronizacion.test.cjs
 node tests/autorizacion-drive.test.cjs
 node tests/conflictos.test.cjs
 node tests/migracion.test.cjs
+node tests/sync-cadence.test.cjs
 node android/tests/nfc.test.cjs
 node android/tests/identity.test.cjs
 node android/tests/catalog-coverage.cjs /catalog/seed.json /output/cobertura-nfc.json
