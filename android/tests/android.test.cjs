@@ -34,7 +34,12 @@ for(const s of ['AuthorizationRequest.builder()','setRequestedScopes','setAccoun
 assert.doesNotMatch(google,/requestOfflineAccess|client_secret|refresh_token|setRequestMethod\("(POST|PUT|DELETE|PATCH)"\)/);
 assert.ok(native.includes('save::validar(&p.guardado)')&&native.includes('save::revision(&p.guardado)'));
 const mobile=fs.readFileSync('android/drive.js','utf8');
-assert.ok(mobile.includes('Migración pendiente. No se crean ni reemplazan partidas.'));
+// RC1.4: el protocolo anterior está deshabilitado.
+assert.ok(mobile.includes('Sincronización automática (5 s)'));
+assert.ok(mobile.includes("const prefTurno='skylanders-turn-sync-v1'"));
+assert.ok(mobile.includes('autoLabel.hidden=true')&&mobile.includes('auto.disabled=true'));
+assert.ok(mobile.includes("n.googleAccion('turn-sync',ticket)"));
+assert.ok(native.includes('"/api/android-sync/turn-sync"'));
 assert.ok(mobile.includes("$d('save-open').click()"));
 assert.doesNotMatch(mobile,/drive\/sync|drive\/backup|save\/restore/);
 assert.ok(fs.readFileSync('scripts/preparar_android.py','utf8').includes('ROOT/"android/drive.js",OUT/"web/drive.js"'));
@@ -80,7 +85,12 @@ assert.ok(google.includes('DriveSync.auditar'));
 assert.ok(mobile.includes('skylanders-collection-changed')&&!mobile.includes('sync-auto'));
 assert.ok(transporte.includes('/api/android-sync/monitor-plan')&&transporte.includes('/api/android-sync/monitor-verify')&&transporte.includes('/api/android-sync/turn-sync'));
 assert.ok(mobile.includes('auto.disabled=true'));
-console.log('Android: auditoría y escritura legada suspendida');
+const turnos=fs.readFileSync('src/turn_sync.rs','utf8');
+assert.ok(google.includes('DriveSync.sincronizar(token)'));
+assert.ok(transporte.includes('NativeCore.solicitar("POST","/api/android-sync/turn-sync",req)'));
+assert.ok(turnos.includes('reqwest::retry::never()')&&turnos.includes('StatusCode::PRECONDITION_FAILED'));
+assert.ok(turnos.includes('skylanders-turn-v1-')&&turnos.includes('save::recibir_drive'));
+console.log('Android: auditoría, turno exclusivo por JNI y protocolo legado deshabilitado');
 
 const reader=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/NfcReader.java','utf8');
 assert.match(manifest,/android.permission.NFC/);
