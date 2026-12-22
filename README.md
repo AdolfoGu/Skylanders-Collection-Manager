@@ -13,7 +13,11 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v0.9.1 RC1 — Personal Profile (en validación)
+## v1.0.0 RC1 — candidata de lanzamiento (en validación)
+
+Alcance funcional cerrado: catálogo, colección, historial, NFC, perfil personal, temas ATLAS, partidas locales y recuperación. Windows mediante Docker y Android sin nube. Consulta el [plan de aceptación y distribución privada](docs/release-v1.md) antes de declarar estable. No se añade funcionalidad en RC1.
+
+## v0.9.1 RC1 — Personal Profile (aceptada)
 
 En Mi perfil, Editar perfil permite guardar un nombre o apodo y una foto de este dispositivo. La identidad se conserva en el almacenamiento local del navegador o WebView, no se incluye en SAV y no se sincroniza. Si se borran datos del navegador o aplicación, se pierde el perfil local.
 
