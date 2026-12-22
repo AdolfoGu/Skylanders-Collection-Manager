@@ -1,6 +1,6 @@
 # v1.0.0 — plan de aceptación y distribución privada
 
-Estado: RC1 aceptada por el usuario e integrada en main (PR #36). Versión final 1.0.0 preparada; pendiente recompilar, validar y revisar artefactos. Base funcional: PR #35, perfil local validado por el usuario; issue #31 resuelto físicamente. No se introducen funciones nuevas durante el cierre. Registrar el commit exacto y la evidencia real, sin datos personales.
+Estado: RC1 aceptada por el usuario e integrada en main (PR #36). Versión final 1.0.0: empaquetado Windows aceptado globalmente por el usuario. No se recibieron hashes ni informe de cobertura; verificar ambos artefactos y la APK final antes de publicar. Base funcional: PR #35, perfil local validado por el usuario; issue #31 resuelto físicamente. No se introducen funciones nuevas durante el cierre. Registrar el commit exacto y la evidencia real, sin datos personales.
 
 ## Preparación
 

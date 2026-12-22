@@ -13,9 +13,9 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v1.0.0 — versión definitiva (validación de artefactos pendiente)
+## v1.0.0 — versión definitiva (código aceptado; publicación privada pendiente)
 
-Alcance funcional cerrado: catálogo, colección, historial, NFC, perfil personal, temas ATLAS, partidas locales y recuperación. Windows mediante Docker y Android sin nube. Consulta el [plan de aceptación y distribución privada](docs/release-v1.md) antes de declarar estable. RC1 aceptada e integrada (PR #36). Se mantienen sus funcionalidades sin cambios. Consulta la [guía de instalación y empaquetado](docs/instalacion-v1.md).
+Alcance funcional cerrado: catálogo, colección, historial, NFC, perfil personal, temas ATLAS, partidas locales y recuperación. Windows mediante Docker y Android sin nube. Consulta el [plan de aceptación y distribución privada](docs/release-v1.md) antes de publicar los artefactos. RC1 aceptada e integrada (PR #36). Se mantienen sus funcionalidades sin cambios. Consulta la [guía de instalación y empaquetado](docs/instalacion-v1.md).
 
 ## v0.9.1 RC1 — Personal Profile (aceptada)
 
