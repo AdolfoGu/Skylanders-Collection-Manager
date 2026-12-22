@@ -10,13 +10,14 @@ grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" <<< "$badging"
 grep -q "^package: name='mx.adolfogu.skylanders'" <<< "$badging"
 permissions=$(aapt dump permissions "$apk")
 grep -q "android.permission.NFC" <<< "$permissions"
+if grep -q "android.permission.INTERNET" <<< "$permissions"; then echo "Permiso de Internet inesperado"; exit 1; fi
 python3 - "$apk" <<'PY'
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     if z.testzip() is not None:
         raise SystemExit("APK corrupta")
     names=set(z.namelist())
-    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/login.html","assets/web/android-login.js","assets/web/android-login.css","assets/web/drive.js","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
+    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/save.js","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
     if not required.issubset(names):
         raise SystemExit("Faltan archivos: "+str(required-names))
     for n in names:
@@ -24,11 +25,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
             raise SystemExit("Archivo privado en APK")
     if "assets/web/theme.js" not in names or b"native.tema(tema)" not in z.read("assets/web/theme.js"):
         raise SystemExit("Sincronizacion de tema nativo ausente")
-    login=z.read("assets/web/login.html").decode("utf-8")
-    if 'id="android-login-google"' not in login or 'id="android-login-local"' not in login or 'href="/auth/google"' in login:
-        raise SystemExit("Login Android incorrecto")
-    if b'android-account-connect' not in z.read("assets/web/index.html") or b'googleEstado' not in z.read("assets/web/drive.js"):
-        raise SystemExit("Perfil o Drive Android incorrectos")
+    if {"assets/web/login.html","assets/web/drive.js","assets/web/android-login.js"} & names:
+        raise SystemExit("Recursos de nube no permitidos")
+    html=z.read("assets/web/index.html")
+    if b'id="save-download"' not in html or b'id="save-open"' not in html or b'id="drive-accordion"' in html:
+        raise SystemExit("Interfaz local incorrecta")
     if not {"assets/web/android-nfc.js","assets/web/android-nfc.css"}.issubset(names):
         raise SystemExit("Faltan recursos NFC Android")
     if b'id="android-nfc-start"' not in z.read("assets/web/index.html") or b'id="android-nfc-identity"' not in z.read("assets/web/index.html") or b'nfcEstado' not in z.read("assets/web/android-nfc.js") or b'mostrarIdentidad' not in z.read("assets/web/android-nfc.js"):

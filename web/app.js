@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);let items=[],view='all',page=1,mode='car
 const titles={nfc:'Identificar figura',summary:'Resumen de colección',all:'Catálogo',owned:'Mi colección',missing:'Mis faltantes',wishlist:'Lista de deseos',duplicates:'Figuras duplicadas',history:'Historial de cambios',portals:'Portales de poder',unreleased:'Artículos no lanzados'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn,cls,ico)=>{const b=el('button',text,cls);b.type='button';if(ico)etiquetaIcono(b,text,ico);b.addEventListener('click',fn);return b;};
-async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(r.status===401){location.assign('/login');throw Error('Sesión caducada.');}if(!r.ok){const e=Error(await r.text()||'Error de conexión');e.status=r.status;throw e;}if(options.method&&['POST','PUT','DELETE'].includes(options.method)&&(/^(items(?:\/|$)|save\/restore$)/).test(path)&&typeof window!=='undefined')window.dispatchEvent(new Event('skylanders-collection-changed'));return r.status===204?null:r.json();}
+async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok){const e=Error(await r.text()||'Error de conexión');e.status=r.status;throw e;}return r.status===204?null:r.json();}
 let noticeTimer;
 function notify(s='',success=false){
  const node=$('notice');
@@ -207,7 +207,7 @@ $('delete-accept').onclick=async()=>{
 };
 $('editor').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 function saveFile(name,content,type){if(typeof window!=='undefined'&&window.SkylandersAndroid){window.SkylandersAndroid.guardar(name,content,type);return;}let url=URL.createObjectURL(new Blob([content],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('backup').onclick=async()=>{try{saveFile('skylanders-respaldo.json',JSON.stringify(await api('backup'),null,2),'application/json');}catch(e){notify(e.message);}};
+$('backup').onclick=()=>{mostrarPerfil();$('save-accordion').open=true;$('save-download').click();};
 $('export').onclick=()=>{let keys=['id','name','series','category','quantity','condition','packaging','notes','priority','purchase_cents','location','wishlist'];const quote=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';saveFile('skylanders-inventario.csv','\ufeff'+[keys.join(','),...(['summary','history','nfc'].includes(view)?items:filtered()).map(i=>keys.map(k=>quote(i[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8');};
 
 // Consulta local: no modifica la colección ni envía datos al lector.
