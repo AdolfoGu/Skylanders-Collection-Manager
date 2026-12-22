@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Documentación posterior a v1.0.0
+
+- README bilingüe orientado a nuevos coleccionistas, enlaces a los dos paquetes publicados, instalación, seguridad, contribuciones, plantillas de issues, licencia MIT del código original y avisos de derechos. Referencias visuales y checklist de publicación pública. Sin cambios de funcionamiento, versión o tag. Auditoría de historial y derechos de recursos pendiente.
+
 ## v1.0.0 — versión definitiva (aceptación del empaquetado Windows)
 
 - RC1 aceptada por el usuario e integrada mediante PR #36 (`b2f1c9c`). Se eleva la versión Rust y Android a 1.0.0, VersionCode 100002, conservando firma, applicationId, ABI, permisos, lógica, catálogo, SQLite, perfil local y SAV v1. Se incorpora guía de instalación y empaquetado privado de Windows con catálogo base local y fotos referenciadas disponibles, sin incluir progreso personal. El script normaliza seed, monta solo los recursos base en lectura, registra cobertura y verifica integridad ZIP. Seis pruebas Python con datos ficticios aprobadas; el usuario confirma globalmente la finalización del empaquetado Windows con catálogo local. No se recibieron recuentos, hashes ni evidencia desglosada. Se autoriza integrar el código definitivo; la publicación de artefactos queda sujeta a verificar APK 1.0.0 y ZIP finales. No se han ejecutado compilaciones en el entorno del asistente ni se certifica CI verde.
