@@ -1,8 +1,8 @@
 # Historial de cambios
 
-## v0.9.1 RC1 — Personal Profile (en validación)
+## v0.9.1 RC1 — Personal Profile (aceptada)
 
-- Perfil editable local en Windows y Android: nombre/apodo, foto circular, vista previa, guardar/cancelar/quitar foto. JPG/PNG/WebP hasta 8 MB, recorte cuadrado 256 px y JPEG; selector Android nativo restringido, sin exponer URI al WebView. Preferencias separadas en almacenamiento local del navegador/WebView, no en SAV ni SQLite. Sin red, cuentas ni Google. Versión 0.9.1-rc.1 / 90101. Pruebas automatizadas añadidas; compilación y validación física pendientes. El issue NFC #31 se cerró por resolución física, no por cambio de código.
+- Perfil editable local en Windows y Android: nombre/apodo, foto circular, vista previa, guardar/cancelar/quitar foto. JPG/PNG/WebP hasta 8 MB, recorte cuadrado 256 px y JPEG; selector Android nativo restringido, sin exponer URI al WebView. Preferencias separadas en almacenamiento local del navegador/WebView, no en SAV ni SQLite. Sin red, cuentas ni Google. Versión 0.9.1-rc.1 / 90101. Pruebas automatizadas añadidas; el usuario confirma funcionamiento general y acepta el selector nativo sin permisos amplios de almacenamiento. No se aporta desglose independiente de pruebas. El issue NFC #31 se cerró por resolución física, no por cambio de código.
 
 ## v0.9.0 — Local Save e integridad (aceptada)
 
