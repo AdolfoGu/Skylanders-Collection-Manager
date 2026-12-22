@@ -7,6 +7,7 @@ node --check android/bridge.js
 node --check android/nfc.js
 node android/tests/android.test.cjs
 node tests/guardado-local.test.cjs
+node tests/integridad.test.cjs
 node android/tests/nfc.test.cjs
 node android/tests/identity.test.cjs
 node android/tests/catalog-coverage.cjs /catalog/seed.json /output/cobertura-nfc.json

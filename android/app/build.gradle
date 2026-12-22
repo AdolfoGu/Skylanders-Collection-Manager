@@ -8,8 +8,8 @@ android {
         applicationId 'mx.adolfogu.skylanders'
         minSdk 26
         targetSdk 35
-        versionCode 90006
-        versionName '0.9.0-rc.2'
+        versionCode 90008
+        versionName '0.9.0-rc.3.1'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     compileOptions {

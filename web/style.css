@@ -397,3 +397,28 @@ body:has(dialog[open]) {overflow:hidden}
 @media(max-width:880px){#profile-view .profile-disclosure{padding:16px;gap:10px}.profile-disclosure-body{grid-template-columns:minmax(0,1fr);gap:14px}.profile-disclosure-heading{gap:10px}}
 @media(max-width:355px){.profile-disclosure-title{font-size:18px}.profile-disclosure-icon{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.profile-disclosure-chevron{transition:none}}
+
+/* RC3.1 · Integridad y recuperación. El hash nunca comparte la fila del aviso. */
+.profile-disclosure #save-integrity-result{margin-top:16px;min-width:0;overflow-wrap:normal;word-break:normal}
+.profile-disclosure #save-integrity-result>div{flex:1 1 0;min-width:0}
+.save-integrity-panel,.save-recovery-panel{min-width:0;max-width:100%;margin-top:12px;padding:14px;background:var(--surface-soft);border:1px solid var(--line);border-radius:14px}
+.save-integrity-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.save-integrity-metric{min-width:0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.save-integrity-metric dt{color:var(--muted);font-size:12px;line-height:1.4}
+.save-integrity-metric dd{margin:6px 0 0;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:normal;word-break:normal}
+.save-integrity-metric[data-result="warning"] dd{color:var(--ink);text-decoration:underline;text-decoration-style:dotted}
+.save-revision{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);min-width:0}
+.save-revision summary{padding:8px 0;min-height:44px;line-height:1.6;color:var(--ink);font-size:14px}
+.save-revision summary code{margin-left:8px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.save-revision-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0}
+.save-revision-body label,.save-revision-body p{grid-column:1/-1}
+#save-revision-full{min-width:0;width:100%;max-width:100%;height:44px;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+#save-revision-copy{min-height:44px;white-space:normal}
+.save-recovery-panel{display:grid;gap:8px}
+.save-recovery-panel h3{margin:0 0 4px;font-size:16px}
+.save-recovery-panel label,.save-revision-body label{font-size:13px;color:var(--muted);font-weight:600}
+#save-recovery-select{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px;text-overflow:ellipsis}
+#profile-view .save-recovery-panel .muted,#profile-view .save-revision-body .muted{margin:0;font-size:12px;line-height:1.5;max-width:none}
+#save-integrity-details[hidden],#save-recovery-list[hidden],#save-revision[hidden]{display:none}
+@media(max-width:880px){.save-integrity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.save-revision-body{grid-template-columns:minmax(0,1fr)}#save-revision-copy{min-height:48px}.save-integrity-panel,.save-recovery-panel{padding:12px}.save-integrity-metric{padding:10px}}
+@media(max-width:355px){.save-integrity-grid{gap:6px}.save-integrity-metric{padding:8px}.save-integrity-metric dd{font-size:13px}.save-revision summary code{display:block;margin-left:0}}

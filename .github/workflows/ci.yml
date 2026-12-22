@@ -23,6 +23,7 @@ jobs:
       - run: node --check web/profile.js
       - run: node --check web/save.js
       - run: node tests/guardado-local.test.cjs
+      - run: node tests/integridad.test.cjs
       - run: node tests/acordeones.test.cjs
       - run: node --check android/bridge.js
       - run: node android/tests/android.test.cjs

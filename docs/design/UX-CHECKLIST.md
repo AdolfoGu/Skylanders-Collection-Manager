@@ -74,3 +74,7 @@ foreach ($test in Get-ChildItem -Path ./tests -Filter '*.test.cjs' -File) {
 | Límites, pendientes y reversión | |
 
 RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Exportar/importar y copia previa; sin cuenta ni sincronización. Las pruebas de referencia de cuenta/nube son históricas.
+
+### Integridad y copias (RC3.1)
+
+- [ ] Comprobar 320/360/390 px y escritorio, ambos temas: resumen en 2/4 columnas, sin texto vertical ni desbordamiento; revisión plegable, valor completo en campo de ancho limitado, copia real en navegador y Android; selector compacto con fecha/huella aparte, copias dañadas no disponibles. Confirmar descarga de copia elegida. No cambiar la base.

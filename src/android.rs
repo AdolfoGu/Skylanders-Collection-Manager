@@ -27,7 +27,7 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
   .route("/api/save",get(save::exportar))
   .route("/api/save/preview",post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/restore",post(save::importar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
-  .route("/api/save/previous",get(save::anterior))
+  .route("/api/save/previous",get(save::anterior)).route("/api/save/integrity",get(save::integridad)).route("/api/save/recovery/{id}",get(save::copia))
   .with_state(db);
  Ok(Motor{rt:tokio::runtime::Builder::new_multi_thread().enable_all().build()?,router})
 }

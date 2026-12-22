@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## v0.9.0 RC3.1 — Visual polish (aceptación del usuario)
+
+- El usuario confirma validación técnica y funcionamiento de RC3; solicita pulir el bloque de integridad y copias. Se separa aviso, cuadrícula adaptable, revisión plegable con copia explícita y selector compacto con metadatos secundarios. No cambia API, SQLite, SAV ni recuperación. VersionCode 90008. El 21-dic-2026 el usuario confirmó continuar tras la entrega del checklist físico de RC3.1; no se recibió el desglose por prueba. GitHub Actions #194 reportó fallo sin pasos ni registros disponibles; no se certifica CI verde ni se atribuye una causa sin evidencia. La aceptación se basa en las pruebas locales y la confirmación del usuario. El cierre formal de versión estable y el diagnóstico NFC #31 quedan pendientes.
+
+## v0.9.0 RC3 — Data Integrity (en validación)
+
+- Build fix de validación Docker: la etapa Rust terminó según salida del usuario; la prueba compartida SAV no encontraba android/bridge.js. Se añade un dockerignore específico de validación que permite solo ese archivo Android y se copia después de la etapa Rust para preservar su caché. Se mantienen las 11 suites web y las exclusiones de datos, partidas y secretos. Se informa el nombre de cada suite antes de ejecutarla. Reejecución completa pendiente.
+
+- Build fix: validación física del usuario 14/15 pruebas Rust; `restaura_historial_y_no_repite` falló por exigir una copia previa de una base virgen. Se permite la primera importación solo si no existen registros, historial, migraciones, secuencias, metadatos ni rastros de copias. Se preserva el rechazo de bases no vírgenes inválidas. Se añaden pruebas de rechazo y rollback inicial. Reejecución Rust pendiente.
+
+- Diagnóstico manual SQLite quick_check, validación de snapshot y advertencias de historial no destructivas. Comprueba ID SQL frente a payload, orden canónico y secuencias. No cambia SAV v1 ni rechaza advertencias de historial heredado.
+- Copia previa transaccional validada y sellada SHA-256 antes de reemplazar datos. Hasta cinco copias seleccionables; las antiguas sin huella se identifican como legadas. Rechaza copias alteradas o ilegibles. SQLite WAL con synchronous FULL y espera de bloqueo 5 s.
+- Lectura UTF-8 estricta y revisión del JSON original; Android confirma exportación después de escribir y cerrar el archivo, diferencia cancelación/error. Windows informa descarga solicitada, no confirma persistencia en disco.
+- No modifica fotos, NFC, catálogo ni firma. La recuperación se realiza exportando una copia y pasando por la importación confirmada. Una base SQLite físicamente ilegible requiere respaldo externo; no se repara automáticamente ni se garantiza recuperación ante pérdida del dispositivo. Pruebas Rust/compilaciones y validación física pendientes.
+
 ## v0.9.0 RC2 — Local Save (aceptación aprobada)
 
 - Cambio de alcance decidido el 21-dic-2026: se abandona la sincronización en nube (PR #29 y #30 quedan históricos, sin fusionar) y se parte del main estable v0.8.3 RC4. Conserva NFC, ATLAS, catálogo, SQLite, firma debug y applicationId.
