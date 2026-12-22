@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.0.0 — versión definitiva (validación final pendiente)
+
+- RC1 aceptada por el usuario e integrada mediante PR #36 (`b2f1c9c`). Se eleva la versión Rust y Android a 1.0.0, VersionCode 100002, conservando firma, applicationId, ABI, permisos, lógica, catálogo, SQLite, perfil local y SAV v1. Se incorpora guía de instalación y empaquetado privado del código Windows, sin incluir datos personales ni catálogo local. No se declara publicación estable hasta validar los binarios finales. No se han ejecutado compilaciones de esta entrega ni se certifica CI verde.
+
 ## v1.0.0 RC1 — candidata de lanzamiento (aceptada)
 
 - Congelación funcional sobre v0.9.1 RC1 aceptada e integrada mediante PR #35 (`353e261`). Actualiza versión Rust/Android a 1.0.0-rc.1, VersionCode 100001, pruebas de metadatos y plan de aceptación. Sin cambios funcionales, dependencias, permisos, firma, applicationId, SQLite, formato SAV o recursos del catálogo.
