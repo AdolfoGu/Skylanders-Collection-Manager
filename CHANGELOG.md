@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## v0.9.0 RC2 — Local Save (en validación)
+
+- Cambio de alcance decidido el 21-dic-2026: se abandona la sincronización en nube (PR #29 y #30 quedan históricos, sin fusionar) y se parte del main estable v0.8.3 RC4. Conserva NFC, ATLAS, catálogo, SQLite, firma debug y applicationId.
+- Inicio directo en ambos clientes; retirada de OAuth, Drive, red Android, temporizadores, UI de cuenta y dependencias de nube. Las partidas remotas existentes no se tocan; tampoco se borran bases locales ni archivos de imágenes.
+- SAV/JSON v1 compartido; importación confirmada con copia previa y comprobación exacta de revisión antes de confirmar transacción. Se restauran secuencias del snapshot explícito; no se fusionan inventarios. CSV queda como informe independiente, no como partida.
+- Windows restringido a localhost (Host/Origin y JSON para mutaciones). Android versionCode 90006 para actualizar RC1.4 sin desinstalar.
+- Pendiente validación física cruzada y compilación completa. NFC #31 sigue pendiente antes de v1.0.0.
+
+
 Registro de versiones de Skylanders Collection Manager. Los títulos de commit están en español y el historial completo se conserva en [GitHub](https://github.com/AdolfoGu/Skylanders-Collection-Manager/commits/main/).
 
 ## v0.8.3 RC4 — ATLAS y barras nativas de Android (aceptación aprobada)

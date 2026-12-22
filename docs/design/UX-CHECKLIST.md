@@ -35,7 +35,7 @@ Copia las comprobaciones relevantes a la PR. Marca cada una como aprobada, falli
 - [ ] Probar cantidad 0 → 1 → 3 → 0 con datos de prueba. Verificar dos extras al llegar a tres, registro conservado al retirar todas las piezas y movimientos sin duplicarse. Cancelar un cambio y comprobar que nada se escribió.
 - [ ] Revisar deseos, faltantes, prioridades, duplicados y avance. Portales e históricos no alteran el porcentaje.
 - [ ] Verificar permisos de sesión, privacidad del perfil, cierre cancelado, respaldo JSON y CSV si se modificaron esos flujos.
-- [ ] Abrir y cerrar Google Drive y Datos y respaldo por separado con puntero y teclado. Verificar avisos visibles con el menú cerrado, sincronización sin interrupción y acciones intactas en ambos temas y móvil.
+<!-- Histórico: flujo de cuenta/nube retirado en RC2. -->
 - [ ] Simular error, respuesta vacía, demora, imagen ausente e identidad NFC desconocida. Confirmar que la consulta al lector no escribe.
 
 ## Accesibilidad
@@ -60,7 +60,7 @@ foreach ($test in Get-ChildItem -Path ./tests -Filter '*.test.cjs' -File) {
 }
 ```
 
-Cuando cambien Rust, rutas o recursos incluidos en el binario, ejecutar `cargo test` y `cargo build --release` con Rust disponible. Validar la imagen Docker en un entorno aislado cuando aplique. Registrar por separado pruebas locales, CI, OAuth y hardware.
+<!-- Histórico: flujo de cuenta/nube retirado en RC2. -->
 
 ## Informe breve para la PR
 
@@ -72,3 +72,5 @@ Cuando cambien Rust, rutas o recursos incluidos en el binario, ejecutar `cargo t
 | Pruebas ejecutadas y resultado | |
 | Capturas antes y después | |
 | Límites, pendientes y reversión | |
+
+RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Exportar/importar y copia previa; sin cuenta ni sincronización. Las pruebas de referencia de cuenta/nube son históricas.

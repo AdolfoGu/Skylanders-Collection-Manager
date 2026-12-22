@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
     private void mostrar(){
         web=new WebView(this);web.setBackgroundColor(SystemBarsTheme.fondo(temaOscuro));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
         s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
         WebView.setWebContentsDebuggingEnabled(false);

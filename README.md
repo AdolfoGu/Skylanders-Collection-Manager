@@ -13,33 +13,11 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v0.7.0 RC2 — Guardado SAV/JSON y avisos Atlas
+## v0.9.0 RC2 — Local Save (en validación)
 
-En Mi perfil se puede exportar una instantánea versionada y recuperarla con vista previa, confirmación y copia previa automática. Consulta [formato y límites](docs/guardado.md). Google Drive y sincronización automática aún no están activos.
+Windows y Android abren directamente la colección, sin cuentas ni servicios de nube. En **Mi perfil → Datos y respaldo**: Exportar partida (.sav), Importar partida y Descargar copia previa. Ambas versiones utilizan SAV/JSON v1, compatible con los SAV anteriores de Skylanders. La importación sustituye toda la colección e historial con confirmación y copia previa automática; no mezcla dos colecciones. Las fotografías binarias no se incluyen. Consulta [guardado](docs/guardado.md) y [Android](docs/android.md).
 
-## v0.7.1 RC2 — Partidas privadas y respaldo automático
-
-Conecta Drive desde Mi perfil, guarda una copia SAV y descarga la última. [Configuración y limitaciones](docs/drive.md). Respaldo automático opcional con pausa por divergencia, sin importación automática ni tokens persistentes. Para validar sin minutos de GitHub Actions, ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validar.ps1`.
-
-## v0.7.2 RC1 — Sincronización bidireccional
-
-Sincronización de partidas de origen comprobado, con control de divergencia y recuperación transaccional. Activa la opción en Mi perfil o usa Sincronizar ahora. Consulta [reglas y límites](docs/sincronizacion.md). No hay fusión por artículo ni autorización persistente.
-
-## v0.7.3 RC2 — Resolución de conflictos
-
-Compara partidas en Mi perfil, elige la versión principal y conserva respaldos anteriores. [Uso y límites](docs/conflictos.md). No fusiona cantidades ni movimientos automáticamente.
-
-## v0.7.4 RC2 — Autorización persistente y perfil compacto
-
-Conecta Drive una vez tras actualizar. La autorización se cifra localmente y se renueva bajo sesión válida, incluso tras reiniciar Docker. Desconectar elimina el permiso local sin borrar partidas. [Configuración, seguridad y límites](docs/drive.md). En modo OAuth Testing la autorización puede caducar a los siete días. Google Drive y Datos y respaldo se pueden expandir desde sus encabezados; los avisos permanecen visibles.
-
-## v0.8.0 RC1 — Android autónomo
-
-Proyecto Android con ATLAS y núcleo Rust/SQLite empaquetado. Compila la APK en Windows con el script automatizado y Docker Desktop como entorno aislado; no requiere Docker en el teléfono. Consulta [instalación, preparación y límites](docs/android.md). Google Login, Drive y NFC nativo quedan pendientes.
-
-## v0.8.1 RC4 — Acceso ATLAS, Google y Drive en Android
-
-Login ATLAS inicial, acceso local explícito, identidad nativa en Mi perfil y consulta/recuperación manual de partidas privadas. [Configurar cliente OAuth Android y huella SHA-1](docs/android-google.md). Sincronización automática móvil RC4 en validación, sin sobrescribir ramas divergentes.
+Si vienes de una versión con Drive, desactiva la sincronización y exporta un SAV de cada cliente antes de actualizar. No desinstales ni borres data. Los archivos de nube históricos no se modifican ni se eliminan; si necesitas recuperar uno, expórtalo desde la versión anterior antes de cambiar. Las ramas antiguas preservan el desarrollo de OAuth/Drive, que ya no forma parte de la aplicación actual.
 
 ## Iniciar
 
@@ -49,7 +27,7 @@ El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. 
 docker compose up -d --build
 ```
 
-Abrir http://localhost:8080. La primera ejecución crea `data/collection.db`. El montaje `./data:/app/data` conserva la colección entre reinicios. Mantener el puerto en localhost. El modo local permite acceso sin autenticación. Para configurar Google, consulta el apartado de acceso con Google de esta guía.
+Abrir http://localhost:8080. La primera ejecución crea `data/collection.db`. El montaje `./data:/app/data` conserva la colección entre reinicios. Mantener el puerto en localhost. La aplicación es personal, sin autenticación y solo admite localhost. No publicar el puerto hacia Internet ni otras máquinas.
 
 ## Actualizar desde v0.1.0
 
@@ -118,9 +96,6 @@ Pulsa Tengo para adquirir una pieza; en artículos adquiridos, Cantidad abre un 
 
 Primera prueba de lectura de identidad en Windows con auxiliar Rust independiente, sin cambios de controladores ni escritura de figuras. La interfaz acepta el resultado JSON y busca pares documentados. Consulta [guía y limitaciones NFC](docs/nfc.md). Docker conserva su configuración.
 
-## v0.6.0 RC1 — acceso con Google
-
-Login y perfil opcionales para una cuenta propietaria autorizada. Conserva SQLite y las imágenes. Configura las credenciales en .env según [guía de Google](docs/google.md). El acceso remoto requiere una instancia HTTPS persistente; no hay alojamiento automático ni registro multiusuario.
 
 ## v0.6.1 RC1 — temas y cantidad compacta
 

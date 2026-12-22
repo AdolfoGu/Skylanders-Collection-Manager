@@ -207,7 +207,6 @@ $('delete-accept').onclick=async()=>{
 };
 $('editor').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 function saveFile(name,content,type){if(typeof window!=='undefined'&&window.SkylandersAndroid){window.SkylandersAndroid.guardar(name,content,type);return;}let url=URL.createObjectURL(new Blob([content],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('backup').onclick=()=>{mostrarPerfil();$('save-accordion').open=true;$('save-download').click();};
 $('export').onclick=()=>{let keys=['id','name','series','category','quantity','condition','packaging','notes','priority','purchase_cents','location','wishlist'];const quote=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';saveFile('skylanders-inventario.csv','\ufeff'+[keys.join(','),...(['summary','history','nfc'].includes(view)?items:filtered()).map(i=>keys.map(k=>quote(i[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8');};
 
 // Consulta local: no modifica la colección ni envía datos al lector.
@@ -248,7 +247,7 @@ for(const id of ['tools','filters','explore']){
  };
 }
 $('tools').addEventListener('click',e=>{
- if(e.target.closest('#export,#backup,#add'))$('tools').close();
+ if(e.target.closest('#export,#add'))$('tools').close();
 },true);
 $('add').onclick=()=>edit(null);$('close').onclick=()=>$('editor').close();$('prev').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};$('prev-bottom').onclick=()=>{page--;render();$('catalog').scrollIntoView({block:'start'});};$('next-bottom').onclick=()=>{page++;render();$('catalog').scrollIntoView({block:'start'});};$('clear-filters').onclick=()=>{clearFilters();render();};$('page-size').onchange=()=>{size=Number($('page-size').value);page=1;render();};$('viewmode').onclick=()=>{mode=mode==='cards'?'table':'cards';$('viewmode').title=mode==='cards'?'Tabla':'Tarjetas';$('viewmode').setAttribute('aria-label',$('viewmode').title);etiquetaIcono($('viewmode'),mode==='cards'?'Tabla':'Tarjetas',mode==='cards'?'tabla':'catalogo');render();};for(let id of ['search','series','compatible','category','priority','element','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=1;render();});reload().catch(e=>{
  $('profile-count').textContent='Colección no disponible.';

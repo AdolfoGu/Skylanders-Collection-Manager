@@ -26,7 +26,7 @@ Al proponer una acción nueva, identifica primero si ya existe un acceso equival
 ## Principios que deben mantenerse
 
 1. **Reconocer antes de editar.** Reserva un área estable para la fotografía. Conserva sus colores y proporciones. Usa la etiqueta de estado para distinguir piezas adquiridas y faltantes.
-2. **Navegar sin perder contexto.** Mantén la estructura de Atlas en las vistas autenticadas. Al volver del perfil restaura filtros, modo, página y posición. Al cambiar de colección aplica los filtros propios de ese destino.
+2. **Navegar sin perder contexto.** Mantén la estructura de Atlas en las vistas locales. Al volver del perfil restaura filtros, modo, página y posición. Al cambiar de colección aplica los filtros propios de ese destino.
 3. **Confirmar los cambios.** Muestra el total anterior y el nuevo. Permite cancelar sin escribir. Explica el impacto de eliminar un registro o recuperar un respaldo.
 4. **Diseñar para dos temas y distintas pantallas.** Ajusta prioridades y ubicación de las acciones. Reserva la barra inferior para cinco destinos. Mantén disponible el resto en Secciones.
 5. **Separar información de catálogo y datos privados.** No muestres ubicación, notas o precio de compra en la ficha. Usa contenido verificado y expresa cuándo se desconoce una variante.
@@ -44,7 +44,7 @@ Al proponer una acción nueva, identifica primero si ya existe un acceso equival
 
 | Disponible | Pendiente de implementación o validación |
 |---|---|
-| Web adaptable, perfil, temas, SQLite y respaldo JSON; código base APK autónoma | Compilación e instalación Android, OAuth nativo, sincronización SAV/JSON entre plataformas |
+<!-- Histórico: flujo de cuenta/nube retirado en RC2. -->
 | Consulta experimental del JSON del lector auxiliar USB | Lectura NFC nativa y pruebas físicas por dispositivo |
 
 Para una futura lectura NFC, contempla lector ausente, lectura, resultado desconocido, coincidencia, revisión y confirmación. Nunca escribas etiquetas ni agregues piezas automáticamente. Para Drive, contempla conexión, pendientes, progreso, error, reintento, conflicto por dispositivo y copia previa a restaurar. Mantén separado el consentimiento de Drive del inicio de sesión con Google.
@@ -60,3 +60,5 @@ Para una futura lectura NFC, contempla lector ausente, lectura, resultado descon
 | 1.0 | 2026-12-14 | Catálogo, resumen, navegación móvil, perfil integrado, estados y verificación |
 
 Registra los cambios de patrones en esta tabla. Si reemplazas un comportamiento, indica la migración y actualiza los ejemplos afectados. Mantén la versión del diseño independiente de Cargo y de los identificadores de caché de los recursos web.
+
+RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Exportar/importar y copia previa; sin cuenta ni sincronización. Las pruebas de referencia de cuenta/nube son históricas.

@@ -40,7 +40,7 @@ def main():
 
     # Objetivo táctil Android de Atlas.
     with (OUT/"web/style.css").open("a",encoding="utf-8") as css:
-        css.write("\\n.save-actions button{min-height:48px}\\n")
+        css.write("\n.save-actions button{min-height:48px}\n")
     shutil.copyfile(ROOT/"android/bridge.js",OUT/"web/android-bridge.js")
     index=OUT/"web/index.html"
     h=index.read_text(encoding="utf-8")

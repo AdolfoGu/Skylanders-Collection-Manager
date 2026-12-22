@@ -8,10 +8,10 @@
 
 ## Al implementar
 
-- Integra vistas autenticadas en la estructura de [index.html](web/index.html). Conserva navegación lateral, barra móvil y tema. El perfil integrado es el ejemplo para regresar a una vista sin perder su estado.
-- Usa [tokens de Atlas](docs/design/TOKENS.md), iconos SVG locales y [theme.js](web/theme.js). Comprueba también el acceso si cambias la paleta compartida.
+- Integra vistas locales en la estructura de [index.html](web/index.html). Conserva navegación lateral, barra móvil y tema. El perfil integrado es el ejemplo para regresar a una vista sin perder su estado.
+- Usa [tokens de Atlas](docs/design/TOKENS.md), iconos SVG locales y [theme.js](web/theme.js). Comprueba también el inicio directo si cambias la paleta compartida.
 - Mantén la separación entre ficha y edición. Calcula el progreso con coleccionables únicos. Nunca alteres registros, fotografías, cantidades ni etiquetas NFC como efecto de una prueba visual.
-- Usa datos de prueba aislados. Conserva las protecciones de sesión y CSP. No incluyas en commits, capturas o registros archivos de datos personales, secretos, tokens, respaldos ni correos reales.
+- Usa datos de prueba aislados. Conserva las protecciones de origen local y CSP. No incluyas en commits, capturas o registros archivos de datos personales, secretos, tokens, respaldos ni correos reales.
 - Presenta las funciones experimentales con sus límites. No habilites controles de servicios aún inexistentes.
 
 ## Antes de entregar
