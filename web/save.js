@@ -19,7 +19,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={mensajeGuardado};
 else (()=>{
  const $s=id=>document.getElementById(id);
  const dialog=$s('save-dialog'),archivo=$s('save-file'),confirmar=$s('save-confirm');
- let pendiente=null,revision=null,ocupado=false,descargando=false,esperandoAndroid=false,revisando=false;
+ let pendiente=null,revision=null,ocupado=false,descargando=false,esperandoAndroid=false,revisando=false,copiasVisibles=[],revisionVisible="";
  function aviso(n,tone,titulo='',detalle=''){
    n.hidden=!titulo;n.replaceChildren();if(!titulo)return;
    n.dataset.tone=tone;
@@ -37,9 +37,15 @@ else (()=>{
    $s('save-check').textContent=v?'Procesando…':'Revisar archivo';
    $s('save-restore').disabled=v||!revision||revision.sin_cambios||!confirmar.checked;
  }
+ function ocultarIntegridad(){
+   copiasVisibles=[];revisionVisible='';
+   for(const id of ['save-integrity-result','save-integrity-details','save-recovery-list','save-revision'])$s(id).hidden=true;
+   $s('save-revision').open=false;$s('save-revision-full').value='';$s('save-revision-short').textContent='';$s('save-revision-note').textContent='';
+ }
  function botonesDescarga(v){
    descargando=v;
    for(const id of ['save-download','save-previous','save-integrity','save-recovery-select'])$s(id).disabled=v||revisando;
+   if(!$s('save-recovery-list').hidden&&!copiasVisibles.some(c=>c.estado!=='danada'))$s('save-previous').disabled=true;
  }
  async function descargar(ruta,nombre){
    if(descargando||revisando||ocupado||busy)return;botonesDescarga(true);
@@ -64,33 +70,59 @@ else (()=>{
  $s('save-download').onclick=()=>descargar('save','skylanders.sav');
  $s('save-previous').onclick=()=>{
    const id=$s('save-recovery-select').value;
-   if(!$s('save-recovery-list').hidden&&!/^[1-9][0-9]*$/.test(id)){estado('warning','Copia no disponible','Selecciona una copia válida.');return;}
+   if(!$s('save-recovery-list').hidden&&!copiasVisibles.some(c=>String(c.id)===id&&c.estado!=='danada')){estado('warning','Copia no disponible','Selecciona una copia válida.');return;}
    if(!$s('save-recovery-list').hidden&&/^[1-9][0-9]*$/.test(id))return descargar('save/recovery/'+id,'skylanders-copia-'+id+'.sav');
    return descargar('save/previous','skylanders-copia-previa.sav');
  };
+ function detalleCopia(){
+   const c=copiasVisibles.find(c=>String(c.id)===$s('save-recovery-select').value);
+   const meta=$s('save-recovery-meta');
+   meta.textContent=!c?'':c.estado==='danada'?'Copia dañada; no disponible.':(c.estado==='verificada'?'Verificada · SHA-256':'Legada · Sin huella original')+' · '+(c.fecha?c.fecha+' UTC':'Sin fecha registrada');
+ }
+ $s('save-recovery-select').onchange=detalleCopia;
+ function notaRevision(t){$s('save-revision-note').textContent=t;}
+ function copiarManual(){const input=$s('save-revision-full');input.focus();input.select();notaRevision('Selecciona y copia el texto de la revisión.');}
+ $s('save-revision-copy').onclick=async()=>{
+   if(!/^[a-f0-9]{64}$/.test(revisionVisible))return;
+   const actual=revisionVisible;
+   try{
+     if(window.SkylandersAndroid?.copiarRevision){if(!window.SkylandersAndroid.copiarRevision(actual))copiarManual();return;}
+     if(!window.navigator?.clipboard?.writeText){copiarManual();return;}
+     await window.navigator.clipboard.writeText(actual);
+     if(revisionVisible===actual)notaRevision('Revisión copiada.');
+   }catch{if(revisionVisible===actual)copiarManual();}
+ };
+ window.addEventListener('skylanders-revision-copy',e=>{if(e.detail?.revision!==revisionVisible)return;if(e.detail.ok)notaRevision('Revisión copiada.');else copiarManual();});
  async function revisarIntegridad(){
    if(revisando||descargando||ocupado||busy)return;
-   revisando=true;botonesDescarga(false);
+   revisando=true;botonesDescarga(false);ocultarIntegridad();
    const resultado=$s('save-integrity-result'),lista=$s('save-recovery-list'),selector=$s('save-recovery-select');
-   lista.hidden=true;selector.replaceChildren();
+   selector.replaceChildren();
    aviso(resultado,'info','Revisando integridad','No se modificará la colección.');
    try{
      const r=await api('save/integrity');
-     const correctas=r.sqlite_ok&&r.coleccion_valida;
-     const avisos=r.advertencias_historial;
-     const danadas=r.copias.filter(c=>c.estado==='danada').length;
-     const detalle='SQLite: '+(r.sqlite_ok?'correcto':'revisión necesaria')+' · Partida: '+(r.coleccion_valida?'válida':'no válida')+' · Historial: '+(avisos===null?'no comprobado':avisos+' advertencias')+' · Copias dañadas: '+danadas+'.';
-     aviso(resultado,correctas&&!avisos&&!danadas?'success':'warning',correctas&&!avisos&&!danadas?'Integridad comprobada':'Revisión recomendada',detalle);
-     if(r.revision){const p=el('p','Revisión: '+r.revision,'muted');p.style.overflowWrap='anywhere';resultado.append(p);}
-     for(const c of r.copias){
-       const etiqueta='Copia #'+c.id+' · '+(c.fecha?c.fecha+' UTC':'sin fecha')+' · '+(c.estado==='danada'?'Dañada':c.piezas+' piezas / '+c.movimientos+' movimientos · '+(c.estado==='verificada'?'Verificada':'Legada, sin huella original'));
+     const avisos=r.advertencias_historial,danadas=r.copias.filter(c=>c.estado==='danada').length;
+     const correcto=r.sqlite_ok&&r.coleccion_valida&&avisos===0&&danadas===0;
+     aviso(resultado,correcto?'success':'warning',correcto?'Integridad comprobada':'Revisión recomendada',correcto?'Tu colección pasó las comprobaciones.':'Consulta el detalle de las comprobaciones.');
+     const grid=$s('save-integrity-metrics');grid.replaceChildren();
+     for(const [nombre,valor,ok] of [['Base SQLite',r.sqlite_ok?'Correcta':'Revisar',r.sqlite_ok],['Partida',r.coleccion_valida?'Válida':'No válida',r.coleccion_valida],['Historial',avisos===null?'No comprobado':avisos+' advertencias',avisos===0],['Copias dañadas',String(danadas),danadas===0]]){
+       const tile=el('div',undefined,'save-integrity-metric');tile.dataset.result=ok?'ok':'warning';
+       tile.append(el('dt',nombre),el('dd',valor));grid.append(tile);
+     }
+     $s('save-integrity-details').hidden=false;
+     if(typeof r.revision==='string'&&/^[a-f0-9]{64}$/.test(r.revision)){
+       revisionVisible=r.revision;$s('save-revision-short').textContent=r.revision.slice(0,10)+'…'+r.revision.slice(-6);
+       $s('save-revision-full').value=r.revision;$s('save-revision').hidden=false;
+     }
+     copiasVisibles=r.copias;
+     for(const c of copiasVisibles){
+       const etiqueta='Copia #'+c.id+' · '+(c.estado==='danada'?'Dañada':c.piezas+' piezas · '+c.movimientos+' mov.');
        const o=el('option',etiqueta);o.value=String(c.id);o.disabled=c.estado==='danada';selector.append(o);
      }
-     const primera=r.copias.find(c=>c.estado!=='danada');
-     selector.value=primera?String(primera.id):'';
-     lista.hidden=r.copias.length===0;
-     $s('save-recovery-note').textContent=primera?'Elige una copia disponible y pulsa Descargar copia previa. No se modifica la colección.':'No hay copias válidas disponibles. Conserva tus archivos externos.';
-   }catch(e){aviso(resultado,'error',...mensajeGuardado(e,'integrity'));}
+     const primera=copiasVisibles.find(c=>c.estado!=='danada');
+     selector.value=primera?String(primera.id):'';lista.hidden=copiasVisibles.length===0;detalleCopia();
+     $s('save-recovery-note').textContent=primera?'Pulsa Descargar copia previa para guardar la selección. Tu colección no cambiará.':'No hay copias válidas disponibles. Conserva tus archivos externos.';
+   }catch(e){ocultarIntegridad();aviso(resultado,'error',...mensajeGuardado(e,'integrity'));}
    finally{revisando=false;botonesDescarga(false);}
  }
  $s('save-integrity').onclick=revisarIntegridad;
@@ -129,7 +161,7 @@ else (()=>{
    let aplicado=false;
    try{
      await api('save/restore',{method:'POST',body:JSON.stringify({guardado:pendiente,revision:revision.revision,revision_archivo:revision.revision_archivo,confirmado:true})});aplicado=true;
-     await reload();$s('save-recovery-list').hidden=true;$s('save-integrity-result').hidden=true;dialog.close();estado('success','Partida importada','Puedes descargar la copia previa de seguridad.');
+     ocultarIntegridad();await reload();dialog.close();estado('success','Partida importada','Puedes descargar la copia previa de seguridad.');
    }catch(e){
      if(aplicado){dialog.close();estado('success','Partida importada','Recarga la página para actualizar la vista.');}
      else{revision=null;confirmar.checked=false;error(e,'restore');}

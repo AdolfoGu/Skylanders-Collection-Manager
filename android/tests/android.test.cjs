@@ -36,8 +36,8 @@ assert.doesNotMatch(native,/api\/drive|android-sync|verify-drive/);
 assert.doesNotMatch(gradle,/play-services-auth/);
 assert.ok(java.includes('web.loadUrl(ORIGIN+"/")'));
 assert.ok(java.includes('asset="web/index.html"'));
-assert.match(gradle,/versionCode 90007/);
-assert.match(gradle,/versionName '0\.9\.0-rc\.3'/);
+assert.match(gradle,/versionCode 90008/);
+assert.match(gradle,/versionName '0\.9\.0-rc\.3\.1'/);
 assert.ok(pack.includes('ROOT/"android/bridge.js",OUT/"web/android-bridge.js"'));
 assert.ok(validator.includes('badging=$(aapt dump badging "$apk")'));
 assert.ok(validator.includes('assets/web/save.js'));
@@ -72,3 +72,5 @@ assert.ok(java.includes('SystemBarsTheme.aplicar(getWindow(),root,temaOscuro)'))
 assert.ok(pack.includes('ROOT/"android/theme.js"'));
 assert.ok(validator.includes('native.tema(tema)'));
 console.log('Android ATLAS: tema de barras nativas, tokens e integración correctos');
+
+assert.ok(java.includes('clipboard.setPrimaryClip')&&java.includes('revision.matches("[a-f0-9]{64}")')&&bridge.includes('bridge.copiarRevision(revision)'));

@@ -15,6 +15,7 @@
  };
  window.SkylandersAndroid={
   guardar(nombre,contenido,tipo){if(!bridge.guardar(nombre,contenido,tipo))throw Error('No se pudo preparar el archivo.');},
+  copiarRevision(revision){return bridge.copiarRevision(revision);},
   recibir(){this.recibirTexto(bridge.tomarPartida());},
   recibirTexto(texto){
    const input=document.getElementById('save-file');

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v0.9.0 RC3.1 — Visual polish (en validación)
+
+- El usuario confirma validación técnica y funcionamiento de RC3; solicita pulir el bloque de integridad y copias. Se separa aviso, cuadrícula adaptable, revisión plegable con copia explícita y selector compacto con metadatos secundarios. No cambia API, SQLite, SAV ni recuperación. VersionCode 90008. Validación visual física pendiente.
+
 ## v0.9.0 RC3 — Data Integrity (en validación)
 
 - Build fix de validación Docker: la etapa Rust terminó según salida del usuario; la prueba compartida SAV no encontraba android/bridge.js. Se añade un dockerignore específico de validación que permite solo ese archivo Android y se copia después de la etapa Rust para preservar su caché. Se mantienen las 11 suites web y las exclusiones de datos, partidas y secretos. Se informa el nombre de cada suite antes de ejecutarla. Reejecución completa pendiente.

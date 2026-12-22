@@ -2,6 +2,8 @@ package mx.adolfogu.skylanders;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -140,6 +142,19 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void tema(String valor){
             if(!"dark".equals(valor)&&!"light".equals(valor))return;
             runOnUiThread(()->recibirTema(valor));
+        }
+        // Solo copiar la revisión SHA-256 explícitamente solicitada; no leer portapapeles.
+        @JavascriptInterface public boolean copiarRevision(String revision){
+            if(revision==null||!revision.matches("[a-f0-9]{64}")||isDestroyed())return false;
+            runOnUiThread(()->{
+                if(isDestroyed()||web==null)return;
+                boolean ok=false;
+                try{
+                    ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                    if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText("Revisión SHA-256",revision));ok=true;}
+                }catch(RuntimeException ignored){}
+                web.evaluateJavascript("window.dispatchEvent(new CustomEvent('skylanders-revision-copy',{detail:{revision:'"+revision+"',ok:"+ok+"}}))",null);
+            });return true;
         }
         @JavascriptInterface public String nfcEstado(){return nfc.estado();}
         @JavascriptInterface public void nfcAccion(String accion){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())nfc.accion(accion);});}
