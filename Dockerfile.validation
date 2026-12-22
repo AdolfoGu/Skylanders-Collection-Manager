@@ -6,8 +6,9 @@ COPY src ./src
 COPY web ./web
 COPY tests ./tests
 COPY scripts/import_excel.py ./scripts/import_excel.py
+COPY scripts/catalogo_windows.py ./scripts/catalogo_windows.py
 COPY tools/portal-reader/Cargo.toml ./tools/portal-reader/Cargo.toml
 COPY tools/portal-reader/src ./tools/portal-reader/src
 RUN cargo test && cargo build --release && cargo test --manifest-path tools/portal-reader/Cargo.toml
 COPY android/bridge.js ./android/bridge.js
-RUN set -e; for f in web/*.js; do node --check "$f"; done; for f in tests/*.test.cjs; do echo "Validando $f"; node "$f"; done; python3 -m py_compile scripts/import_excel.py
+RUN set -e; for f in web/*.js; do node --check "$f"; done; for f in tests/*.test.cjs; do echo "Validando $f"; node "$f"; done; python3 -m py_compile scripts/import_excel.py && python3 tests/catalogo_windows_test.py
