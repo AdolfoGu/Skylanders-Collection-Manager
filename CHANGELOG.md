@@ -2,6 +2,8 @@
 
 ## v0.9.0 RC3 — Data Integrity (en validación)
 
+- Build fix: validación física del usuario 14/15 pruebas Rust; `restaura_historial_y_no_repite` falló por exigir una copia previa de una base virgen. Se permite la primera importación solo si no existen registros, historial, migraciones, secuencias, metadatos ni rastros de copias. Se preserva el rechazo de bases no vírgenes inválidas. Se añaden pruebas de rechazo y rollback inicial. Reejecución Rust pendiente.
+
 - Diagnóstico manual SQLite quick_check, validación de snapshot y advertencias de historial no destructivas. Comprueba ID SQL frente a payload, orden canónico y secuencias. No cambia SAV v1 ni rechaza advertencias de historial heredado.
 - Copia previa transaccional validada y sellada SHA-256 antes de reemplazar datos. Hasta cinco copias seleccionables; las antiguas sin huella se identifican como legadas. Rechaza copias alteradas o ilegibles. SQLite WAL con synchronous FULL y espera de bloqueo 5 s.
 - Lectura UTF-8 estricta y revisión del JSON original; Android confirma exportación después de escribir y cerrar el archivo, diferencia cancelación/error. Windows informa descarga solicitada, no confirma persistencia en disco.

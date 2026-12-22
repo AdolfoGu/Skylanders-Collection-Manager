@@ -95,20 +95,34 @@ fn restaurar(c:&mut Connection,r:Restauracion)->Result<(),ApiError>{
     if revision(&capturar(&tx)?)?!=r.revision_archivo{return Err(CONFLICTO);}
     tx.commit().map_err(|_|INTERNAL)
 }
+// Una base verdaderamente nueva no contiene ningún estado que respaldar.
+// No confundir una colección vaciada, un historial huérfano o una base
+// sin su marcador initialized con una instalación sin datos.
+fn base_nueva(c:&Connection,g:&Guardado)->Result<bool,ApiError>{
+    if !g.items.is_empty()||!g.history.is_empty()||!g.migraciones.is_empty()
+      ||g.secuencia_items!=0||g.secuencia_history!=0{return Ok(false);}
+    let sin_datos:bool=c.query_row(
+      "SELECT NOT EXISTS(SELECT 1 FROM metadata)
+        AND NOT EXISTS(SELECT 1 FROM save_recovery)
+        AND NOT EXISTS(SELECT 1 FROM save_recovery_integrity)",[],|r|r.get(0)).map_err(|_|INTERNAL)?;
+    Ok(sin_datos&&secuencia(c,"save_recovery")?==0)
+}
 fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
     let previo=vista(tx,&r.guardado)?;
     if previo.revision!=r.revision||previo.revision_archivo!=r.revision_archivo{return Err(CONFLICTO);}
     if previo.sin_cambios{return Ok(());}
     let anterior=capturar(&tx)?;
-    // No sustituir la colección si no es posible crear una copia utilizable.
-    validar(&anterior).map_err(|_|DANADO)?;
-    let copia=serde_json::to_string(&anterior).map_err(|_|INTERNAL)?;
-    let sello=revision(&anterior)?;
-    tx.execute("INSERT INTO save_recovery(payload) VALUES(?1)",[copia]).map_err(|_|INTERNAL)?;
-    let id=tx.last_insert_rowid();
-    tx.execute("INSERT INTO save_recovery_integrity(id,sha256) VALUES(?1,?2)",params![id,sello]).map_err(|_|INTERNAL)?;
-    // Mantener cinco puntos de recuperación; no modificar archivos de imágenes.
-    tx.execute("DELETE FROM save_recovery WHERE id NOT IN (SELECT id FROM save_recovery ORDER BY id DESC LIMIT 5)",[]).map_err(|_|INTERNAL)?;
+    // Solo omitir la copia si no existe absolutamente ningún estado anterior.
+    if !base_nueva(tx,&anterior)?{
+        validar(&anterior).map_err(|_|DANADO)?;
+        let copia=serde_json::to_string(&anterior).map_err(|_|INTERNAL)?;
+        let sello=revision(&anterior)?;
+        tx.execute("INSERT INTO save_recovery(payload) VALUES(?1)",[copia]).map_err(|_|INTERNAL)?;
+        let id=tx.last_insert_rowid();
+        tx.execute("INSERT INTO save_recovery_integrity(id,sha256) VALUES(?1,?2)",params![id,sello]).map_err(|_|INTERNAL)?;
+        // Mantener cinco puntos de recuperación; no modificar archivos de imágenes.
+        tx.execute("DELETE FROM save_recovery WHERE id NOT IN (SELECT id FROM save_recovery ORDER BY id DESC LIMIT 5)",[]).map_err(|_|INTERNAL)?;
+    }
     tx.execute("DELETE FROM history",[]).map_err(|_|INTERNAL)?;
     tx.execute("DELETE FROM items",[]).map_err(|_|INTERNAL)?;
     for i in &r.guardado.items{
@@ -235,9 +249,50 @@ mod pruebas{
         let g=capturar(&c).unwrap();let p=vista(&c,&g).unwrap();assert!(p.sin_cambios);
         restaurar(&mut c,solicitud(g,p)).unwrap();assert_eq!(get_history(&c).unwrap().len(),1);
         let g=capturar(&c).unwrap();let mut otra=Connection::open_in_memory().unwrap();super::super::schema(&otra).unwrap();esquema(&otra).unwrap();
+        let esperado=revision(&g).unwrap();
         let p=vista(&otra,&g).unwrap();restaurar(&mut otra,solicitud(g,p)).unwrap();assert_eq!(all(&otra).unwrap()[0].quantity,3);assert_eq!(get_history(&otra).unwrap().len(),1);
+        assert_eq!(revision(&capturar(&otra).unwrap()).unwrap(),esperado);
+        assert!(copias(&otra).unwrap().is_empty()); // No generar una copia inválida de una base virgen.
+        let g=capturar(&otra).unwrap();let p=vista(&otra,&g).unwrap();assert!(p.sin_cambios);
+        restaurar(&mut otra,solicitud(g,p)).unwrap();assert!(copias(&otra).unwrap().is_empty());
     }
 
+    #[test]fn base_no_virgen_invalida_no_se_sobrescribe(){
+        let origen=base();
+        for sql in [
+            "INSERT INTO metadata VALUES('initialized','1')",
+            "INSERT INTO metadata VALUES('otra_marca','1')",
+            "INSERT INTO sqlite_sequence(name,seq) VALUES('items',5)",
+            "INSERT INTO sqlite_sequence(name,seq) VALUES('history',5)",
+            "INSERT INTO history(item_id,action,name,previous_quantity,quantity) VALUES(1,'Entrada','Bash',0,1)",
+            "INSERT INTO save_recovery(payload) VALUES('{}')",
+            "INSERT INTO save_recovery(payload) VALUES('{}'); DELETE FROM save_recovery",
+        ]{
+            let mut destino=Connection::open_in_memory().unwrap();super::super::schema(&destino).unwrap();esquema(&destino).unwrap();
+            destino.execute_batch(sql).unwrap();
+            let antes=revision(&capturar(&destino).unwrap()).unwrap();
+            let previas:i64=destino.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get(0)).unwrap();
+            let g=capturar(&origen).unwrap();let p=vista(&destino,&g).unwrap();
+            assert_eq!(restaurar(&mut destino,solicitud(g,p)).unwrap_err(),DANADO,"{sql}");
+            assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),antes);
+            assert_eq!(destino.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),previas);
+        }
+        let mut destino=base();destino.execute("DELETE FROM metadata WHERE key='initialized'",[]).unwrap();
+        let antes=revision(&capturar(&destino).unwrap()).unwrap();
+        let g=capturar(&origen).unwrap();let p=vista(&destino,&g).unwrap();
+        assert_eq!(restaurar(&mut destino,solicitud(g,p)).unwrap_err(),DANADO);
+        assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),antes);
+    }
+    #[test]fn primera_importacion_fallida_es_atomica(){
+        let origen=base();let g=capturar(&origen).unwrap();
+        let mut destino=Connection::open_in_memory().unwrap();super::super::schema(&destino).unwrap();esquema(&destino).unwrap();
+        let antes=revision(&capturar(&destino).unwrap()).unwrap();
+        destino.execute_batch("CREATE TRIGGER fallo_insert BEFORE INSERT ON items BEGIN SELECT RAISE(ABORT,'prueba'); END;").unwrap();
+        let p=vista(&destino,&g).unwrap();assert!(restaurar(&mut destino,solicitud(g,p)).is_err());
+        assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),antes);
+        assert!(base_nueva(&destino,&capturar(&destino).unwrap()).unwrap());
+        assert!(copias(&destino).unwrap().is_empty());
+    }
     #[test]fn archivo_cambiado_y_cancelacion(){
         let mut c=base();let mut g=capturar(&c).unwrap();g.items[0].quantity=5;
         let p=vista(&c,&g).unwrap();g.items[0].quantity=6;
