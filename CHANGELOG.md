@@ -1,9 +1,9 @@
 # Historial de cambios
 
-## v1.0.0 RC1 — candidata de lanzamiento (en validación)
+## v1.0.0 RC1 — candidata de lanzamiento (aceptada)
 
 - Congelación funcional sobre v0.9.1 RC1 aceptada e integrada mediante PR #35 (`353e261`). Actualiza versión Rust/Android a 1.0.0-rc.1, VersionCode 100001, pruebas de metadatos y plan de aceptación. Sin cambios funcionales, dependencias, permisos, firma, applicationId, SQLite, formato SAV o recursos del catálogo.
-- Cierre NFC #31 confirmado físicamente por el usuario. No se afirma cobertura universal NFC. La última CI de main (#211) reportó fallo con pasos vacíos; no se certifica ejecución satisfactoria. Pendientes validación aislada, compilación y pruebas cruzadas de la candidata, revisión de artefactos y aprobación final. No publicar datos privados ni declarar estable antes de aceptación.
+- Cierre NFC #31 confirmado físicamente por el usuario. No se afirma cobertura universal NFC. La última CI de main (#211) reportó fallo con pasos vacíos; no se certifica ejecución satisfactoria. El usuario confirma aceptación global de RC1; no se recibió evidencia desglosada ni hashes de artefactos. Pendiente recompilar la versión final 1.0.0 y revisar artefactos. No publicar datos privados ni declarar estable antes de aceptación.
 
 ## v0.9.1 RC1 — Personal Profile (aceptada)
 
