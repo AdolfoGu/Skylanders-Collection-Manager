@@ -1,6 +1,6 @@
-# Skylanders Collection Manager 1.0.0 — instalación privada
+# Skylanders Collection Manager 1.0.0 — instalación y empaquetado
 
-Versión final con empaquetado Windows aceptado; publicación privada pendiente de verificación de artefactos. No es un instalador nativo Windows ni una publicación en una tienda.
+Versión 1.0.0 publicada en [Releases](https://github.com/AdolfoGu/Skylanders-Collection-Manager/releases/tag/v1.0.0). Verifica los hashes antes de instalar; la revisión de derechos para distribución pública sigue pendiente. No es un instalador nativo Windows ni una publicación en una tienda.
 
 ## Antes de actualizar
 

@@ -1,0 +1,22 @@
+name: Sugerir mejora / Feature request
+description: Propón una mejora para coleccionistas.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Necesidad / User need
+      description: ¿Qué problema resuelve la propuesta?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta / Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Plataforma, alternativas o referencias
+      description: No incluyas material privado ni sin autorización.
