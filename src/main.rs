@@ -34,7 +34,7 @@ impl Item {
     }
 }
 fn schema(c:&Connection)->rusqlite::Result<()> {
-    c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+    c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, action TEXT NOT NULL, name TEXT NOT NULL, previous_quantity INTEGER NOT NULL, quantity INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);")
@@ -44,9 +44,9 @@ fn load(c:&Connection,id:i64)->Result<Item,ApiError>{
     serde_json::from_str(&json.ok_or(MISSING)?).map_err(|_|INTERNAL)
 }
 fn all(c:&Connection)->Result<Vec<Item>,ApiError>{
-    let mut stmt=c.prepare("SELECT payload FROM items ORDER BY id").map_err(|_|INTERNAL)?;
-    let rows=stmt.query_map([],|r|r.get::<_,String>(0)).map_err(|_|INTERNAL)?;
-    rows.map(|r|serde_json::from_str(&r.map_err(|_|INTERNAL)?).map_err(|_|INTERNAL)).collect()
+    let mut stmt=c.prepare("SELECT id,payload FROM items ORDER BY id").map_err(|_|INTERNAL)?;
+    let rows=stmt.query_map([],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?))).map_err(|_|INTERNAL)?;
+    rows.map(|r|{let(id,raw)=r.map_err(|_|INTERNAL)?;let i:Item=serde_json::from_str(&raw).map_err(|_|INTERNAL)?;if i.id!=id{return Err(INTERNAL);}Ok(i)}).collect()
 }
 fn seed(c:&mut Connection, items:&[Item])->Result<(),ApiError>{
     let tx=c.transaction().map_err(|_|INTERNAL)?;
@@ -123,7 +123,7 @@ async fn main()->Result<(),Box<dyn std::error::Error>>{
     if data.join("seed.json").exists(){let items:Vec<Item>=serde_json::from_slice(&std::fs::read(data.join("seed.json"))?)?;seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;}
     catalog::expand(&mut c).map_err(|e|std::io::Error::other(e.1))?;
     let db=Arc::new(Mutex::new(c));
-    let app=Router::new().route("/login",get(||async{axum::response::Redirect::to("/")})).route("/profile",get(||async{axum::response::Html(include_str!("../web/index.html"))})).route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/save",get(save::exportar)).route("/api/save/preview",axum::routing::post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/restore",axum::routing::post(save::importar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/previous",get(save::anterior)).route("/api/health",get(||async{"ok"}))
+    let app=Router::new().route("/login",get(||async{axum::response::Redirect::to("/")})).route("/profile",get(||async{axum::response::Html(include_str!("../web/index.html"))})).route("/api/items",get(list).post(add)).route("/api/items/{id}",put(update).delete(remove)).route("/api/items/{id}/movements",axum::routing::post(movimiento).get(historial_articulo)).route("/api/history",get(history)).route("/api/backup",get(backup)).route("/api/save",get(save::exportar)).route("/api/save/preview",axum::routing::post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/restore",axum::routing::post(save::importar).layer(axum::extract::DefaultBodyLimit::max(save::LIMITE))).route("/api/save/previous",get(save::anterior)).route("/api/save/integrity",get(save::integridad)).route("/api/save/recovery/{id}",get(save::copia)).route("/api/health",get(||async{"ok"}))
       .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
       .layer(axum::middleware::from_fn(local_guard::guardia))
       .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS,HeaderValue::from_static("nosniff")))
