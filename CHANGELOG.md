@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v0.9.1 RC1 — Personal Profile (aceptada)
+
+- Perfil editable local en Windows y Android: nombre/apodo, foto circular, vista previa, guardar/cancelar/quitar foto. JPG/PNG/WebP hasta 8 MB, recorte cuadrado 256 px y JPEG; selector Android nativo restringido, sin exponer URI al WebView. Preferencias separadas en almacenamiento local del navegador/WebView, no en SAV ni SQLite. Sin red, cuentas ni Google. Versión 0.9.1-rc.1 / 90101. Pruebas automatizadas añadidas; el usuario confirma funcionamiento general y acepta el selector nativo sin permisos amplios de almacenamiento. No se aporta desglose independiente de pruebas. El issue NFC #31 se cerró por resolución física, no por cambio de código.
+
 ## v0.9.0 — Local Save e integridad (aceptada)
 
 - Consolida RC2 y RC3.1, integrada en main mediante PR #33 (`309c529`). Se normalizan versión Rust y Android a 0.9.0, VersionCode 90009, y las pruebas de metadatos correspondientes. Sin cambios de lógica, API, SQLite, SAV, catálogo, NFC, interfaz, firma o applicationId. No se reintroduce Google ni Drive.

@@ -36,8 +36,8 @@ assert.doesNotMatch(native,/api\/drive|android-sync|verify-drive/);
 assert.doesNotMatch(gradle,/play-services-auth/);
 assert.ok(java.includes('web.loadUrl(ORIGIN+"/")'));
 assert.ok(java.includes('asset="web/index.html"'));
-assert.match(gradle,/versionCode 90009/);
-assert.match(gradle,/versionName '0\.9\.0'/);
+assert.match(gradle,/versionCode 90101/);
+assert.match(gradle,/versionName '0\.9\.1-rc\.1'/);
 assert.ok(pack.includes('ROOT/"android/bridge.js",OUT/"web/android-bridge.js"'));
 assert.ok(validator.includes('badging=$(aapt dump badging "$apk")'));
 assert.ok(validator.includes('assets/web/save.js'));
@@ -74,3 +74,5 @@ assert.ok(validator.includes('native.tema(tema)'));
 console.log('Android ATLAS: tema de barras nativas, tokens e integración correctos');
 
 assert.ok(java.includes('clipboard.setPrimaryClip')&&java.includes('revision.matches("[a-f0-9]{64}")')&&bridge.includes('bridge.copiarRevision(revision)'));
+
+assert.ok(java.includes('elegirFoto(int ticket)')&&java.includes('skylanders-profile-photo')&&java.includes('BitmapFactory.decodeByteArray')&&bridge.includes('bridge.elegirFoto(ticket)'));

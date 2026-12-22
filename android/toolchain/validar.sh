@@ -17,7 +17,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     if z.testzip() is not None:
         raise SystemExit("APK corrupta")
     names=set(z.namelist())
-    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/save.js","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
+    required={"AndroidManifest.xml","classes.dex","assets/web/index.html","assets/web/save.js","assets/web/profile-identity.js","assets/web/android-bridge.js","assets/web/style.css","assets/catalog/seed.json","lib/arm64-v8a/libskylanders_collection_manager.so","lib/x86_64/libskylanders_collection_manager.so"}
     if not required.issubset(names):
         raise SystemExit("Faltan archivos: "+str(required-names))
     for n in names:

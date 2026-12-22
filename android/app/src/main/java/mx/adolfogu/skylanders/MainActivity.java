@@ -10,6 +10,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Insets;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.view.WindowInsets;
 import android.view.View;
 import android.webkit.*;
@@ -26,11 +29,12 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
-    private static final int ABRIR=810, GUARDAR=811, MAX=16*1024*1024;
-    private static final String CSP="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; connect-src 'self'";
+    private static final int ABRIR=810, GUARDAR=811, FOTO=812, MAX=16*1024*1024;
+    private static final String CSP="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; connect-src 'self'";
     private WebView web;
     private volatile byte[] pendiente;
     private volatile boolean exportando, importando;
+    private volatile int ticketFoto;
     private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
     private NfcReader nfc;
@@ -172,6 +176,15 @@ public final class MainActivity extends Activity {
                 catch(Exception e){importando=false;aviso("No se pudo abrir el selector.");}
             });return true;
         }
+        // Selector nativo de fotos: no expone URI ni permisos al WebView.
+        @JavascriptInterface public synchronized boolean elegirFoto(int ticket){
+            if(ticket<=0||importando||exportando||isDestroyed())return false;
+            importando=true;ticketFoto=ticket;
+            runOnUiThread(()->{
+                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,FOTO);}
+                catch(Exception e){importando=false;resultadoFoto(ticket,"","No se pudo abrir el selector de fotos.");}
+            });return true;
+        }
         @JavascriptInterface public String tomarPartida(){return importacion.getAndSet(null);}
         @JavascriptInterface public synchronized boolean guardar(String nombre,String contenido,String tipo){
             if(nombre==null||contenido==null||tipo==null||!nombre.matches("skylanders[A-Za-z0-9_.-]{0,90}\\.(sav|json|csv)")||contenido.length()>MAX*2)return false;
@@ -189,6 +202,19 @@ public final class MainActivity extends Activity {
         super.onActivityResult(req,res,data);
         Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
+        if(req==FOTO){
+            final int ticket=ticketFoto;
+            if(uri==null){importando=false;resultadoFoto(ticket,"","");return;}
+            final Uri origen=uri;
+            new Thread(()->{
+                String foto="";
+                try(InputStream in=getContentResolver().openInputStream(origen)){
+                    if(in!=null)foto=prepararFoto(leer(in,8*1024*1024));
+                }catch(IOException|RuntimeException|OutOfMemoryError ignored){}
+                final String listo=foto;
+                runOnUiThread(()->{importando=false;resultadoFoto(ticket,listo,listo.isEmpty()?"No se pudo leer la foto. Usa JPG, PNG o WebP de hasta 8 MB.":"");});
+            },"skylanders-foto").start();return;
+        }
         if(req==ABRIR){
             if(uri==null){importando=false;return;}
             final Uri origen=uri;
@@ -221,6 +247,33 @@ public final class MainActivity extends Activity {
             final boolean listo=ok;
             runOnUiThread(()->{exportando=false;resultadoArchivo(listo?"guardado":"error",listo?"Archivo guardado.":"No se pudo guardar el archivo.");});
         },"skylanders-exportar").start();
+    }
+    private static String prepararFoto(byte[] bytes)throws IOException{
+        BitmapFactory.Options info=new BitmapFactory.Options();info.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(bytes,0,bytes.length,info);
+        if(info.outWidth<=0||info.outHeight<=0||(long)info.outWidth*info.outHeight>40000000L||!("image/jpeg".equals(info.outMimeType)||"image/png".equals(info.outMimeType)||"image/webp".equals(info.outMimeType)))throw new IOException("Foto inválida");
+        BitmapFactory.Options opt=new BitmapFactory.Options();opt.inSampleSize=1;
+        while(Math.max(info.outWidth,info.outHeight)/opt.inSampleSize>1024)opt.inSampleSize*=2;
+        Bitmap original=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
+        if(original==null)throw new IOException("Foto ilegible");
+        Bitmap cuadrada=null;
+        try{
+            int lado=Math.min(original.getWidth(),original.getHeight());
+            cuadrada=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas=new android.graphics.Canvas(cuadrada);canvas.drawColor(android.graphics.Color.WHITE);
+            android.graphics.Rect src=new android.graphics.Rect((original.getWidth()-lado)/2,(original.getHeight()-lado)/2,(original.getWidth()-lado)/2+lado,(original.getHeight()-lado)/2+lado);
+            canvas.drawBitmap(original,src,new android.graphics.Rect(0,0,256,256),new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            if(!cuadrada.compress(Bitmap.CompressFormat.JPEG,85,out))throw new IOException("Foto no disponible");
+            return "data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
+        }finally{if(cuadrada!=null)cuadrada.recycle();original.recycle();}
+    }
+    private void resultadoFoto(int ticket,String foto,String error){
+        if(isDestroyed()||web==null)return;
+        org.json.JSONObject detalle=new org.json.JSONObject();
+        try{detalle.put("ticket",ticket);detalle.put("photo",foto);detalle.put("error",error);}
+        catch(org.json.JSONException e){return;}
+        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('skylanders-profile-photo',{detail:"+detalle.toString()+"}))",null);
     }
     private void resultadoArchivo(String codigo,String mensaje){
         if(isDestroyed())return;
