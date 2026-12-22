@@ -1,9 +1,3 @@
-# Resolución de conflictos — v0.7.3 RC2
+# Función retirada — v0.9.0 RC2
 
-Mi perfil > Google Drive > Revisar partidas. Selecciona una partida de Drive, compara registros, cantidades y totales de historial; selecciona directamente la tarjeta Esta colección o Partida de Drive, marca la confirmación y aplica. Cancelar no escribe. Se elige una versión completa: no se suman cantidades ni se combinan historias. La tabla muestra hasta 100 diferencias por ID local (las notas y metadatos pueden diferir aunque coincida la cantidad).
-
-Antes de confirmar se revalida la huella de la lista remota y la revisión local. Se conserva una copia exacta de la partida local en Drive. Si se elige la remota, se mantienen las secuencias máximas para no reutilizar IDs. La restauración local conserva una copia previa en SQLite. Un nuevo manifiesto JSON privado e inmutable enumera los IDs de las partidas y resoluciones revisadas y selecciona la referencia. No se mueven ni borran archivos previos. La cadena activa comienza en la partida elegida; los respaldos anteriores quedan disponibles para revisión. Si aparecen nuevos archivos sin relación, faltan archivos cubiertos o dos resoluciones no relacionadas, se pausa nuevamente. La descarga habitual prefiere la punta activa cuando es verificable.
-
-La publicación remota y la restauración local no constituyen una transacción distribuida: si se interrumpe el proceso, pueden quedar copias adicionales o una resolución remota publicada sin aplicarse aquí. Reabrir la revisión y comprobar ambas partidas. No se promete fusión automática por artículo. Se mantiene el límite de 4000 archivos. Actualizar todos los dispositivos antes de resolver: los clientes anteriores no interpretan el manifiesto. No se sincronizan imágenes ni se cambia OAuth.
-
-Validar con scripts/validar.ps1 y dos instalaciones aisladas; conservar un respaldo externo. Las pruebas de Drive real y multidispositivo siguen pendientes.
+El acceso con Google y la sincronización de Drive se retiraron por decisión del propietario. La documentación histórica sigue disponible en las versiones anteriores y las ramas experimentales. Consulta [Guardado local](guardado.md). Las partidas remotas existentes no se eliminan por actualizar; conserva exportaciones locales de ambos clientes antes del cambio.

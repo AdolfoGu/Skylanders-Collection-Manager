@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('web/index.html','utf8'),save=fs.readFileSync('web/save.js','utf8'),rust=fs.readFileSync('src/save.rs','utf8'),web=fs.readFileSync('src/main.rs','utf8'),jni=fs.readFileSync('src/android.rs','utf8'),bridge=fs.readFileSync('android/bridge.js','utf8');
+for(const ruta of ['save','save/preview','save/restore','save/previous'])for(const src of [web,jni])assert.ok(src.includes('"/api/'+ruta+'"'),ruta);
+assert.match(html,/id="save-download"[^>]*>Exportar partida/);
+assert.match(html,/id="save-open"[^>]*>Importar partida/);
+assert.match(html,/accept="\.sav,\.json,application\/json"/);
+assert.ok(save.includes("descargar('save','skylanders.sav')"));
+assert.ok(save.includes("body:JSON.stringify({guardado:pendiente,revision:revision.revision,revision_archivo:revision.revision_archivo,confirmado:true})"));
+assert.ok(save.includes('revision.sin_cambios'));
+assert.ok(rust.includes('tx.commit()')&&rust.includes('save_recovery')&&rust.includes('revision(&capturar(&tx)?)?!=r.revision_archivo'));
+assert.ok(bridge.includes('bridge.tomarPartida()')&&bridge.includes('bridge.guardar(nombre,contenido,tipo)'));
+assert.doesNotMatch(html,/Google Drive|Cerrar sesión|drive-accordion/);
+console.log('Guardado local: contrato SAV compartido, confirmación y copia previa');

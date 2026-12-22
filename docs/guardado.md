@@ -1,17 +1,20 @@
-# Guardado SAV/JSON v1
+# Guardado local SAV/JSON v1 — Windows y Android
 
-Primera etapa para compartir el progreso entre Windows y Android. SQLite sigue siendo la fuente local. El archivo .sav es JSON UTF-8, con formato skylanders-collection, versión 1, items, history, migraciones y secuencias de identificadores. No contiene imágenes binarias, credenciales, sesiones ni configuración de Google. Las referencias de imagen y origen se conservan; para restaurar en otro equipo hacen falta también las fotografías locales. No usar el respaldo JSON antiguo como SAV (no tiene este esquema).
+La colección permanece en SQLite en cada dispositivo. No hay cuentas, nube ni sincronización. El archivo .sav es JSON UTF-8: formato skylanders-collection, versión 1, items, history, migraciones y secuencias. Conserva cantidades, notas, deseos, precios, referencias de imagen e historial. No incluye fotografías binarias ni credenciales. Compatible con .sav y .sav.json anteriores si respetan el mismo esquema; un JSON legado de respaldo no es un SAV.
 
 ## Uso
 
-Mi perfil > Datos y respaldo > Guardar colección. El archivo representa una instantánea consistente, no un registro incremental. Para recuperar, seleccionar SAV, revisar los cambios, confirmar reemplazo explícito. La restauración es transaccional y conserva hasta cinco copias anteriores en SQLite; Descargar copia previa obtiene la más reciente. No altera la autenticación ni elimina archivos de imágenes. Conserva las secuencias de IDs para evitar reutilizarlos localmente. El servidor comprueba la revisión actual y la del archivo al confirmar para rechazar modificaciones desde la vista previa. No se admite un archivo vacío, versiones desconocidas, cantidades inválidas ni rutas de imagen. El límite es 16 MiB.
-
-No importar un respaldo antiguo esperando combinar cambios. Esta operación sustituye registros e historial completos. El respaldo anterior se conserva. Descargar una copia externa antes de probar restauración. Los IDs actuales son locales; para sincronización real necesitaremos IDs globales, eventos idempotentes y resolución de conflictos, incluyendo eliminaciones. No se incluyen automáticamente las fotos ni se sincroniza Drive todavía.
+1. Mi perfil > Datos y respaldo > Exportar partida (.sav). En Windows se descarga desde el navegador; en Android se elige el destino con el selector de documentos.
+2. Transfiere el archivo por USB, Bluetooth, mensajería o cualquier método de archivos que elijas.
+3. En el otro cliente: Importar partida > seleccionar archivo > Revisar archivo > confirmar reemplazo > Importar.
+4. Comprueba registros, piezas e historial. Si exportas desde el destino tras importar, la revisión canónica debe coincidir con el original.
+   
+Importar reemplaza el snapshot completo, no suma piezas ni combina historiales. Exporta ambos clientes antes de reemplazar cuando difieren. La copia anterior más reciente se puede descargar; se retienen cinco en SQLite. No se modifican imágenes ni metadatos ajenos al SAV. La revisión y el archivo se revalidan al confirmar, la restauración reproduce secuencias del snapshot y se comprueba la revisión final en la misma transacción. Los SAV generados por la aplicación tienen orden canónico; se rechazan archivos inválidos o no reproducibles, sin cambios parciales. Límite 16 MiB; se exporta JSON compacto. Las fotos deben estar presentes localmente.
 
 ## API
 
-GET /api/save, POST /api/save/preview, POST /api/save/restore, GET /api/save/previous. La revisión es un hash local de la representación serializada y se usa como control optimista, no como firma del archivo. Los endpoints mantienen el middleware de sesión y origen existente. No se ha agregado ningún permiso de Google Drive.
+GET /api/save, POST /api/save/preview, POST /api/save/restore, GET /api/save/previous. Ambos clientes comparten src/save.rs. Windows solo admite origen local; Android usa JNI privado y no dispone de permiso INTERNET. No publicar el servidor sin autenticación.
 
-## Siguiente fase
+## Validación cruzada
 
-Definir identidad estable entre dispositivos, consentimiento de Drive independiente de login, cola de eventos persistente, importación incremental y recuperación de conflictos. No sobrescribir SQLite desde la nube.
+Exportar desde Windows, importar en Android y comprobar revisión idéntica (segunda vista previa sin cambios); registrar un movimiento en Android, exportar e importar en Windows; comprobar historial, cantidad y copia previa. Repetir importación idéntica sin duplicar; cancelar y rechazar SAV corrupto sin cambios. Mantener las dos exportaciones originales.

@@ -22,10 +22,7 @@ jobs:
       - run: node tests/iconos.test.cjs
       - run: node --check web/profile.js
       - run: node --check web/save.js
-      - run: node --check web/drive.js
-      - run: node tests/sincronizacion.test.cjs
-      - run: node tests/conflictos.test.cjs
-      - run: node tests/autorizacion-drive.test.cjs
+      - run: node tests/guardado-local.test.cjs
       - run: node tests/acordeones.test.cjs
       - run: node --check android/bridge.js
       - run: node android/tests/android.test.cjs

@@ -1,28 +1,3 @@
-# Sincronización bidireccional — v0.7.2 RC1
+# Función retirada — v0.9.0 RC2
 
-La carpeta privada Partidas y el formato SAV/JSON v1 permanecen intactos. Las nuevas instantáneas se almacenan de forma inmutable, con la propiedad privada skyParent que señala el nombre hash de la partida de origen (root para la primera). Se inspecciona la cadena completa. Una copia previa sin parentesco sirve de ancla solo cuando coincide con la versión local o la última versión conocida. No se interpreta una fecha de creación como prueba de descendencia.
-
-## Decisiones
-
-- Sin copias y sin marcador: subir.
-- Local igual a la punta: comprobar el contenido y actualizar marcador.
-- Última conocida igual a punta y cambios locales: subir un descendiente.
-- Local coincide exactamente con un ancestro verificable de una cadena única y no hay marcador distinto: recuperar la punta. Validar formato, hash, estado local y punta nuevamente; guardar copia previa y marcador en una transacción.
-- Dos ramas, padre ausente, versión antigua desconocida, cambios locales y remotos distintos, revisión local cambiada o lista incompleta: detener; no reemplazar registros ni eliminar archivos remotos. Exportar las copias para revisión.
-- La descarga manual más reciente sigue disponible para inspección incluso ante divergencias; no representa una resolución del conflicto. La restauración SAV explícita conserva su confirmación.
-
-No hay transacción distribuida en Drive: una carrera puede producir dos ramas inmutables, detectadas en la siguiente lectura. No existe fusión automática por artículo ni eventos globales todavía. El historial completo se restaura sin sumar movimientos; SQLite conserva sus secuencias y se rechaza una recuperación si no reproduce el hash remoto. No hay sincronización de imágenes. El límite de listado es 4000 resultados; si no se puede comprobar todo, se detiene.
-
-## Uso
-
-Mi perfil > Google Drive > Sincronizar ahora. Activar Sincronización automática de forma explícita (la preferencia anterior de respaldo no implica autorización de recuperación). Se comprueba al abrir la página, tras modificar la colección, al volver a la página y cada minuto mientras la página está visible y Drive sigue autorizado. No se aplica durante edición o diálogos abiertos. La autorización sigue siendo temporal; reconectar tras caducidad o reinicio. El permiso appDataFolder y la URI de redirección no cambian. Si el equipo no tiene una partida común verificable, recuperar primero un SAV explícitamente y comprobar la coincidencia antes de activar automático.
-
-## Validación
-
-Ejecutar scripts/validar.ps1. Pruebas unitarias: cadena lineal, ramas, copias antiguas, raíz, duplicados, padre ausente, secuencias, restauración atómica y no duplicación. Probar también con dos instalaciones aisladas que compartan cuenta (directorios data y puertos separados, URI OAuth adicional si cambia el puerto); no usar el inventario real como único respaldo. El soporte Android y el acceso compartido desde su cliente OAuth siguen pendientes.
-
-Referencias: https://developers.google.com/workspace/drive/api/guides/properties y https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list.
-
-## Android RC4 (en validación)
-
-Se implementa el mismo protocolo de skyParent, resoluciones de Windows, hash SAV y restauración atómica en el núcleo Rust. Ver [Android Google](android-google.md). La integración real y las pruebas entre dispositivos todavía están pendientes.
+El acceso con Google y la sincronización de Drive se retiraron por decisión del propietario. La documentación histórica sigue disponible en las versiones anteriores y las ramas experimentales. Consulta [Guardado local](guardado.md). Las partidas remotas existentes no se eliminan por actualizar; conserva exportaciones locales de ambos clientes antes del cambio.

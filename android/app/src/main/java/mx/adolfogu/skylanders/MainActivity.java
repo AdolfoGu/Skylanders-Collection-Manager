@@ -29,7 +29,6 @@ public final class MainActivity extends Activity {
     private volatile boolean exportando, importando;
     private final AtomicReference<String> importacion=new AtomicReference<>();
     private FrameLayout root;
-    private GoogleDrive google;
     private NfcReader nfc;
     private SharedPreferences apariencia;
     private boolean temaOscuro;
@@ -37,7 +36,8 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        google=new GoogleDrive(this);
+        // Retirar identidad/preferencias OAuth locales; no tocar SQLite ni tema.
+        getSharedPreferences("skylanders-google-v1",MODE_PRIVATE).edit().clear().apply();
         nfc=new NfcReader(this);
         apariencia=getSharedPreferences("atlas_apariencia",MODE_PRIVATE);
         boolean sistemaOscuro=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
     private static boolean local(Uri u){
         return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
     }
-    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p)||"/login".equals(p));}
+    private static boolean pagina(Uri u){String p=u.getPath();return local(u)&&("/".equals(p)||"/profile".equals(p)||"/index.html".equals(p));}
     private static WebResourceResponse bloqueado(){
         Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",headers,new ByteArrayInputStream(new byte[0]));
@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
         if(!local(u))return bloqueado();
         String p=u.getPath(),asset,mime;
         if(p==null)return bloqueado();
-        if(pagina(u)){asset="/login".equals(p)?"web/login.html":"web/index.html";mime="text/html";}
+        if(pagina(u)){asset="web/index.html";mime="text/html";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.js")){asset="web"+p;mime="application/javascript";}
         else if(p.matches("/[A-Za-z0-9_-]+\\.css")){asset="web"+p;mime="text/css";}
         else if(p.matches("/assets/[A-Za-z0-9_-]+\\.svg")){asset="web"+p;mime="image/svg+xml";}
@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
     private void mostrar(){
         web=new WebView(this);web.setBackgroundColor(SystemBarsTheme.fondo(temaOscuro));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
         s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
         WebView.setWebContentsDebuggingEnabled(false);
@@ -131,7 +131,7 @@ public final class MainActivity extends Activity {
                 cb.onReceiveValue(null);return true;
             }
         });
-        root.removeAllViews();mensajeInicio=null;root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+(google.vinculado()?"/":"/login"));
+        root.removeAllViews();mensajeInicio=null;root.addView(web,new FrameLayout.LayoutParams(-1,-1));web.loadUrl(ORIGIN+"/");
     }
     private final class Puente {
         // Solo acepta los dos temas de Atlas; no expone colores arbitrarios ni datos.
@@ -141,9 +141,6 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public String nfcEstado(){return nfc.estado();}
         @JavascriptInterface public void nfcAccion(String accion){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())nfc.accion(accion);});}
-        @JavascriptInterface public String googleEstado(){return google.estado();}
-        @JavascriptInterface public void googleAccion(String accion,String id){runOnUiThread(()->{if(!isDestroyed())google.accion(accion,id);});}
-        @JavascriptInterface public String googlePartida(String id){return google.tomarPartida(id);}
         @JavascriptInterface public String request(String method,String path,String body){
             if(method==null||path==null||body==null||body.length()>MAX||path.startsWith("/api/android-sync/"))return "{\"status\":400,\"body\":\"Solicitud inválida.\"}";
             byte[] b=body.getBytes(StandardCharsets.UTF_8);if(b.length>MAX)return "{\"status\":400,\"body\":\"Archivo demasiado grande.\"}";
@@ -173,7 +170,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
-        if(google.resultado(req,res,data))return;
         Uri uri=res==RESULT_OK&&data!=null?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
         if(req==ABRIR){
@@ -214,5 +210,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();aplicarTemaNativo();nfc.reanudar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-resume'))",null);}
     @Override protected void onPause(){nfc.pausar();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('skylanders-android-pause'))",null);super.onPause();}
-    @Override protected void onDestroy(){nfc.cerrar();google.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){nfc.cerrar();importacion.set(null);if(web!=null){web.removeJavascriptInterface("SkylandersNative");web.destroy();web=null;}super.onDestroy();}
 }

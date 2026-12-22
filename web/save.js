@@ -2,8 +2,7 @@
 // Avisos claros, con estado semántico y mensajes controlados.
 function mensajeGuardado(error,operacion){
  const status=error?.status;
- if(status===401)return ['Sesión caducada','Inicia sesión nuevamente.'];
- if(status===403)return ['Acceso no autorizado','Comprueba tu sesión e inténtalo de nuevo.'];
+ if(status===403)return ['Acceso local requerido','Abre la aplicación desde este dispositivo.'];
  if(status===409)return ['La colección cambió','Revisa el archivo otra vez antes de recuperar.'];
  if(status===404&&operacion==='previous')return ['Aún no hay una copia previa','Se creará automáticamente al recuperar una colección distinta.'];
  if(status===413)return ['Archivo demasiado grande','Selecciona un archivo de hasta 16 MB.'];
@@ -38,7 +37,7 @@ else (()=>{
    if(descargando)return;descargando=true;
    for(const id of ['save-download','save-previous'])$s(id).disabled=true;
    estado('info','Preparando archivo','Se está generando una copia de tu colección.');
-   try{const g=await api(ruta);saveFile(nombre,JSON.stringify(g,null,2),'application/json');estado('success','Archivo preparado',window.SkylandersAndroid?'Elige el destino en el selector de Android.':'Revisa las descargas de tu navegador. Guárdalo en un lugar privado.');}
+   try{const g=await api(ruta);saveFile(nombre,JSON.stringify(g),'application/json');estado('success','Archivo preparado',window.SkylandersAndroid?'Elige el destino en el selector de Android.':'Revisa las descargas de tu navegador. Guárdalo en un lugar privado.');}
    catch(e){estado(e.status===404?'info':'error',...mensajeGuardado(e,ruta==='save/previous'?'previous':'download'));}
    finally{descargando=false;for(const id of ['save-download','save-previous'])$s(id).disabled=false;}
  }
@@ -75,9 +74,9 @@ else (()=>{
    let aplicado=false;
    try{
      await api('save/restore',{method:'POST',body:JSON.stringify({guardado:pendiente,revision:revision.revision,revision_archivo:revision.revision_archivo,confirmado:true})});aplicado=true;
-     await reload();dialog.close();estado('success','Colección recuperada','Puedes descargar la copia previa de seguridad.');
+     await reload();dialog.close();estado('success','Partida importada','Puedes descargar la copia previa de seguridad.');
    }catch(e){
-     if(aplicado){dialog.close();estado('success','Colección recuperada','Recarga la página para actualizar la vista.');}
+     if(aplicado){dialog.close();estado('success','Partida importada','Recarga la página para actualizar la vista.');}
      else{revision=null;confirmar.checked=false;error(e,'restore');}
    }finally{busy=false;bloquear(false);}
  };

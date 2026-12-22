@@ -5,10 +5,10 @@ assert.ok(app.includes('window.SkylandersAndroid.guardar'));
 const lib=fs.readFileSync('src/lib.rs','utf8'),native=fs.readFileSync('src/android.rs','utf8');
 assert.match(lib,/include!\("main.rs"\)/);
 assert.doesNotMatch(native,/TcpListener|axum::serve|auth::/);
-for(const p of ['items','history','save','save/preview','save/restore','profile','drive/status'])assert.ok(native.includes('"/api/'+p+'"'));
+for(const p of ['items','history','save','save/preview','save/restore'])assert.ok(native.includes('"/api/'+p+'"'));
 assert.doesNotMatch(native,/\.route\("\/api\/drive\/(?:connect|sync|backup)/);
 const manifest=fs.readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
-assert.match(manifest,/android.permission.INTERNET/);
+assert.doesNotMatch(manifest,/android.permission.INTERNET/);
 assert.doesNotMatch(manifest,/READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE/);
 assert.match(manifest,/android:allowBackup="false"/);
 const java=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/MainActivity.java','utf8');
@@ -16,7 +16,7 @@ for(const pattern of ['setAllowFileAccess(false)','setAllowContentAccess(false)'
 assert.doesNotMatch(java,/Map\.of\(/);
 const bridge=fs.readFileSync('android/bridge.js','utf8');assert.ok(bridge.includes('url.origin!==location.origin'));assert.ok(bridge.includes('bridge.tomarPartida()'));
 const gradle=fs.readFileSync('android/app/build.gradle','utf8');assert.match(gradle,/minSdk 26/);assert.match(gradle,/arm64-v8a/);
-console.log('Android: estructura, rutas locales, permiso de red limitado a cliente nativo y selectores restringidos correctos');
+console.log('Android: estructura, rutas locales, sin permiso de red y selectores restringidos correctos');
 
 const logo=fs.readFileSync('web/index.html','utf8').match(/<span class="logo">[\s\S]*?<path d="([^"]+)"/)[1];
 const res='android/app/src/main/res/';
@@ -29,57 +29,19 @@ assert.match(fs.readFileSync(res+'drawable-v26/ic_skylanders.xml','utf8'),/<adap
 assert.match(manifest,/android:icon="@drawable\/ic_skylanders"/);
 console.log('Android: icono Atlas original y recurso adaptativo presentes');
 
-const google=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/GoogleDrive.java','utf8');
-for(const s of ['AuthorizationRequest.builder()','setRequestedScopes','setAccount(new Account','email_verified','esperado.equals(uid)','appDataFolder','/api/save/verify-drive','setInstanceFollowRedirects(false)','setRequestMethod("GET")'])assert.ok(google.includes(s),s);
-assert.doesNotMatch(google,/requestOfflineAccess|client_secret|refresh_token|setRequestMethod\("(POST|PUT|DELETE|PATCH)"\)/);
-assert.ok(native.includes('save::validar(&p.guardado)')&&native.includes('save::revision(&p.guardado)'));
-const mobile=fs.readFileSync('android/drive.js','utf8');
-assert.ok(mobile.includes('Recupera partidas compatibles sin confirmar.'));
-assert.ok(mobile.includes("$d('save-open').click()"));
-assert.doesNotMatch(mobile,/drive\/sync|drive\/backup|save\/restore/);
-assert.ok(fs.readFileSync('scripts/preparar_android.py','utf8').includes('ROOT/"android/drive.js",OUT/"web/drive.js"'));
-console.log('Android Google: identidad, lectura privada, verificación SAV y recuperación explícita');
-
-assert.ok(mobile.includes('s.partidaId!==select.value'));
-assert.ok(mobile.includes('n.googlePartida(select.value)'));
-assert.ok(google.includes('!v.id.equals(id)||!partida.compareAndSet(v,null)'));
-console.log('Android: recuperación limitada a la partida verificada');
-
-const login=fs.readFileSync('android/login.js','utf8'),pack=fs.readFileSync('scripts/preparar_android.py','utf8');
-assert.ok(java.includes('google.vinculado()?"/":"/login"'));
-assert.ok(java.includes('"/login".equals(p)?"web/login.html":"web/index.html"'));
-assert.ok(google.includes('putString("nombre",candidatoNombre)'));
-assert.ok(google.includes('boolean vinculado()'));
-assert.ok(bridge.includes("url.pathname==='/api/profile'"));
-assert.ok(bridge.includes("url.pathname==='/auth/logout'"));
-assert.ok(bridge.includes("bridge.googleAccion('desconectar','')"));
-assert.ok(login.includes("location.replace('/')"));
-assert.ok(login.includes("local.onclick"));
-assert.ok(login.includes("enviar('confirmar')"));
-assert.ok(pack.includes('ROOT/"android/login.js",OUT/"web/android-login.js"'));
-assert.ok(pack.includes('id="android-account-connect"'));
-assert.ok(mobile.includes("conectar.onclick=()=>location.assign('/login')"));
-assert.match(gradle,/versionCode 80304/);
-assert.match(gradle,/versionName '0\.8\.3-rc\.4'/);
-console.log('Android: login Atlas inicial, acceso local explícito, perfil nativo y cierre de sesión');
-
-assert.ok(mobile.includes('conectar.hidden=vinc;conectar.disabled=ocupado;')); // Puede volver al login si quedó una cuenta pendiente.
-
-const validator=fs.readFileSync('android/toolchain/validar.sh','utf8');
+const mobile=fs.readFileSync('android/bridge.js','utf8'),pack=fs.readFileSync('scripts/preparar_android.py','utf8'),validator=fs.readFileSync('android/toolchain/validar.sh','utf8');
+assert.doesNotMatch(java,/GoogleDrive|googleEstado|googleAccion|googlePartida/);
+assert.doesNotMatch(bridge,/googleEstado|googleAccion|auth\/logout/);
+assert.doesNotMatch(native,/api\/drive|android-sync|verify-drive/);
+assert.doesNotMatch(gradle,/play-services-auth/);
+assert.ok(java.includes('web.loadUrl(ORIGIN+"/")'));
+assert.ok(java.includes('asset="web/index.html"'));
+assert.match(gradle,/versionCode 90006/);
+assert.match(gradle,/versionName '0\.9\.0-rc\.2'/);
+assert.ok(pack.includes('ROOT/"android/bridge.js",OUT/"web/android-bridge.js"'));
 assert.ok(validator.includes('badging=$(aapt dump badging "$apk")'));
-assert.doesNotMatch(validator,/aapt dump badging[^\n]*\|\s*grep/);
-
-const transporte=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/DriveSync.java','utf8');
-const protocolo=fs.readFileSync('src/drive_sync.rs','utf8');
-for(const s of ['skyParent','/api/android-sync/plan','/api/android-sync/apply','/api/save/verify-drive','setInstanceFollowRedirects(false)','setRequestMethod("POST")','mismo(p,plan(token,cuenta))'])assert.ok(transporte.includes(s),s);
-assert.doesNotMatch(transporte,/setRequestMethod\("(PUT|PATCH|DELETE)"\)/);
-assert.ok(java.includes('path.startsWith("/api/android-sync/")'));
-assert.ok(protocolo.includes('save::recibir_drive(&mut c'));
-assert.ok(google.includes('"sync-auto".equals(operacion)'));
-assert.ok(mobile.includes("window.addEventListener('skylanders-collection-changed',programar)"));
-assert.ok(mobile.includes('setInterval(()=>sincronizar(false),60000)'));
-assert.ok(java.includes('skylanders-android-resume'));
-console.log('Android: sincronización nativa, control de linaje y recuperación atómica');
+assert.ok(validator.includes('assets/web/save.js'));
+console.log('Android: inicio local, importación/exportación y ausencia de OAuth/Drive');
 
 const reader=fs.readFileSync('android/app/src/main/java/mx/adolfogu/skylanders/NfcReader.java','utf8');
 assert.match(manifest,/android.permission.NFC/);

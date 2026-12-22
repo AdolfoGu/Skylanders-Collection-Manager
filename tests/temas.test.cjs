@@ -13,7 +13,7 @@ let a=cargar();assert.equal(a.root.dataset.theme,'light');a.btn.events.click();a
 let b=cargar({saved:a.stored()});assert.equal(b.root.dataset.theme,'dark');b.btn.events.click();assert.equal(b.stored(),'light');
 let c=cargar({dark:true});assert.equal(c.root.dataset.theme,'dark');c.media.matches=false;c.sys.change();assert.equal(c.root.dataset.theme,'light');
 let d=cargar({blocked:true});d.btn.events.click();assert.equal(d.root.dataset.theme,'dark');
-for(const path of ['web/index.html','web/login.html']){const h=fs.readFileSync(path,'utf8');assert.match(h,/data-theme-toggle/);assert.match(h,/src="\/theme.js\?/);assert.ok(h.indexOf('/theme.js?')<h.indexOf('rel="stylesheet"'));}
+for(const path of ['web/index.html']){const h=fs.readFileSync(path,'utf8');assert.match(h,/data-theme-toggle/);assert.match(h,/src="\/theme.js\?/);assert.ok(h.indexOf('/theme.js?')<h.indexOf('rel="stylesheet"'));}
 const js=fs.readFileSync('web/app.js','utf8');// El cero también requiere confirmación antes de escribir un movimiento.
 for(const quantity of [0,1,12]){
  const calls=[];
@@ -36,7 +36,7 @@ const atlas=fs.readFileSync('web/index.html','utf8');
 const routes=fs.readFileSync('src/main.rs','utf8');
 assert.match(routes,/route\("\/profile",[^\n]*?include_str!\("\.\.\/web\/index\.html"\)/);
 assert.match(atlas,/id="profile-view"[^>]*hidden/);
-assert.match(atlas,/id="profile-identity" hidden/);
+assert.match(atlas,/id="profile-status">Colección local/);
 assert.equal((atlas.match(/href="\/profile"/g)||[]).length,2);
 assert.match(atlas,/src="profile\.js\?/);
 assert.doesNotMatch(js,/function history\(/);

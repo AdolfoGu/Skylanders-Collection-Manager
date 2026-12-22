@@ -4,7 +4,7 @@
 
 ## Navegación y estructura
 
-El documento [index.html](../../web/index.html) contiene las vistas autenticadas. [app.js](../../web/app.js) controla las secciones y el catálogo. La ruta `/profile` también sirve ese documento. [profile.js](../../web/profile.js) gestiona el historial del navegador, la identidad y el regreso. [login.html](../../web/login.html) es el acceso independiente.
+El documento [index.html](../../web/index.html) contiene las vistas locales. [app.js](../../web/app.js) controla las secciones y el catálogo. La ruta `/profile` también sirve ese documento. [profile.js](../../web/profile.js) gestiona el historial del navegador, el progreso local y el regreso. No existe login.
 
 - **Escritorio.** Mantén las opciones de `#nav` alineadas, con igual separación entre elementos consecutivos. No asignes márgenes individuales a Portales. El perfil permanece en el pie de la barra.
 - **Móvil.** Conserva en `#dock` Resumen, Catálogo, Escanear, Mi colección y Perfil. Las opciones secundarias se copian de la navegación a `#sections`. Usa identificadores únicos y evita duplicar eventos al reabrir el menú.
@@ -56,9 +56,9 @@ editar.setAttribute('aria-label', 'Editar · ' + i.name);
 - Usa [theme.js](../../web/theme.js) y la clave `skylanders-theme`. La preferencia inicial sigue al sistema si no hay elección guardada. Los selectores del perfil y la cabecera reflejan el mismo estado.
 - Reutiliza la descarga JSON de herramientas. En Datos y respaldo del perfil, Guardar colección genera el SAV versionado. Recuperar abre un diálogo con validación, vista previa, confirmación explícita y copia anterior. Ninguna descarga debe implicar sincronización con Drive. El panel Drive permite sincronizar versiones de origen comprobado, con activación automática explícita. Informa estado y última partida comprobada; ante divergencia ofrece revisar partidas mediante un diálogo ATLAS, comparación de totales y diferencias, elección explícita, confirmación y conservación de respaldos. Las tarjetas de comparación son las opciones de selección: radios nativos con foco visible, icono y texto seleccionado. No duplicar controles de elección ni preseleccionar una partida. Los selectores de tema muestran icono y marca de selección. No simular una fusión por artículo. No aplicar recuperación automática con un editor abierto.
 
-Google Drive y Datos y respaldo usan `details` y `summary` nativos, independientes y cerrados inicialmente. Toda la cabecera abre o cierra el apartado. Los avisos de conexión y operaciones quedan fuera del contenido desplegable: los éxitos se compactan al cerrar; las advertencias y errores mantienen su explicación. No cambiar el estado de sincronización por abrir o cerrar, ni forzar la apertura ante cada sincronización. Mantener foco visible, iconos locales, movimiento reducido y acciones existentes.
+<!-- Histórico: flujo de cuenta/nube retirado en RC2. -->
 
-La autorización de Drive es persistente e independiente de la sesión. Explica en el cierre de sesión que se conserva localmente; Desconectar Drive la retira sin borrar partidas. Distingue una conexión no comprobada por red de una autorización que requiere consentimiento nuevo. Nunca mostrar tokens.
+<!-- Histórico: flujo de cuenta/nube retirado en RC2. -->
 
 Los avisos de guardado utilizan `.atlas-feedback`, con icono, título, explicación y `data-tone` (info, success, warning, error); no exponen respuestas técnicas. La eliminación utiliza confirmación dentro del editor sin apilar diálogos.
 
@@ -89,3 +89,5 @@ Estado inicial centrado, icono NFC local, título y ayuda, acción principal rea
 ### Escanear RC3
 
 La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.
+
+RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Exportar/importar y copia previa; sin cuenta ni sincronización. Las pruebas de referencia de cuenta/nube son históricas.

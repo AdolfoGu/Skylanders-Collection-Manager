@@ -20,7 +20,7 @@ try {
     $temporal = Join-Path ([IO.Path]::GetTempPath()) ('skylanders-android-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $temporal,(Join-Path $temporal 'salida') | Out-Null
     $tar = Join-Path $temporal 'fuente.tar'
-    & git archive --format=tar "-o" $tar HEAD Cargo.toml src web android scripts/preparar_android.py
+    & git archive --format=tar "-o" $tar HEAD Cargo.toml src web android tests scripts/preparar_android.py
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el codigo fuente.' }
     $argsDocker = @('run','--rm','--platform','linux/amd64',
       '--mount',(Get-AndroidMount $tar '/input/fuente.tar' -Lectura),
