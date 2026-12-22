@@ -422,3 +422,24 @@ body:has(dialog[open]) {overflow:hidden}
 #save-integrity-details[hidden],#save-recovery-list[hidden],#save-revision[hidden]{display:none}
 @media(max-width:880px){.save-integrity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.save-revision-body{grid-template-columns:minmax(0,1fr)}#save-revision-copy{min-height:48px}.save-integrity-panel,.save-recovery-panel{padding:12px}.save-integrity-metric{padding:10px}}
 @media(max-width:355px){.save-integrity-grid{gap:6px}.save-integrity-metric{padding:8px}.save-integrity-metric dd{font-size:13px}.save-revision summary code{display:block;margin-left:0}}
+
+/* Identidad local — ATLAS */
+.profile-hero #profile-edit{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#272151;border-color:#fff;flex:none}
+.profile-hero #profile-edit:focus-visible{outline-color:#fff}
+.profile-hero h2{overflow-wrap:anywhere}
+.profile-hero .muted{color:#e4dcff}
+.profile-avatar{position:relative;overflow:hidden}
+.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;grid-area:1/1}
+.profile-avatar img:not([hidden])+svg{display:none}
+.profile-avatar img[hidden]{display:none}
+#profile-edit-dialog{width:min(480px,calc(100% - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#profile-edit-dialog button{min-height:48px;white-space:normal}
+#profile-edit-dialog label{display:block;font-weight:650;margin:18px 0 8px}
+#profile-name{width:100%;min-height:48px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink)}
+.profile-photo-editor{display:flex;align-items:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+.profile-avatar-preview{width:88px;height:88px;background:var(--tint);color:var(--accent);border:1px solid var(--line)}
+.profile-photo-actions{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+#profile-edit-dialog .modal-footer{margin-top:20px;justify-content:flex-end}
+#profile-edit-error{margin-top:12px}
+@media(max-width:600px){.profile-hero #profile-edit{margin-left:0;align-self:stretch;justify-content:center}.profile-hero .profile-avatar{width:76px;height:76px}}
+@media(max-width:355px){#profile-edit-dialog .modal-footer button{flex:1 1 100%}}

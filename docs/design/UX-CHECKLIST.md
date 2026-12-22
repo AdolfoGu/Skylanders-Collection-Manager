@@ -78,3 +78,7 @@ RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Expo
 ### Integridad y copias (RC3.1)
 
 - [ ] Comprobar 320/360/390 px y escritorio, ambos temas: resumen en 2/4 columnas, sin texto vertical ni desbordamiento; revisión plegable, valor completo en campo de ancho limitado, copia real en navegador y Android; selector compacto con fecha/huella aparte, copias dañadas no disponibles. Confirmar descarga de copia elegida. No cambiar la base.
+
+### Perfil personal (v0.9.1)
+
+- [ ] Nombre largo, foto cuadrada y rectangular, cambio y eliminación de foto, cancelar, recargar y reabrir Android, error de archivo/almacenamiento, ambos temas y 320/360/390 px. No modificar colección ni SAV. Verificar selector Android y regreso a diálogo.

@@ -91,3 +91,7 @@ Estado inicial centrado, icono NFC local, título y ayuda, acción principal rea
 La lectura finalizada se conserva al abrir/cerrar ficha y cantidad. Actualizar la tarjeta con el catálogo recargado tras confirmar. Para SWAP Force, aviso Atlas de verificación de ambas mitades en resultado y diálogo; permite adquisición explícita. Restablecer aviso al abrir cantidades desde otras secciones. No apilar modales ni confirmar automáticamente.
 
 RC2 Local Save: inicio directo, perfil local con apariencia y partidas SAV. Exportar/importar y copia previa; sin cuenta ni sincronización. Las pruebas de referencia de cuenta/nube son históricas.
+
+### Perfil personal local (v0.9.1)
+
+Nombre y avatar circular en el encabezado de Mi perfil. Editar mediante diálogo Atlas con vista previa, elegir/quitar foto, cancelar y guardar; nombre opcional de hasta 60 caracteres. Cancelar descarta el borrador. Persistencia local independiente del catálogo y SAV; no se sincroniza. Android utiliza selector nativo restringido, sin exponer URI al WebView. Mantener navegación, temas, contraste, foco y estados de error.

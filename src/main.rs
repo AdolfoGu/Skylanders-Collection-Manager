@@ -127,7 +127,7 @@ async fn main()->Result<(),Box<dyn std::error::Error>>{
       .nest_service("/images",ServeDir::new(data.join("images"))).fallback_service(ServeDir::new("web"))
       .layer(axum::middleware::from_fn(local_guard::guardia))
       .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS,HeaderValue::from_static("nosniff")))
-      .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY,HeaderValue::from_static("default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
+      .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY,HeaderValue::from_static("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
       .with_state(db);
     let bind=std::env::var("BIND_ADDR").unwrap_or_else(|_|"127.0.0.1:8080".into());let listener=tokio::net::TcpListener::bind(&bind).await?; println!("Skylanders Collection Manager: http://{bind}");axum::serve(listener,app).await?;Ok(())
 }
