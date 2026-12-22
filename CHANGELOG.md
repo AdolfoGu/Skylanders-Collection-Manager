@@ -1,9 +1,9 @@
 # Historial de cambios
 
-## v0.9.0 — Local Save e integridad (cierre en validación)
+## v0.9.0 — Local Save e integridad (aceptada)
 
 - Consolida RC2 y RC3.1, integrada en main mediante PR #33 (`309c529`). Se normalizan versión Rust y Android a 0.9.0, VersionCode 90009, y las pruebas de metadatos correspondientes. Sin cambios de lógica, API, SQLite, SAV, catálogo, NFC, interfaz, firma o applicationId. No se reintroduce Google ni Drive.
-- Antes de declarar estable: ejecutar validación local completa, compilación Windows y APK, verificar actualización sobre RC3.1 sin desinstalar, conservación de inventario e historial y exportación/importación SAV. GitHub Actions #194 no ofrece pasos ni logs recuperables; no se da por aprobada CI. Diagnóstico NFC #31 pendiente antes de v1.0.0.
+- Validación de cierre solicitada: compilación Windows y APK, actualización sobre RC3.1, conservación de inventario e historial y exportación/importación SAV. Aceptación global del usuario; sin desglose independiente. GitHub Actions #194 no ofrece pasos ni logs recuperables; no se da por aprobada CI. El 21-dic-2026 el usuario confirma que todo funcionó en la validación de cierre. NFC #31 cerrado: figura reconocida tras limpieza física, sin cambios al lector. Próxima etapa: perfil local editable.
 
 ## v0.9.0 RC3.1 — Visual polish (aceptación del usuario)
 
