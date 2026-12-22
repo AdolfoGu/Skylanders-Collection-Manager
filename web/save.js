@@ -64,6 +64,7 @@ else (()=>{
  $s('save-download').onclick=()=>descargar('save','skylanders.sav');
  $s('save-previous').onclick=()=>{
    const id=$s('save-recovery-select').value;
+   if(!$s('save-recovery-list').hidden&&!/^[1-9][0-9]*$/.test(id)){estado('warning','Copia no disponible','Selecciona una copia válida.');return;}
    if(!$s('save-recovery-list').hidden&&/^[1-9][0-9]*$/.test(id))return descargar('save/recovery/'+id,'skylanders-copia-'+id+'.sav');
    return descargar('save/previous','skylanders-copia-previa.sav');
  };
@@ -86,7 +87,7 @@ else (()=>{
        const o=el('option',etiqueta);o.value=String(c.id);o.disabled=c.estado==='danada';selector.append(o);
      }
      const primera=r.copias.find(c=>c.estado!=='danada');
-     if(primera)selector.value=String(primera.id);
+     selector.value=primera?String(primera.id):'';
      lista.hidden=r.copias.length===0;
      $s('save-recovery-note').textContent=primera?'Elige una copia disponible y pulsa Descargar copia previa. No se modifica la colección.':'No hay copias válidas disponibles. Conserva tus archivos externos.';
    }catch(e){aviso(resultado,'error',...mensajeGuardado(e,'integrity'));}
