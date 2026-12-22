@@ -1,4 +1,4 @@
-# Android — v0.9.0 RC2
+# Android — v0.9.0 RC3
 
 Primera base APK autónoma. El paquete integra la interfaz ATLAS, catálogo base, fotografías disponibles, núcleo Rust compilado para Android y SQLite. No hay servidor HTTP, puerto abierto, Docker, computadora remota ni servidor remoto; no se solicita permiso INTERNET. Se utiliza WebView del sistema con origen HTTPS local, recursos internos, navegación externa bloqueada y puente JNI limitado a operaciones de colección. El sistema Android aporta WebView; no se incluye un motor de navegador separado.
 

@@ -13,7 +13,11 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v0.9.0 RC2 — Local Save (en validación)
+## v0.9.0 RC3 — Data Integrity (en validación)
+
+Revisa integridad y hasta cinco copias previas desde Mi perfil. SHA-256 local para nuevas copias, validación de JSON/UTF-8 y avisos de almacenamiento. Sin modificar el formato SAV v1. Consulta [guardado](docs/guardado.md).
+
+## v0.9.0 RC2 — Local Save (aprobada 20/20)
 
 Windows y Android abren directamente la colección, sin cuentas ni servicios de nube. En **Mi perfil → Datos y respaldo**: Exportar partida (.sav), Importar partida y Descargar copia previa. Ambas versiones utilizan SAV/JSON v1, compatible con los SAV anteriores de Skylanders. La importación sustituye toda la colección e historial con confirmación y copia previa automática; no mezcla dos colecciones. Las fotografías binarias no se incluyen. Consulta [guardado](docs/guardado.md) y [Android](docs/android.md).
 

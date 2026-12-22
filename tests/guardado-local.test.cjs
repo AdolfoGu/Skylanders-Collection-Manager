@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('web/index.html','utf8'),save=fs.readFileSync('web/save.js','utf8'),rust=fs.readFileSync('src/save.rs','utf8'),web=fs.readFileSync('src/main.rs','utf8'),jni=fs.readFileSync('src/android.rs','utf8'),bridge=fs.readFileSync('android/bridge.js','utf8');
-for(const ruta of ['save','save/preview','save/restore','save/previous'])for(const src of [web,jni])assert.ok(src.includes('"/api/'+ruta+'"'),ruta);
+for(const ruta of ['save','save/preview','save/restore','save/previous','save/integrity','save/recovery/{id}'])for(const src of [web,jni])assert.ok(src.includes('"/api/'+ruta+'"'),ruta);
 assert.match(html,/id="save-download"[^>]*>Exportar partida/);
 assert.match(html,/id="save-open"[^>]*>Importar partida/);
 assert.match(html,/accept="\.sav,\.json,application\/json"/);

@@ -69,7 +69,7 @@ pub(super) fn validar(g:&Guardado)->Result<(),ApiError>{
     }
     // El orden forma parte de la revisión y debe reproducirse en SQLite.
     if g.items.windows(2).any(|w|w[0].id>=w[1].id)||g.history.windows(2).any(|w|w[0].id<=w[1].id){return Err(INVALIDO);}
-    let orden:Vec<_>=MIGRACIONES.iter().copied().filter(|k|g.migraciones.iter().any(|m|m==k)).collect();
+    let orden:Vec<_>=MIGRACIONES.iter().copied().filter(|k|g.migraciones.iter().any(|m|m.as_str()==*k)).collect();
     if g.migraciones.iter().map(String::as_str).ne(orden.into_iter()){return Err(INVALIDO);}
     if serde_json::to_vec(g).map_err(|_|INVALIDO)?.len()>LIMITE-1024{return Err(INVALIDO);}
     Ok(())

@@ -14,6 +14,8 @@ import android.webkit.*;
 import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.concurrent.atomic.AtomicReference;
@@ -164,7 +166,7 @@ public final class MainActivity extends Activity {
             exportando=true;pendiente=bytes;
             runOnUiThread(()->{
                 try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(tipo.startsWith("text/csv")?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,nombre);startActivityForResult(i,GUARDAR);}
-                catch(Exception e){pendiente=null;exportando=false;aviso("No se pudo abrir el destino de guardado.");}
+                catch(Exception e){pendiente=null;exportando=false;resultadoArchivo("error","No se pudo abrir el destino de guardado.");}
             });return true;
         }
     }
@@ -178,7 +180,7 @@ public final class MainActivity extends Activity {
             new Thread(()->{
                 String texto=null;
                 try(InputStream in=getContentResolver().openInputStream(origen)){
-                    if(in!=null)texto=new String(leer(in,MAX),StandardCharsets.UTF_8);
+                    if(in!=null)texto=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(leer(in,MAX))).toString();
                 }catch(IOException|SecurityException ignored){}
                 final String listo=texto;
                 runOnUiThread(()->{
@@ -192,16 +194,24 @@ public final class MainActivity extends Activity {
         }
         if(req!=GUARDAR)return;
         byte[] bytes=pendiente;pendiente=null;
-        if(uri==null||bytes==null){exportando=false;aviso("Guardado cancelado.");return;}
+        if(uri==null||bytes==null){exportando=false;resultadoArchivo(uri==null?"cancelado":"error",uri==null?"Guardado cancelado.":"No se pudo preparar el archivo.");return;}
         final Uri destino=uri;
         new Thread(()->{
             boolean ok=false;
             try(OutputStream out=getContentResolver().openOutputStream(destino,"wt")){
-                if(out!=null){out.write(bytes);out.flush();ok=true;}
-            }catch(IOException|SecurityException ignored){}
+                if(out==null)throw new IOException("Destino no disponible");
+                out.write(bytes);out.flush();
+                ok=true;
+            }catch(IOException|SecurityException ignored){ok=false;}
             final boolean listo=ok;
-            runOnUiThread(()->{exportando=false;aviso(listo?"Archivo guardado.":"No se pudo guardar el archivo.");});
+            runOnUiThread(()->{exportando=false;resultadoArchivo(listo?"guardado":"error",listo?"Archivo guardado.":"No se pudo guardar el archivo.");});
         },"skylanders-exportar").start();
+    }
+    private void resultadoArchivo(String codigo,String mensaje){
+        if(isDestroyed())return;
+        aviso(mensaje);
+        if(web!=null&&("guardado".equals(codigo)||"cancelado".equals(codigo)||"error".equals(codigo)))
+            web.evaluateJavascript("window.dispatchEvent(new CustomEvent('skylanders-file-result',{detail:'"+codigo+"'}))",null);
     }
     private void aviso(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     @Override public void onBackPressed(){

@@ -4,6 +4,9 @@ assert.equal(mensajeGuardado({status:404},'previous')[0],'Aún no hay una copia 
 assert.equal(mensajeGuardado({status:422,message:'detalle privado'},'preview')[0],'Archivo no compatible');
 assert.equal(mensajeGuardado({status:409},'restore')[0],'La colección cambió');
 assert.equal(mensajeGuardado({codigo:'json'},'preview')[0],'Archivo no válido');
+assert.equal(mensajeGuardado({codigo:'utf8'},'preview')[0],'Archivo no válido');
+assert.equal(mensajeGuardado({status:422},'previous')[0],'Copia dañada');
+assert.equal(mensajeGuardado({status:500},'restore')[0],'Almacenamiento no disponible');
 assert.ok(!mensajeGuardado(new Error('detalle privado'),'restore').join(' ').includes('detalle privado'));
 const html=fs.readFileSync('web/index.html','utf8');
 for(const id of ['save-error','save-status','save-warning','delete-confirm','delete-cancel','delete-accept'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
