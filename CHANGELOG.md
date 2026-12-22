@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.0.0 RC1 — candidata de lanzamiento (aceptada)
+
+- Congelación funcional sobre v0.9.1 RC1 aceptada e integrada mediante PR #35 (`353e261`). Actualiza versión Rust/Android a 1.0.0-rc.1, VersionCode 100001, pruebas de metadatos y plan de aceptación. Sin cambios funcionales, dependencias, permisos, firma, applicationId, SQLite, formato SAV o recursos del catálogo.
+- Cierre NFC #31 confirmado físicamente por el usuario. No se afirma cobertura universal NFC. La última CI de main (#211) reportó fallo con pasos vacíos; no se certifica ejecución satisfactoria. El usuario confirma aceptación global de RC1; no se recibió evidencia desglosada ni hashes de artefactos. Pendiente recompilar la versión final 1.0.0 y revisar artefactos. No publicar datos privados ni declarar estable antes de aceptación.
+
 ## v0.9.1 RC1 — Personal Profile (aceptada)
 
 - Perfil editable local en Windows y Android: nombre/apodo, foto circular, vista previa, guardar/cancelar/quitar foto. JPG/PNG/WebP hasta 8 MB, recorte cuadrado 256 px y JPEG; selector Android nativo restringido, sin exponer URI al WebView. Preferencias separadas en almacenamiento local del navegador/WebView, no en SAV ni SQLite. Sin red, cuentas ni Google. Versión 0.9.1-rc.1 / 90101. Pruebas automatizadas añadidas; el usuario confirma funcionamiento general y acepta el selector nativo sin permisos amplios de almacenamiento. No se aporta desglose independiente de pruebas. El issue NFC #31 se cerró por resolución física, no por cambio de código.

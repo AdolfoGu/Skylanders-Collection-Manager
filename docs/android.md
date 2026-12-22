@@ -1,4 +1,4 @@
-# Android — v0.9.1 RC1 (en validación)
+# Android — v1.0.0 RC1 (en validación)
 
 Mi perfil permite editar nombre y foto desde el selector de documentos del dispositivo. La imagen se recorta y reduce a 256 px localmente. No se otorgan permisos generales de almacenamiento ni de red; los datos de identidad no se incluyen en SAV.
 
