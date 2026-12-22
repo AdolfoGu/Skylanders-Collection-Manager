@@ -13,9 +13,9 @@ Para agregar una pantalla o modificar un flujo, empieza por [Atlas Design System
 - [Lista de verificación UX/UI](docs/design/UX-CHECKLIST.md)
 - [Capturas de referencia de escritorio y móvil](docs/design/REFERENCES/README.md)
 
-## v0.9.0 RC3 — Data Integrity (en validación)
+## v0.9.0 — Local Save e integridad (aceptada)
 
-Revisa integridad y hasta cinco copias previas desde Mi perfil. SHA-256 local para nuevas copias, validación de JSON/UTF-8 y avisos de almacenamiento. Sin modificar el formato SAV v1. Consulta [guardado](docs/guardado.md).
+Consolida RC2 y RC3.1, integradas en main mediante PR #33. Revisa integridad y hasta cinco copias previas desde Mi perfil. SHA-256 local para nuevas copias, validación de JSON/UTF-8 y avisos de almacenamiento. Sin modificar el formato SAV v1. Consulta [guardado](docs/guardado.md).
 
 ## v0.9.0 RC2 — Local Save (aprobada 20/20)
 
