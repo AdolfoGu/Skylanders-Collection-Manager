@@ -1,4 +1,4 @@
-//! Puente privado JNI. No abre sockets ni utiliza las rutas OAuth de escritorio.
+//! Puente privado JNI. No abre sockets ni utiliza servicios externos.
 use super::*;
 use axum::{body::{Body,to_bytes},http::{Request,Method},routing::post};
 use jni::{JNIEnv,objects::{JClass,JString,JByteArray},sys::{jbyteArray,jboolean,JNI_TRUE,JNI_FALSE}};
@@ -18,7 +18,6 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
  if items.is_empty(){return Err(std::io::Error::other("Catálogo vacío").into());}
  seed(&mut c,&items).map_err(|e|std::io::Error::other(e.1))?;
  catalog::expand(&mut c).map_err(|e|std::io::Error::other(e.1))?;
- drive_sync::semilla(&c,&items).map_err(|e|std::io::Error::other(e.1))?;
  let db=Arc::new(Mutex::new(c));
  let router=Router::new()
   .route("/api/items",get(list).post(add))
@@ -29,23 +28,8 @@ fn preparar(dir:&str,bytes:&[u8])->Result<Motor,Box<dyn std::error::Error>>{
   .route("/api/save/preview",post(save::previsualizar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/restore",post(save::importar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
   .route("/api/save/previous",get(save::anterior))
-  .route("/api/save/verify-drive",post(verificar_partida).layer(axum::extract::DefaultBodyLimit::max(MAX)))
-  .route("/api/android-sync/plan",post(drive_sync::planificar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
-  .route("/api/android-sync/apply",post(drive_sync::aplicar).layer(axum::extract::DefaultBodyLimit::max(MAX)))
-  .route("/api/profile",get(||async{Json(serde_json::json!({"modo":"local","nombre":"Colección en este dispositivo","email":null}))}))
-  .route("/api/drive/status",get(||async{Json(serde_json::json!({"habilitado":false,"conectado":false,"persistente":false}))}))
   .with_state(db);
  Ok(Motor{rt:tokio::runtime::Builder::new_multi_thread().enable_all().build()?,router})
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PartidaRemota{nombre:String,guardado:save::Guardado}
-async fn verificar_partida(Json(p):Json<PartidaRemota>)->Result<StatusCode,ApiError>{
- save::validar(&p.guardado)?;
- if p.nombre!=format!("skylanders-v1-{}.sav",save::revision(&p.guardado)?){
-  return Err((StatusCode::BAD_REQUEST,"La revisión de la partida no coincide."));
- }
- Ok(StatusCode::NO_CONTENT)
 }
 fn respuesta(status:u16,body:&str)->Vec<u8>{
  serde_json::to_vec(&serde_json::json!({"status":status,"body":body})).unwrap_or_else(|_|b"{\"status\":500,\"body\":\"Error interno\"}".to_vec())

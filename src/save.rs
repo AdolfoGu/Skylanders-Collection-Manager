@@ -84,6 +84,8 @@ fn restaurar(c:&mut Connection,r:Restauracion)->Result<(),ApiError>{
     if !r.confirmado{return Err(INVALIDO);}
     let tx=c.transaction().map_err(|_|INTERNAL)?;
     aplicar(&tx,&r)?;
+    // El archivo generado por cualquiera de los clientes debe reproducirse exactamente.
+    if revision(&capturar(&tx)?)?!=r.revision_archivo{return Err(CONFLICTO);}
     tx.commit().map_err(|_|INTERNAL)
 }
 fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
@@ -93,7 +95,7 @@ fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
     let anterior=capturar(&tx)?;
     let copia=serde_json::to_string(&anterior).map_err(|_|INTERNAL)?;
     tx.execute("INSERT INTO save_recovery(payload) VALUES(?1)",[copia]).map_err(|_|INTERNAL)?;
-    // Mantener cinco puntos de recuperación; no copiar ni eliminar credenciales ni imágenes.
+    // Mantener cinco puntos de recuperación; no modificar archivos de imágenes.
     tx.execute("DELETE FROM save_recovery WHERE id NOT IN (SELECT id FROM save_recovery ORDER BY id DESC LIMIT 5)",[]).map_err(|_|INTERNAL)?;
     tx.execute("DELETE FROM history",[]).map_err(|_|INTERNAL)?;
     tx.execute("DELETE FROM items",[]).map_err(|_|INTERNAL)?;
@@ -104,7 +106,7 @@ fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
         tx.execute("INSERT INTO history(id,item_id,action,name,previous_quantity,quantity,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",
           params![h.id,h.item_id,h.action,h.name,h.previous_quantity,h.quantity,h.created_at]).map_err(|_|INTERNAL)?;
     }
-    for (tabla,seq) in [("items",anterior.secuencia_items.max(r.guardado.secuencia_items)),("history",anterior.secuencia_history.max(r.guardado.secuencia_history))]{
+    for (tabla,seq) in [("items",r.guardado.secuencia_items),("history",r.guardado.secuencia_history)]{
         tx.execute("DELETE FROM sqlite_sequence WHERE name=?1",[tabla]).map_err(|_|INTERNAL)?;
         tx.execute("INSERT INTO sqlite_sequence(name,seq) VALUES(?1,?2)",params![tabla,seq]).map_err(|_|INTERNAL)?;
     }
@@ -115,42 +117,6 @@ fn aplicar(tx:&rusqlite::Transaction<'_>,r:&Restauracion)->Result<(),ApiError>{
         tx.execute("INSERT INTO metadata(key,value) VALUES(?1,'1')",[k]).map_err(|_|INTERNAL)?;
     }
     Ok(())
-}
-// La revisión, recuperación, copia previa y marcador se confirman en una sola transacción.
-pub(super) fn recibir_drive(c:&mut Connection,g:Guardado,local:&str,remota:&str,marcador:&str,nombre:&str)->Result<(),ApiError>{
-    let tx=c.transaction().map_err(|_|INTERNAL)?;
-    aplicar(&tx,&Restauracion{guardado:g,revision:local.into(),revision_archivo:remota.into(),confirmado:true})?;
-    // Las secuencias nunca retroceden. Si eso impide reproducir exactamente la versión remota,
-    // revertimos todo y pedimos una revisión manual en vez de publicar una falsa coincidencia.
-    if revision(&capturar(&tx)?)?!=remota{return Err(CONFLICTO);}
-    tx.execute("INSERT INTO metadata(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![marcador,nombre]).map_err(|_|INTERNAL)?;
-    tx.commit().map_err(|_|INTERNAL)
-}
-#[derive(Serialize)]
-pub(super) struct ResumenPartida{registros:usize,adquiridos:usize,piezas:i64,movimientos:usize}
-pub(super) fn resumen(g:&Guardado)->ResumenPartida{
- ResumenPartida{registros:g.items.len(),adquiridos:g.items.iter().filter(|i|i.quantity>0).count(),piezas:g.items.iter().map(|i|i.quantity).sum(),movimientos:g.history.len()}
-}
-pub(super) fn conservar_secuencias(g:&mut Guardado,local:&Guardado){
- g.secuencia_items=g.secuencia_items.max(local.secuencia_items);
- g.secuencia_history=g.secuencia_history.max(local.secuencia_history);
-}
-#[derive(Serialize)]
-pub(super) struct Diferencia{nombre:String,local:Option<i64>,remota:Option<i64>}
-pub(super) fn diferencias(a:&Guardado,b:&Guardado)->(usize,Vec<Diferencia>){
- let a:BTreeMap<_,_>=a.items.iter().map(|i|(i.id,i)).collect();
- let b:BTreeMap<_,_>=b.items.iter().map(|i|(i.id,i)).collect();
- let ids:BTreeSet<_>=a.keys().chain(b.keys()).copied().collect();
- let mut total=0;let mut detalle=Vec::new();
- for id in ids{
-  let x=a.get(&id).copied();let y=b.get(&id).copied();
-  if x==y{continue;} total+=1;
-  if detalle.len()<100{
-   let nombre=match (x,y){(Some(i),Some(j)) if i.name!=j.name=>format!("{} / {}",i.name,j.name),(Some(i),_)=>i.name.clone(),(_,Some(j))=>j.name.clone(),_=>continue};
-   detalle.push(Diferencia{nombre,local:x.map(|i|i.quantity),remota:y.map(|i|i.quantity)});
-  }
- }
- (total,detalle)
 }
 pub(super) async fn exportar(State(db):State<Db>)->Result<Json<Guardado>,ApiError>{
     let c=db.lock().map_err(|_|INTERNAL)?;let g=capturar(&c)?;validar(&g)?;Ok(Json(g))
@@ -223,31 +189,22 @@ mod pruebas{
         assert_eq!(all(&c).unwrap().len(),1);assert_eq!(secuencia(&c,"items").unwrap(),2);
     }
 
-    #[test]fn recibir_drive_atomico_y_sin_duplicar(){
+    #[test]fn intercambio_local_exacto_y_copia_previa(){
         let mut origen=base();let mut destino=base();
-        let local=revision(&capturar(&destino).unwrap()).unwrap();
         super::super::mover(&mut origen,1,super::super::Movimiento{cantidad_anterior:2,cambio:1}).unwrap();
-        let g=capturar(&origen).unwrap();let remota=revision(&g).unwrap();
-        recibir_drive(&mut destino,g,&local,&remota,"drive_test","remota").unwrap();
-        assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),remota);
-        assert_eq!(all(&destino).unwrap()[0].quantity,3);
-        assert_eq!(get_history(&destino).unwrap().len(),1);
-        let g=capturar(&origen).unwrap();
-        recibir_drive(&mut destino,g,&remota,&remota,"drive_test","remota").unwrap();
-        assert_eq!(get_history(&destino).unwrap().len(),1);
-        assert_eq!(destino.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-        let g=capturar(&origen).unwrap();
+        super::super::mover(&mut destino,1,super::super::Movimiento{cantidad_anterior:2,cambio:1}).unwrap();
         super::super::mover(&mut destino,1,super::super::Movimiento{cantidad_anterior:3,cambio:1}).unwrap();
-        assert_eq!(recibir_drive(&mut destino,g,&remota,&remota,"drive_test","otra").unwrap_err().0,StatusCode::CONFLICT);
-        assert_eq!(all(&destino).unwrap()[0].quantity,4);
-        assert_eq!(destino.query_row("SELECT value FROM metadata WHERE key='drive_test'",[],|r|r.get::<_,String>(0)).unwrap(),"remota");
-    }
-    #[test]fn recibir_drive_rechaza_secuencias_retrocedidas(){
-        let mut c=base();let g=capturar(&c).unwrap();let remota=revision(&g).unwrap();
-        c.execute("UPDATE sqlite_sequence SET seq=20 WHERE name='items'",[]).unwrap();
-        let local=revision(&capturar(&c).unwrap()).unwrap();
-        assert!(recibir_drive(&mut c,g,&local,&remota,"drive_test","remota").is_err());
-        assert_eq!(revision(&capturar(&c).unwrap()).unwrap(),local);
-        assert_eq!(c.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        let antes=revision(&capturar(&destino).unwrap()).unwrap();
+        let g=capturar(&origen).unwrap();let esperado=revision(&g).unwrap();
+        let json=serde_json::to_string(&g).unwrap();
+        let g:Guardado=serde_json::from_str(&json).unwrap();
+        let p=vista(&destino,&g).unwrap();restaurar(&mut destino,solicitud(g,p)).unwrap();
+        assert_eq!(revision(&capturar(&destino).unwrap()).unwrap(),esperado);
+        assert_eq!(get_history(&destino).unwrap().len(),1);
+        let copia:String=destino.query_row("SELECT payload FROM save_recovery ORDER BY id DESC LIMIT 1",[],|r|r.get(0)).unwrap();
+        assert_eq!(revision(&serde_json::from_str(&copia).unwrap()).unwrap(),antes);
+        let g=capturar(&destino).unwrap();let p=vista(&destino,&g).unwrap();assert!(p.sin_cambios);
+        restaurar(&mut destino,solicitud(g,p)).unwrap();
+        assert_eq!(destino.query_row("SELECT COUNT(*) FROM save_recovery",[],|r|r.get::<_,i64>(0)).unwrap(),1);
     }
 }
