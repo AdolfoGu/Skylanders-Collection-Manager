@@ -1,0 +1,23 @@
+.git
+/target
+/data
+*.xlsx
+*.zip
+__pycache__
+
+.env
+.env.*
+!.env.example
+/tools/portal-reader/target
+
+*.sav
+
+# Solo el puente JS requerido por la prueba compartida.
+android/*
+!android/bridge.js
+*.apk
+*.aab
+*.jks
+*.keystore
+
+dist/

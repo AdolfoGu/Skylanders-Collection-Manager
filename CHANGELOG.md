@@ -2,6 +2,8 @@
 
 ## v0.9.0 RC3 — Data Integrity (en validación)
 
+- Build fix de validación Docker: la etapa Rust terminó según salida del usuario; la prueba compartida SAV no encontraba android/bridge.js. Se añade un dockerignore específico de validación que permite solo ese archivo Android y se copia después de la etapa Rust para preservar su caché. Se mantienen las 11 suites web y las exclusiones de datos, partidas y secretos. Se informa el nombre de cada suite antes de ejecutarla. Reejecución completa pendiente.
+
 - Build fix: validación física del usuario 14/15 pruebas Rust; `restaura_historial_y_no_repite` falló por exigir una copia previa de una base virgen. Se permite la primera importación solo si no existen registros, historial, migraciones, secuencias, metadatos ni rastros de copias. Se preserva el rechazo de bases no vírgenes inválidas. Se añaden pruebas de rechazo y rollback inicial. Reejecución Rust pendiente.
 
 - Diagnóstico manual SQLite quick_check, validación de snapshot y advertencias de historial no destructivas. Comprueba ID SQL frente a payload, orden canónico y secuencias. No cambia SAV v1 ni rechaza advertencias de historial heredado.
