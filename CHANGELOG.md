@@ -1,8 +1,8 @@
 # Historial de cambios
 
-## v0.9.0 RC3.1 — Visual polish (en validación)
+## v0.9.0 RC3.1 — Visual polish (aceptación del usuario)
 
-- El usuario confirma validación técnica y funcionamiento de RC3; solicita pulir el bloque de integridad y copias. Se separa aviso, cuadrícula adaptable, revisión plegable con copia explícita y selector compacto con metadatos secundarios. No cambia API, SQLite, SAV ni recuperación. VersionCode 90008. Validación visual física pendiente.
+- El usuario confirma validación técnica y funcionamiento de RC3; solicita pulir el bloque de integridad y copias. Se separa aviso, cuadrícula adaptable, revisión plegable con copia explícita y selector compacto con metadatos secundarios. No cambia API, SQLite, SAV ni recuperación. VersionCode 90008. El 21-dic-2026 el usuario confirmó continuar tras la entrega del checklist físico de RC3.1; no se recibió el desglose por prueba. GitHub Actions #194 reportó fallo sin pasos ni registros disponibles; no se certifica CI verde ni se atribuye una causa sin evidencia. La aceptación se basa en las pruebas locales y la confirmación del usuario. El cierre formal de versión estable y el diagnóstico NFC #31 quedan pendientes.
 
 ## v0.9.0 RC3 — Data Integrity (en validación)
 
