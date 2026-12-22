@@ -14,7 +14,7 @@ Requiere Docker Desktop en modo Linux y Git para compilar/empaquetar desde el re
 docker compose up -d --build
 ```
 
-Abre http://localhost:8080 y verifica colección, fotos e historial. Para una instalación nueva, extrae el ZIP de código en una carpeta nueva y agrega el catálogo base original autorizado (data/seed.json y data/images). No copies una base personal como catálogo. Ejecuta el mismo comando. Mantén acceso solo en localhost.
+Abre http://localhost:8080 y verifica colección, fotos e historial. Para una instalación nueva, extrae el ZIP completo en una carpeta nueva: incluye data/seed.json limpio y data/images con las imágenes referenciadas disponibles. La primera ejecución crea una colección vacía con el catálogo base. No extraigas sobre una instalación existente sin respaldo. Ejecuta el mismo comando. Mantén acceso solo en localhost.
 
 ## Android
 
@@ -27,15 +27,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\validar-android.ps1
 
 Instala dist/android/Skylanders.apk como actualización, sin desinstalar. Comprueba versionName 1.0.0 y versionCode 100002, firma y persistencia. Si Android rechaza la actualización por firma, no borres la app; revisa la clave anterior. El selector de fotos y SAV no requiere permisos amplios. Conserva Skylanders.apk.sha256 y validacion.txt.
 
-## Paquete de código Windows
+## Paquete Windows con catálogo base
 
-Desde el commit final limpio, ejecuta:
+Desde el commit final limpio, con Docker Desktop activo y la imagen creada por scripts/validar.ps1, ejecuta:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\empaquetar-windows.ps1
 ```
 
-El resultado se escribe en dist/windows junto a SHA-256 y version.txt. Es un ZIP de código y documentación, no incluye catálogo local, datos personales, APK ni firma privada. Revisar contenido antes de compartir. No se otorgan derechos sobre imágenes de catálogo ni se autoriza distribución pública.
+El resultado se escribe en dist/windows junto a SHA-256 y version.txt. Incluye código, documentación, catálogo base y fotografías referenciadas de figuras y portales disponibles en la carpeta local. El seed se reconstruye con cantidades cero, notas y precios vacíos o cero; no contiene SQLite, partidas, historial, perfil, imágenes no referenciadas, APK ni firma privada. El informe catalogo-empaquetado.json dentro del ZIP indica registros, fotos incluidas y nombres faltantes; las fotos ausentes usan el marcador de Atlas. El catálogo original se monta en solo lectura. Puedes indicar otro origen mediante -Datos RUTA. Revisar contenido antes de compartir. No se otorgan derechos sobre imágenes de catálogo ni se autoriza distribución pública.
 
 ## Recuperación y mantenimiento
 

@@ -36,6 +36,7 @@ jobs:
       - run: node --check web/nfc.js
       - run: node tests/nfc.test.cjs
       - run: python3 -m py_compile scripts/import_excel.py
+      - run: python3 tests/catalogo_windows_test.py
   lector-windows:
     runs-on: windows-latest
     steps:

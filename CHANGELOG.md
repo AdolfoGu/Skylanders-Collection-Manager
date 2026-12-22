@@ -2,7 +2,7 @@
 
 ## v1.0.0 — versión definitiva (validación final pendiente)
 
-- RC1 aceptada por el usuario e integrada mediante PR #36 (`b2f1c9c`). Se eleva la versión Rust y Android a 1.0.0, VersionCode 100002, conservando firma, applicationId, ABI, permisos, lógica, catálogo, SQLite, perfil local y SAV v1. Se incorpora guía de instalación y empaquetado privado del código Windows, sin incluir datos personales ni catálogo local. No se declara publicación estable hasta validar los binarios finales. No se han ejecutado compilaciones de esta entrega ni se certifica CI verde.
+- RC1 aceptada por el usuario e integrada mediante PR #36 (`b2f1c9c`). Se eleva la versión Rust y Android a 1.0.0, VersionCode 100002, conservando firma, applicationId, ABI, permisos, lógica, catálogo, SQLite, perfil local y SAV v1. Se incorpora guía de instalación y empaquetado privado de Windows con catálogo base local y fotos referenciadas disponibles, sin incluir progreso personal. El script normaliza seed, monta solo los recursos base en lectura, registra cobertura y verifica integridad ZIP. Seis pruebas Python con datos ficticios aprobadas; empaquetado PowerShell/Docker con catálogo real pendiente. No se declara publicación estable hasta validar los binarios finales. No se han ejecutado compilaciones de esta entrega ni se certifica CI verde.
 
 ## v1.0.0 RC1 — candidata de lanzamiento (aceptada)
 

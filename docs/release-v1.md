@@ -7,7 +7,7 @@ Estado: RC1 aceptada por el usuario e integrada en main (PR #36). Versión final
 - Exportar un SAV de cada dispositivo y conservar ambos externamente. Las importaciones reemplazan la colección, no la combinan. El SAV no contiene las fotografías binarias ni el perfil personal.
 - Mantener la carpeta data de Windows, la instalación Android y su firma. No desinstalar, borrar datos ni ejecutar docker compose down -v.
 - Para pruebas destructivas o de archivos alterados utilizar una instalación aislada; nunca corromper el inventario real.
-- Ejecutar scripts/validar.ps1, docker compose up -d --build, scripts/compilar-android.ps1 y scripts/validar-android.ps1. Conservar salidas y SHA-256 de la APK. CI #211 falló sin pasos disponibles; no sustituir validación local por una afirmación de CI verde.
+- Ejecutar scripts/validar.ps1, docker compose up -d --build, scripts/empaquetar-windows.ps1, scripts/compilar-android.ps1 y scripts/validar-android.ps1. Conservar salidas y SHA-256 de la APK. CI #211 falló sin pasos disponibles; no sustituir validación local por una afirmación de CI verde.
 
 ## Checklist de regresión
 
@@ -31,4 +31,4 @@ Estado: RC1 aceptada por el usuario e integrada en main (PR #36). Versión final
 1. Registrar resultados, incidencias y límites de la matriz; no declarar cobertura NFC universal.
 2. Aceptación del usuario de RC1 y resolución de fallos bloqueantes. Elevar versión estable a 1.0.0 con VersionCode superior a 100001, repetir validación.
 3. Integrar con main preservando historial, verificar versión y preparar etiqueta/release solo cuando se apruebe.
-4. Distribución privada: APK y hash, código y guía de instalación/actualización Windows. No incluir inventario, SAV, perfil, imágenes personales, claves, firma privada ni credenciales. El catálogo base e imágenes requieren revisión de derechos antes de distribución pública. No se presupone autorización de publicar en tiendas.
+4. Distribución privada: APK y hash, ZIP Windows con código, catálogo inicial limpio, fotos referenciadas disponibles, informe de cobertura y guía de instalación/actualización. Validar el ZIP extraído en una carpeta nueva sin reutilizar SQLite. No incluir inventario, SAV, perfil, imágenes personales, claves, firma privada ni credenciales. El catálogo base e imágenes requieren revisión de derechos antes de distribución pública. No se presupone autorización de publicar en tiendas.

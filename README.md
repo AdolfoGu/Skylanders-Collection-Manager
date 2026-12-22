@@ -33,7 +33,7 @@ Si vienes de una versión con Drive, desactiva la sincronización y exporta un S
 
 ## Iniciar
 
-El ZIP personal contiene `data/seed.json` y 603 imágenes de mayor resolución. Descomprimir en una carpeta y ejecutar:
+El ZIP personal incluye `data/seed.json` limpio y las imágenes referenciadas disponibles en `data/images`. El informe `catalogo-empaquetado.json` registra la cobertura real. Para una instalación nueva, descomprimir en una carpeta nueva y ejecutar:
 
 ```powershell
 docker compose up -d --build
