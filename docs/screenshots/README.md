@@ -1,5 +1,7 @@
-# Capturas ATLAS / ATLAS screenshots
+# Capturas de v1.0.0 / v1.0.0 screenshots
 
-Las imágenes `windows.jpg` y `android.jpg` son referencias históricas de ATLAS (escritorio y vista móvil web); no certifican la APK actual. Se sustituirán por las capturas reales de v1.0.0 suministradas por el mantenedor. Consulte [procedencia de las referencias](../design/REFERENCES/README.md).
+Capturas reales suministradas por el mantenedor: catálogo de Windows y aplicación Android, ambas en tema oscuro. Las cantidades visibles muestran un ejemplo de uso; no representan el progreso inicial del paquete. Las referencias visuales históricas de ATLAS permanecen en [docs/design/REFERENCES](../design/REFERENCES/README.md).
 
-Historical ATLAS desktop and mobile web references, pending replacement with the maintainer's actual v1.0.0 screenshots. Images may contain third-party artwork; see [NOTICE](../../NOTICE.md).
+Actual screenshots supplied by the maintainer: Windows catalog and Android app, both in dark mode. Displayed quantities illustrate actual use, not the starting inventory.
+
+Las imágenes pueden contener recursos de terceros; consulta [NOTICE](../../NOTICE.md) antes de redistribuir. / Images may contain third-party assets; see [NOTICE](../../NOTICE.md) before redistribution.
