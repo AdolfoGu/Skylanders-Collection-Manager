@@ -1,11 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('web/save.js','utf8');
-function harness(android){
+function harness(android,soloDanadas=false){
  const nodes=new Map(),events={},calls=[],files=[],clipboard=[];
  const node=(tag='',text='')=>({tag,textContent:text,hidden:false,disabled:false,checked:false,value:'',files:[],dataset:{},style:{},children:[],append(...v){this.children.push(...v);},prepend(v){this.children.unshift(v);},replaceChildren(...v){this.children=v;},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;}});
  const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
  get('save-recovery-list').hidden=true;
  const report={sqlite_ok:true,coleccion_valida:true,advertencias_historial:0,revision:'a'.repeat(64),copias:[{id:4,estado:'danada',fecha:null},{id:3,estado:'verificada',fecha:'2026-12-21 12:00:00',piezas:43,movimientos:16},{id:2,estado:'legada',fecha:null,piezas:42,movimientos:15}]};
+ if(soloDanadas)report.copias=report.copias.filter(c=>c.estado==='danada');
  const ctx={document:{getElementById:get},window:{SkylandersAndroid:android?{copiarRevision:r=>{clipboard.push(r);return true;}}:undefined,navigator:{clipboard:{writeText:async r=>{clipboard.push(r);}}},addEventListener:(k,v)=>events[k]=v},busy:false,el:node,icono:()=>node(),saveFile:(...args)=>files.push(args),reload:async()=>{},api:async(path,opts)=>{calls.push([path,opts]);if(path==='save/integrity')return report;return {formato:'skylanders-collection',version:1};}};
  vm.runInNewContext(source,ctx);
  return {get,events,calls,files,clipboard};
@@ -35,5 +36,7 @@ function harness(android){
  android.events['skylanders-file-result']({detail:'cancelado'});assert.equal(android.get('save-status').dataset.tone,'info');assert.equal(android.get('save-download').disabled,false);
  await android.get('save-download').onclick();android.events['skylanders-file-result']({detail:'error'});assert.equal(android.get('save-status').dataset.tone,'error');
  await android.get('save-download').onclick();android.events['skylanders-file-result']({detail:'guardado'});assert.equal(android.get('save-status').dataset.tone,'success');assert.equal(android.get('save-download').disabled,false);
- console.log('Integridad: copias dañadas, selección, descarga y resultados Android correctos');
+ const danadas=harness(false,true);await danadas.get('save-integrity').onclick();assert.equal(danadas.get('save-recovery-select').value,'');assert.equal(danadas.get('save-previous').disabled,true);
+ danadas.get('save-recovery-select').value='4';await danadas.get('save-previous').onclick();assert.equal(danadas.files.length,0);
+ console.log('Integridad: resumen, revisión, copia al portapapeles, recuperación y resultados Android correctos');
 })().catch(e=>{console.error(e);process.exitCode=1;});

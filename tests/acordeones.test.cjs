@@ -1,8 +1,16 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('web/index.html','utf8'),css=fs.readFileSync('web/style.css','utf8');
-const save=html.match(/<details id="save-accordion"[^>]*>([\s\S]*?)<\/details>/)[1];
+const save=html.match(/<details id="save-accordion"[^>]*>([\s\S]*?)<\/details>\s*<div id="save-status"/)[1];
 assert.match(save,/^\s*<summary class="profile-disclosure-heading">/);
-assert.equal((save.match(/<summary\b/g)||[]).length,1);
+assert.equal((save.match(/<summary\b/g)||[]).length,2);
+const revision=save.match(/<details id="save-revision"[^>]*>([\s\S]*?)<\/details>/)[1];
+assert.doesNotMatch(revision.slice(0,revision.indexOf('</summary>')),/<(?:button|input|a)\b/);
+assert.match(revision,/id="save-revision-full"[^>]*readonly/);
+assert.match(revision,/id="save-revision-copy"/);
+assert.match(save,/<div id="save-integrity-result"[^>]*><\/div>\s*<div id="save-integrity-details"/);
+assert.match(css,/\.save-integrity-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(css,/@media\(max-width:880px\)\{\.save-integrity-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+assert.match(css,/#save-recovery-select\{display:block;width:100%;min-width:0;max-width:100%/);
 assert.doesNotMatch(save.slice(0,save.indexOf('</summary>')),/<(?:button|input|a)\b/);
 for(const id of ['save-download','save-open','save-previous'])assert.ok(save.includes('id="'+id+'"'),id);
 assert.match(html,/<\/details>\s*<div id="save-status"[^>]*role="status"/);
